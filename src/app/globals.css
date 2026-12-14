@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #faf7f2;
+  --foreground: #1c1b1a;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  /* Luxury Wedding Palette */
+  --color-cream: #faf7f2;
+  --color-cream-dark: #f2ebe0;
+  --color-ivory: #fffdf9;
+  --color-gold: #c6a15b;
+  --color-gold-light: #e2cb9b;
+  --color-gold-dark: #9a7735;
+  --color-charcoal: #1c1b1a;
+  --color-charcoal-soft: #2e2c2a;
+  --color-muted: #6c665f;
+  --color-blush: #ecdcd3;
+
+  /* Typography */
+  --font-sans: var(--font-jakarta), var(--font-kantumruy), system-ui, sans-serif;
+  --font-serif: var(--font-playfair), var(--font-moul), Georgia, serif;
+  --font-khmer: var(--font-kantumruy), var(--font-jakarta), sans-serif;
+  --font-khmer-display: var(--font-moul), var(--font-playfair), serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Luxury glassmorphism */
+.glass-nav {
+  background: rgba(250, 247, 242, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.glass-card {
+  background: rgba(255, 253, 249, 0.76);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Subtle gold gradient text */
+.text-gold-gradient {
+  background: linear-gradient(135deg, #9a7735 0%, #c6a15b 48%, #dfc389 75%, #9a7735 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Ornate hairlines */
+.gold-divider {
+  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.55), transparent);
+}
+
+/* Custom thin scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f2ebe0;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbb07a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9a7735;
 }

@@ -1,0 +1,950 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Calendar,
+  CalendarPlus,
+  MapPin,
+  ExternalLink,
+  Heart,
+  QrCode,
+  CheckCircle2,
+  Sparkles,
+  Users,
+  MessageSquareHeart,
+} from "lucide-react";
+import {
+  INITIAL_WISHES,
+  type GuestWish,
+  type PreviewTemplateConfig,
+  type SampleCouple,
+  type ScheduleEvent,
+} from "@/data/preview-templates";
+import { CoverOverlay } from "./CoverOverlay";
+import { MusicPlayerToggle } from "./MusicPlayerToggle";
+import { KhqrGiftModal } from "./KhqrGiftModal";
+
+interface InvitationExperienceProps {
+  template: PreviewTemplateConfig;
+  couple: SampleCouple;
+  viewportMode: "mobile" | "desktop";
+  coverOpen: boolean;
+  onOpenCover: () => void;
+  musicPlaying: boolean;
+  onToggleMusic: () => void;
+}
+
+interface CountdownState {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+}
+
+function parseCoupleIsoDate(isoCompact: string): number {
+  const y = Number(isoCompact.slice(0, 4));
+  const m = Number(isoCompact.slice(4, 6)) - 1;
+  const d = Number(isoCompact.slice(6, 8));
+  return Date.UTC(y, m, d, 1, 0, 0);
+}
+
+function getSyncedEventDates(event: ScheduleEvent, couple: SampleCouple) {
+  const datePrefix = couple.isoStart.slice(0, 8);
+  return {
+    startUtc: `${datePrefix}${event.startUtc.slice(8)}`,
+    endUtc: `${datePrefix}${event.endUtc.slice(8)}`,
+  };
+}
+
+function downloadIcsEvent(event: ScheduleEvent, couple: SampleCouple) {
+  const { startUtc, endUtc } = getSyncedEventDates(event, couple);
+  const icsLines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//E-Invite Cambodia//Wedding//EN",
+    "BEGIN:VEVENT",
+    `DTSTART:${startUtc}`,
+    `DTEND:${endUtc}`,
+    `SUMMARY:${couple.groomEn} & ${couple.brideEn} — ${event.title}`,
+    `DESCRIPTION:${event.description}`,
+    `LOCATION:${event.location}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+
+  const blob = new Blob([icsLines], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${couple.groomEn}-${couple.brideEn}-${event.id}.ics`.toLowerCase();
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
+}
+
+function buildGoogleCalendarUrl(event: ScheduleEvent, couple: SampleCouple) {
+  const { startUtc, endUtc } = getSyncedEventDates(event, couple);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: `${couple.groomEn} & ${couple.brideEn} — ${event.title}`,
+    dates: `${startUtc}/${endUtc}`,
+    details: event.description,
+    location: event.location,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+}
+
+export function InvitationExperience({
+  template,
+  couple,
+  viewportMode,
+  coverOpen,
+  onOpenCover,
+  musicPlaying,
+  onToggleMusic,
+}: InvitationExperienceProps) {
+  const { theme } = template;
+  const isCompact = viewportMode === "mobile";
+
+  // Live countdown
+  const [countdown, setCountdown] = useState<CountdownState>({
+    days: 62,
+    hours: 11,
+    minutes: 34,
+    seconds: 18,
+  });
+
+  // RSVP Form State
+  const [guestName, setGuestName] = useState("");
+  const [attendance, setAttendance] = useState<"attending" | "declined">(
+    "attending"
+  );
+  const [guestCount, setGuestCount] = useState(2);
+  const [wishesText, setWishesText] = useState("");
+  const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
+  const [wishesList, setWishesList] = useState<GuestWish[]>(INITIAL_WISHES);
+
+  // KHQR Gift Modal State
+  const [khqrOpen, setKhqrOpen] = useState(false);
+
+  // Calendar confirmation feedback
+  const [addedEventId, setAddedEventId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const targetMs = parseCoupleIsoDate(couple.isoStart);
+    const tick = () => {
+      const diff = Math.max(0, targetMs - Date.now());
+      setCountdown({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((diff / (1000 * 60)) % 60),
+        seconds: Math.floor((diff / 1000) % 60),
+      });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [couple.isoStart]);
+
+  const handleAddToCalendar = (event: ScheduleEvent) => {
+    downloadIcsEvent(event, couple);
+    setAddedEventId(event.id);
+    setTimeout(() => setAddedEventId(null), 2600);
+  };
+
+  const handleRsvpSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestName.trim()) return;
+
+    const newWish: GuestWish = {
+      id: `w-${Date.now()}`,
+      name: guestName.trim(),
+      status: attendance,
+      guests: attendance === "attending" ? guestCount : 0,
+      message:
+        wishesText.trim() ||
+        "Wishing you a joyful and blessed wedding day together!",
+      timestamp: "Just now",
+    };
+
+    setWishesList((prev) => [newWish, ...prev]);
+    setRsvpSubmitted(true);
+    setGuestName("");
+    setWishesText("");
+  };
+
+  const sectionPad = isCompact ? "px-5 py-12" : "px-8 sm:px-14 py-16";
+
+  return (
+    <div
+      style={{
+        backgroundColor: theme.pageBg,
+        color: theme.text,
+      }}
+      className="relative h-full w-full overflow-y-auto scroll-smooth"
+    >
+      {/* Animated Cover Overlay */}
+      <CoverOverlay
+        template={template}
+        couple={couple}
+        isOpen={coverOpen}
+        onOpen={onOpenCover}
+      />
+
+      {/* MAIN INVITATION CONTENT */}
+      <div className="relative">
+        {/* 1. HERO & LIVE COUNTDOWN */}
+        <section
+          className={`relative overflow-hidden text-center ${
+            isCompact ? "px-5 pt-14 pb-12" : "px-10 pt-20 pb-16"
+          }`}
+        >
+          {/* Theme-specific Ambient Background */}
+          {template.slug === "royal-khmer" && (
+            <div
+              aria-hidden="true"
+              style={{
+                background:
+                  "radial-gradient(circle at 50% 18%, rgba(223,190,120,0.18), transparent 65%)",
+              }}
+              className="pointer-events-none absolute inset-0"
+            />
+          )}
+          {template.slug === "floral-romance" && (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-12 -right-12 h-52 w-52 rounded-full bg-[#E8C5B8]/40 blur-3xl"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 -left-12 h-52 w-52 rounded-full bg-[#DFB7A8]/35 blur-3xl"
+              />
+            </>
+          )}
+
+          <div
+            style={{
+              borderColor: theme.border,
+              backgroundColor: theme.surfaceBg,
+            }}
+            className={`relative mx-auto max-w-2xl border p-7 sm:p-11 ${
+              template.slug === "floral-romance"
+                ? "rounded-t-[160px] rounded-b-[28px]"
+                : template.slug === "modern-minimal"
+                ? "rounded-none"
+                : "rounded-[28px]"
+            }`}
+          >
+            {/* Decorative Inner Border for Royal Khmer */}
+            {template.slug === "royal-khmer" && (
+              <div
+                style={{ borderColor: theme.border }}
+                className="pointer-events-none absolute inset-3 rounded-[20px] border border-dashed opacity-70"
+              />
+            )}
+
+            <div className="relative z-10">
+              <p
+                style={{ color: theme.accent }}
+                className="font-khmer-display text-xs sm:text-sm tracking-wide"
+              >
+                សិរីមង្គលអាពាហ៍ពិពាហ៍
+              </p>
+              <p
+                style={{ color: theme.muted }}
+                className="mt-1.5 text-[10px] uppercase tracking-[0.28em]"
+              >
+                Together With Their Families
+              </p>
+
+              {/* Monogram Badge */}
+              <div
+                style={{
+                  borderColor: theme.accent,
+                  backgroundColor: theme.accentSoft,
+                  color: theme.accent,
+                }}
+                className="mx-auto mt-5 flex h-16 w-16 items-center justify-center rounded-full border font-serif text-xl italic"
+              >
+                {couple.monogram}
+              </div>
+
+              <h1
+                className={`mt-5 font-serif font-medium tracking-wide leading-tight ${
+                  isCompact ? "text-3xl" : "text-4xl sm:text-5xl"
+                }`}
+              >
+                {couple.groomEn} &amp; {couple.brideEn}
+              </h1>
+              <p
+                style={{ color: theme.accent }}
+                className="mt-1.5 font-khmer text-base font-medium"
+              >
+                {couple.groomKh} &amp; {couple.brideKh}
+              </p>
+
+              {/* Parents Blessing */}
+              <div
+                style={{ borderColor: theme.border, color: theme.muted }}
+                className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 border-y py-4 text-xs"
+              >
+                <div>
+                  <span className="block text-[10px] uppercase tracking-widest opacity-75">
+                    Groom&apos;s Parents
+                  </span>
+                  <span style={{ color: theme.text }} className="font-medium">
+                    {couple.parentsGroom}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] uppercase tracking-widest opacity-75">
+                    Bride&apos;s Parents
+                  </span>
+                  <span style={{ color: theme.text }} className="font-medium">
+                    {couple.parentsBride}
+                  </span>
+                </div>
+              </div>
+
+              <p className="mt-5 text-sm font-semibold tracking-wider uppercase">
+                {couple.dateDisplay}
+              </p>
+              <p
+                style={{ color: theme.muted }}
+                className="font-khmer text-xs mt-1"
+              >
+                {couple.khmerDate}
+              </p>
+
+              {/* Live Countdown Strip */}
+              <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
+                {[
+                  { label: "Days", value: countdown.days },
+                  { label: "Hours", value: countdown.hours },
+                  { label: "Mins", value: countdown.minutes },
+                  { label: "Secs", value: countdown.seconds },
+                ].map((unit) => (
+                  <div
+                    key={unit.label}
+                    style={{
+                      backgroundColor: theme.cardBg,
+                      borderColor: theme.border,
+                    }}
+                    className="rounded-2xl border py-3 px-2"
+                  >
+                    <div
+                      style={{ color: theme.accent }}
+                      className="font-serif text-xl sm:text-2xl font-semibold tabular-nums"
+                    >
+                      {String(unit.value).padStart(2, "0")}
+                    </div>
+                    <div
+                      style={{ color: theme.muted }}
+                      className="text-[9px] uppercase tracking-widest mt-0.5"
+                    >
+                      {unit.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. COUPLE STORY TIMELINE */}
+        <section
+          style={{ borderColor: theme.border }}
+          className={`border-t ${sectionPad}`}
+        >
+          <div className="mx-auto max-w-2xl">
+            <div className="text-center">
+              <p
+                style={{ color: theme.accent }}
+                className="font-khmer text-xs font-semibold uppercase tracking-widest"
+              >
+                ដំណើរស្នេហារបស់យើង • Our Love Story
+              </p>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
+                Every Chapter Led to You
+              </h2>
+            </div>
+
+            <div className="relative mt-9 space-y-6">
+              {/* Vertical Timeline Rail */}
+              <div
+                style={{ backgroundColor: theme.border }}
+                className="pointer-events-none absolute left-4 top-2 bottom-2 w-px"
+              />
+
+              {template.story.map((item, idx) => (
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.4, delay: idx * 0.08 }}
+                  className="relative pl-11"
+                >
+                  <span
+                    style={{
+                      backgroundColor: theme.accent,
+                      boxShadow: `0 0 0 4px ${theme.pageBg}`,
+                    }}
+                    className="absolute left-2.5 top-5 h-3 w-3 rounded-full"
+                  />
+                  <div
+                    style={{
+                      backgroundColor: theme.cardBg,
+                      borderColor: theme.border,
+                    }}
+                    className="rounded-2xl border p-5"
+                  >
+                    <span
+                      style={{
+                        backgroundColor: theme.accentSoft,
+                        color: theme.accent,
+                      }}
+                      className="inline-block rounded-full px-3 py-0.5 text-[11px] font-semibold tracking-wider"
+                    >
+                      {item.year}
+                    </span>
+                    <h3 className="mt-2.5 font-serif text-lg font-semibold">
+                      {item.title}
+                    </h3>
+                    <p
+                      style={{ color: theme.accent }}
+                      className="font-khmer text-xs mt-0.5"
+                    >
+                      {item.khmerTitle}
+                    </p>
+                    <p
+                      style={{ color: theme.muted }}
+                      className="mt-2 text-xs sm:text-sm leading-relaxed"
+                    >
+                      {item.description}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 3. EVENT SCHEDULE + ADD TO CALENDAR */}
+        <section
+          style={{
+            backgroundColor: theme.surfaceBg,
+            borderColor: theme.border,
+          }}
+          className={`border-t ${sectionPad}`}
+        >
+          <div className="mx-auto max-w-2xl">
+            <div className="text-center">
+              <p
+                style={{ color: theme.accent }}
+                className="font-khmer text-xs font-semibold uppercase tracking-widest"
+              >
+                កម្មវិធីសិរីមង្គល • Wedding Schedule
+              </p>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
+                Ceremony &amp; Reception
+              </h2>
+            </div>
+
+            <div
+              className={`mt-9 grid gap-5 ${
+                isCompact ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+              }`}
+            >
+              {template.schedule.map((event) => {
+                const isAdded = addedEventId === event.id;
+                return (
+                  <div
+                    key={event.id}
+                    style={{
+                      backgroundColor: theme.cardBg,
+                      borderColor: theme.border,
+                    }}
+                    className="flex flex-col justify-between rounded-2xl border p-5"
+                  >
+                    <div>
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        <Calendar
+                          style={{ color: theme.accent }}
+                          className="h-4 w-4 shrink-0"
+                        />
+                        <span style={{ color: theme.accent }}>{event.time}</span>
+                      </div>
+                      <h3 className="mt-3 font-serif text-lg font-semibold leading-snug">
+                        {event.title}
+                      </h3>
+                      <p
+                        style={{ color: theme.accent }}
+                        className="font-khmer text-xs mt-1"
+                      >
+                        {event.khmerTitle}
+                      </p>
+                      <p
+                        style={{ color: theme.muted }}
+                        className="mt-2.5 text-xs leading-relaxed"
+                      >
+                        {event.description}
+                      </p>
+                      <div
+                        style={{ color: theme.muted }}
+                        className="mt-3 flex items-start gap-1.5 text-[11px]"
+                      >
+                        <MapPin
+                          style={{ color: theme.accent }}
+                          className="h-3.5 w-3.5 shrink-0 mt-0.5"
+                        />
+                        <span>{event.location}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAddToCalendar(event)}
+                        style={{
+                          backgroundColor: theme.buttonBg,
+                          color: theme.buttonText,
+                        }}
+                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-[11px] font-semibold transition-opacity hover:opacity-90"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                        <span>
+                          {isAdded ? "Saved (.ics)" : "Add to Calendar"}
+                        </span>
+                      </button>
+                      <a
+                        href={buildGoogleCalendarUrl(event, couple)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{
+                          borderColor: theme.border,
+                          color: theme.text,
+                        }}
+                        className="inline-flex items-center justify-center gap-1 rounded-full border px-3 py-2.5 text-[11px] font-medium hover:opacity-80"
+                      >
+                        <span>Google</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* 4. EMBEDDED MAP LOCATION */}
+        <section
+          style={{ borderColor: theme.border }}
+          className={`border-t ${sectionPad}`}
+        >
+          <div className="mx-auto max-w-2xl">
+            <div className="text-center">
+              <p
+                style={{ color: theme.accent }}
+                className="font-khmer text-xs font-semibold uppercase tracking-widest"
+              >
+                ទីតាំងប្រារព្ធពិធី • Venue Map
+              </p>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
+                {template.venueName}
+              </h2>
+              <p
+                style={{ color: theme.muted }}
+                className="mt-1.5 text-xs sm:text-sm"
+              >
+                {template.venueAddress}
+              </p>
+            </div>
+
+            <div
+              style={{
+                borderColor: theme.border,
+                backgroundColor: theme.cardBg,
+              }}
+              className="mt-7 overflow-hidden rounded-3xl border shadow-sm"
+            >
+              <iframe
+                title={`Map of ${template.venueName}`}
+                src={template.mapEmbedUrl}
+                className="h-60 sm:h-72 w-full border-0"
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+              />
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4">
+                <div className="flex items-center gap-2.5 text-left">
+                  <span
+                    style={{
+                      backgroundColor: theme.accentSoft,
+                      color: theme.accent,
+                    }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                  >
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold">{template.venueName}</p>
+                    <p
+                      style={{ color: theme.muted }}
+                      className="text-[11px]"
+                    >
+                      Phnom Penh, Cambodia
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={template.mapDirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    backgroundColor: theme.buttonBg,
+                    color: theme.buttonText,
+                  }}
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold"
+                >
+                  <span>Open Google Maps</span>
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 5. INTERACTIVE RSVP FORM & WISHES WALL */}
+        <section
+          style={{
+            backgroundColor: theme.surfaceBg,
+            borderColor: theme.border,
+          }}
+          className={`border-t ${sectionPad}`}
+        >
+          <div className="mx-auto max-w-2xl">
+            <div className="text-center">
+              <p
+                style={{ color: theme.accent }}
+                className="font-khmer text-xs font-semibold uppercase tracking-widest"
+              >
+                បញ្ជាក់ការចូលរួម និងជូនពរ • Digital RSVP
+              </p>
+              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
+                Kindly Respond &amp; Leave a Wish
+              </h2>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: theme.cardBg,
+                borderColor: theme.border,
+              }}
+              className="mt-8 rounded-3xl border p-6 sm:p-7"
+            >
+              {rsvpSubmitted ? (
+                <div className="py-6 text-center">
+                  <div
+                    style={{
+                      backgroundColor: theme.accentSoft,
+                      color: theme.accent,
+                    }}
+                    className="mx-auto flex h-14 w-14 items-center justify-center rounded-full"
+                  >
+                    <CheckCircle2 className="h-7 w-7" />
+                  </div>
+                  <h3 className="mt-4 font-serif text-xl font-semibold">
+                    Thank You for Your Response!
+                  </h3>
+                  <p
+                    style={{ color: theme.muted }}
+                    className="font-khmer text-xs mt-1.5"
+                  >
+                    សូមអរគុណសម្រាប់ការបញ្ជាក់ការចូលរួម និងពាក្យជូនពរដ៏ល្អប្រសើរ
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setRsvpSubmitted(false)}
+                    style={{
+                      borderColor: theme.border,
+                      color: theme.text,
+                    }}
+                    className="mt-5 rounded-full border px-5 py-2 text-xs font-semibold"
+                  >
+                    Submit Another Response
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleRsvpSubmit} className="space-y-4">
+                  {/* Guest Name */}
+                  <div>
+                    <label
+                      htmlFor="rsvp-name"
+                      className="block text-xs font-semibold mb-1.5"
+                    >
+                      Guest Name / ឈ្មោះភ្ញៀវ *
+                    </label>
+                    <input
+                      id="rsvp-name"
+                      type="text"
+                      required
+                      value={guestName}
+                      onChange={(e) => setGuestName(e.target.value)}
+                      placeholder="e.g. Mr. & Mrs. Dara"
+                      style={{
+                        backgroundColor: theme.surfaceBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      }}
+                      className="w-full rounded-xl border px-4 py-3 text-sm focus:outline-none"
+                    />
+                  </div>
+
+                  {/* Attendance Status */}
+                  <div>
+                    <span className="block text-xs font-semibold mb-1.5">
+                      Attendance Status / ស្ថានភាពចូលរួម
+                    </span>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      {(
+                        [
+                          { id: "attending", label: "Joyfully Attending" },
+                          { id: "declined", label: "Regretfully Unable" },
+                        ] as const
+                      ).map((opt) => {
+                        const active = attendance === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setAttendance(opt.id)}
+                            style={{
+                              backgroundColor: active
+                                ? theme.buttonBg
+                                : theme.surfaceBg,
+                              color: active ? theme.buttonText : theme.text,
+                              borderColor: active ? theme.accent : theme.border,
+                            }}
+                            className="rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all"
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Guest Count */}
+                  {attendance === "attending" && (
+                    <div>
+                      <span className="block text-xs font-semibold mb-1.5">
+                        Number of Guests / ចំនួនភ្ញៀវ
+                      </span>
+                      <div className="grid grid-cols-5 gap-2">
+                        {[1, 2, 3, 4, 5].map((num) => {
+                          const active = guestCount === num;
+                          return (
+                            <button
+                              key={num}
+                              type="button"
+                              onClick={() => setGuestCount(num)}
+                              style={{
+                                backgroundColor: active
+                                  ? theme.buttonBg
+                                  : theme.surfaceBg,
+                                color: active ? theme.buttonText : theme.text,
+                                borderColor: active
+                                  ? theme.accent
+                                  : theme.border,
+                              }}
+                              className="inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold"
+                            >
+                              <Users className="h-3 w-3 opacity-70" />
+                              <span>{num}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Wedding Wishes */}
+                  <div>
+                    <label
+                      htmlFor="rsvp-wishes"
+                      className="block text-xs font-semibold mb-1.5"
+                    >
+                      Wedding Wishes / ពាក្យជូនពរ
+                    </label>
+                    <textarea
+                      id="rsvp-wishes"
+                      rows={3}
+                      value={wishesText}
+                      onChange={(e) => setWishesText(e.target.value)}
+                      placeholder="Write a heartfelt blessing for the couple..."
+                      style={{
+                        backgroundColor: theme.surfaceBg,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      }}
+                      className="w-full rounded-xl border px-4 py-3 text-sm focus:outline-none resize-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    style={{
+                      backgroundColor: theme.buttonBg,
+                      color: theme.buttonText,
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.01]"
+                  >
+                    <Heart className="h-4 w-4" />
+                    <span>Send RSVP &amp; Wish</span>
+                  </button>
+                </form>
+              )}
+            </div>
+
+            {/* Live Guest Wishes Wall */}
+            <div className="mt-7 space-y-3">
+              <div className="flex items-center gap-2 text-xs font-semibold">
+                <MessageSquareHeart
+                  style={{ color: theme.accent }}
+                  className="h-4 w-4"
+                />
+                <span>Guest Wishes ({wishesList.length})</span>
+              </div>
+              {wishesList.map((wish) => (
+                <div
+                  key={wish.id}
+                  style={{
+                    backgroundColor: theme.cardBg,
+                    borderColor: theme.border,
+                  }}
+                  className="rounded-2xl border p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold">{wish.name}</p>
+                    <span
+                      style={{
+                        backgroundColor: theme.accentSoft,
+                        color: theme.accent,
+                      }}
+                      className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                    >
+                      {wish.status === "attending"
+                        ? `Attending • ${wish.guests}`
+                        : "Sending Wishes"}
+                    </span>
+                  </div>
+                  <p
+                    style={{ color: theme.muted }}
+                    className="mt-2 font-khmer text-xs leading-relaxed"
+                  >
+                    {wish.message}
+                  </p>
+                  <p
+                    style={{ color: theme.muted }}
+                    className="mt-1.5 text-[10px] opacity-70"
+                  >
+                    {wish.timestamp}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 6. KHQR WEDDING GIFT / ANGPAO SECTION */}
+        <section
+          style={{ borderColor: theme.border }}
+          className={`border-t text-center ${sectionPad}`}
+        >
+          <div
+            style={{
+              backgroundColor: theme.cardBg,
+              borderColor: theme.border,
+            }}
+            className="mx-auto max-w-lg rounded-3xl border p-7 sm:p-9"
+          >
+            <div
+              style={{
+                backgroundColor: theme.accentSoft,
+                color: theme.accent,
+              }}
+              className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
+            >
+              <QrCode className="h-6 w-6" />
+            </div>
+            <p
+              style={{ color: theme.accent }}
+              className="mt-4 font-khmer text-xs font-semibold"
+            >
+              ចងដៃតាមរយៈ KHQR • Digital Angpao
+            </p>
+            <h2 className="mt-1.5 font-serif text-2xl font-medium">
+              Wedding Gift &amp; Blessings
+            </h2>
+            <p
+              style={{ color: theme.muted }}
+              className="mt-2.5 text-xs sm:text-sm leading-relaxed"
+            >
+              Your presence is our greatest gift. For loved ones who wish to
+              send a digital blessing or Angpao, you may scan our KHQR code
+              below.
+            </p>
+            <button
+              type="button"
+              onClick={() => setKhqrOpen(true)}
+              style={{
+                backgroundColor: theme.buttonBg,
+                color: theme.buttonText,
+              }}
+              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-xs sm:text-sm font-semibold shadow-md transition-transform hover:scale-[1.02]"
+            >
+              <QrCode className="h-4 w-4" />
+              <span>Open KHQR Gift Card</span>
+            </button>
+          </div>
+
+          <div className="mt-10 pb-8 text-center">
+            <Sparkles
+              style={{ color: theme.accent }}
+              className="mx-auto h-4 w-4 opacity-75"
+            />
+            <p className="mt-2 font-serif text-base italic">
+              {couple.groomEn} &amp; {couple.brideEn}
+            </p>
+            <p
+              style={{ color: theme.muted }}
+              className="mt-1 text-[10px] uppercase tracking-widest"
+            >
+              Crafted with E-Invite Cambodia
+            </p>
+          </div>
+        </section>
+
+        {/* FLOATING BACKGROUND MUSIC PLAYER TOGGLE */}
+        <MusicPlayerToggle
+          trackName={template.musicTrack}
+          isPlaying={musicPlaying}
+          onToggle={onToggleMusic}
+          accentColor={theme.accent}
+          isDark={theme.isDark}
+        />
+      </div>
+
+      {/* KHQR WEDDING GIFT MODAL */}
+      <KhqrGiftModal
+        open={khqrOpen}
+        onClose={() => setKhqrOpen(false)}
+        couple={couple}
+      />
+    </div>
+  );
+}
