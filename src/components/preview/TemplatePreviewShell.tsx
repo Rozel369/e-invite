@@ -15,7 +15,7 @@ import {
   type SiteSettingsRow,
   type TemplateRow,
 } from "@/lib/supabase/types";
-import type { SiteLang } from "@/lib/i18n/translations";
+import { usePersistedLang } from "@/lib/i18n/persistence";
 import { PreviewControlBar } from "./PreviewControlBar";
 import { InvitationExperience } from "./InvitationExperience";
 import { QuickOrderDrawer } from "@/components/QuickOrderDrawer";
@@ -25,7 +25,7 @@ interface TemplatePreviewShellProps {
 }
 
 export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
-  const [lang, setLang] = useState<SiteLang>("kh");
+  const [lang, handleToggleLang] = usePersistedLang();
   const [viewportMode, setViewportMode] = useState<"mobile" | "desktop">(
     "mobile"
   );
@@ -87,7 +87,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         onReplayCover={handleReplayCover}
         onUseTemplate={() => setOrderModalOpen(true)}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === "kh" ? "en" : "kh"))}
+        onToggleLang={handleToggleLang}
       />
 
       {/* Interactive Preview Stage */}
@@ -97,8 +97,8 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           className={
             viewportMode === "mobile"
-              ? "w-full max-w-[390px] sm:w-[412px] rounded-[46px] bg-charcoal p-[11px] shadow-[0_32px_80px_rgba(28,27,26,0.28)] ring-1 ring-gold/40"
-              : "w-full max-w-5xl rounded-[28px] bg-charcoal/95 p-2.5 shadow-[0_28px_72px_rgba(28,27,26,0.22)] ring-1 ring-gold/30"
+              ? "w-full max-w-[390px] sm:w-[412px] rounded-[46px] bg-emerald-dark p-[11px] shadow-[0_32px_80px_rgba(15,46,39,0.32)] ring-1 ring-gold/45 select-none touch-pan-y"
+              : "w-full max-w-5xl rounded-[28px] bg-emerald-dark p-2.5 shadow-[0_28px_72px_rgba(15,46,39,0.26)] ring-1 ring-gold/35 select-none"
           }
         >
           {/* Realistic Device Header Chrome */}

@@ -70,14 +70,14 @@ export function PreviewControlBar({
           </Link>
           <Link
             href="/#templates"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-charcoal/15 bg-ivory px-3 py-1.5 text-xs font-semibold text-charcoal hover:border-gold transition-colors"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald/20 bg-ivory px-3 py-1.5 text-xs font-semibold text-emerald hover:border-gold transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-gold-dark" />
+            <ArrowLeft className="h-3.5 w-3.5 text-bronze" />
             <span className="hidden sm:inline">Back</span>
           </Link>
 
           <div className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-ivory px-3 py-1.5 min-w-0">
-            <Palette className="h-3.5 w-3.5 text-gold-dark shrink-0" />
+            <Palette className="h-3.5 w-3.5 text-bronze shrink-0" />
             <label htmlFor="template-switcher" className="sr-only">
               Switch template preview
             </label>
@@ -87,7 +87,7 @@ export function PreviewControlBar({
               onChange={(e) =>
                 router.push(`/preview/${e.target.value as PreviewSlug}`)
               }
-              className="bg-transparent text-xs font-semibold text-charcoal focus:outline-none cursor-pointer pr-1 max-w-[180px] sm:max-w-[230px] truncate"
+              className="bg-transparent text-xs font-semibold text-charcoal focus:outline-none cursor-pointer pr-2 min-w-[195px] sm:min-w-[235px] max-w-[300px]"
             >
               {PREVIEW_SLUGS.map((slug) => {
                 const item = PREVIEW_TEMPLATES[slug];

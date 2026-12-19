@@ -257,13 +257,18 @@ export function InvitationExperience({
         backgroundColor: theme.pageBg,
         color: theme.text,
       }}
-      className={`relative h-full w-full overflow-y-auto scroll-smooth ${
+      className={`relative h-full w-full overflow-y-auto scroll-smooth scroll-pt-14 select-none touch-pan-y ${
         elderMode ? "text-[17px] leading-relaxed" : ""
       }`}
     >
-      {/* Larger-text Elder Mode Toggle */}
+      {/* Larger-text Elder Mode Toggle — slim translucent sticky bar offset so it never overlaps eyebrows */}
       {coverOpen && (
-        <div className="sticky top-2 z-20 flex justify-end px-3 pointer-events-none">
+        <div
+          style={{
+            background: `linear-gradient(180deg, ${theme.pageBg}F0 0%, ${theme.pageBg}B8 70%, transparent 100%)`,
+          }}
+          className="sticky top-0 z-20 flex justify-end px-3 pt-2.5 pb-2 pointer-events-none"
+        >
           <button
             type="button"
             onClick={() => setElderMode((prev) => !prev)}
@@ -273,7 +278,7 @@ export function InvitationExperience({
               color: elderMode ? theme.buttonText : theme.text,
               borderColor: theme.border,
             }}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-md backdrop-blur-md transition-transform hover:scale-105"
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-transform hover:scale-105"
           >
             <Type className="h-3.5 w-3.5" />
             <span className="font-khmer">
@@ -766,8 +771,12 @@ export function InvitationExperience({
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
               />
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-4">
-                <div className="flex items-center gap-2.5 text-left">
+              <div
+                className={`flex flex-col gap-3 p-4 ${
+                  isCompact ? "items-stretch" : "sm:flex-row sm:items-center sm:justify-between"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 text-left min-w-0">
                   <span
                     style={{
                       backgroundColor: theme.accentSoft,
@@ -777,11 +786,11 @@ export function InvitationExperience({
                   >
                     <MapPin className="h-4 w-4" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-semibold">{template.venueName}</p>
                     <p
                       style={{ color: theme.muted }}
-                      className="text-[11px]"
+                      className="text-xs"
                     >
                       Phnom Penh, Cambodia
                     </p>
@@ -795,10 +804,12 @@ export function InvitationExperience({
                     backgroundColor: theme.buttonBg,
                     color: theme.buttonText,
                   }}
-                  className="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-full px-5 py-2.5 text-xs font-semibold"
+                  className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-semibold whitespace-nowrap ${
+                    isCompact ? "w-full" : "w-full sm:w-auto"
+                  }`}
                 >
                   <span>Open Google Maps</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 </a>
               </div>
             </div>

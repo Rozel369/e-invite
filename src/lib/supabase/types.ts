@@ -293,10 +293,15 @@ export function templateRowToWeddingTemplate(
 }
 
 export function formatPackagePrice(price: number, currency: string): string {
+  const numeric = Number(price);
   const code = (currency || "USD").toUpperCase();
-  if (code === "USD") return `$${Number(price).toLocaleString("en-US")}`;
-  if (code === "KHR") return `${Number(price).toLocaleString("en-US")} ៛`;
-  return `${Number(price).toLocaleString("en-US")} ${code}`;
+  if (code === "USD") {
+    return Number.isInteger(numeric)
+      ? `$${numeric.toLocaleString("en-US")}`
+      : `$${numeric.toFixed(2)}`;
+  }
+  if (code === "KHR") return `${numeric.toLocaleString("en-US")} ៛`;
+  return `${numeric.toLocaleString("en-US")} ${code}`;
 }
 
 export function normalizeFeaturesArray(raw: unknown): PricingFeatureItem[] {

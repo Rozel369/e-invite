@@ -11,8 +11,11 @@ import {
   Calendar,
   Sparkles,
   ExternalLink,
+  Copy,
+  Check,
 } from "lucide-react";
 import { buildGoogleMapsDirectUrl, formatWeddingDateEn } from "@/lib/date/format";
+import type { SiteLang } from "@/lib/i18n/translations";
 
 type PhoneTab = "cover" | "details" | "rsvp" | "khqr";
 
@@ -38,12 +41,18 @@ function computeCountdown(): CountdownState {
   };
 }
 
-export function PhoneMockup() {
+interface PhoneMockupProps {
+  lang?: SiteLang;
+}
+
+export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
+  const isKh = lang === "kh";
   const [activeTab, setActiveTab] = useState<PhoneTab>("cover");
-  // Starts silent so label honestly says "Play demo music" until tapped
   const [musicOn, setMusicOn] = useState(false);
   const [rsvpSent, setRsvpSent] = useState(false);
   const [guestCount, setGuestCount] = useState(2);
+  const [giftPreset, setGiftPreset] = useState("$50");
+  const [copiedDemo, setCopiedDemo] = useState(false);
   const [countdown, setCountdown] = useState<CountdownState>({
     days: 0,
     hours: 0,
@@ -133,96 +142,99 @@ export function PhoneMockup() {
     };
   }, []);
 
+  const handleCopyDemoRemark = () => {
+    setCopiedDemo(true);
+    setTimeout(() => setCopiedDemo(false), 1600);
+  };
+
   return (
-    <div className="relative mx-auto flex flex-col items-center justify-center py-4 sm:py-6">
+    <div className="relative mx-auto flex flex-col items-center justify-center py-2 sm:py-3 select-none touch-manipulation">
       {/* Ambient Champagne Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-full bg-radial from-gold/25 via-blush/25 to-transparent blur-3xl"
+        className="pointer-events-none absolute inset-0 rounded-full bg-radial from-gold/25 via-blush/20 to-transparent blur-3xl"
       />
 
-      {/* Main Floating Smartphone */}
+      {/* Main Floating Smartphone — emerald-tinted frame matching brand */}
       <motion.div
-        animate={{ y: [0, -8, 0] }}
+        animate={{ y: [0, -6, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        className="relative z-10 w-[296px] sm:w-[320px] rounded-[46px] bg-charcoal p-[11px] shadow-[0_32px_70px_rgba(28,27,26,0.28)] ring-1 ring-gold/40"
+        className="relative z-10 w-[292px] sm:w-[316px] rounded-[44px] bg-emerald-dark p-[10px] shadow-[0_28px_64px_rgba(15,46,39,0.32)] ring-1 ring-gold/45"
       >
-        {/* Outer Metallic Champagne Highlight */}
-        <div className="pointer-events-none absolute inset-0 rounded-[46px] border border-gold/30" />
+        <div className="pointer-events-none absolute inset-0 rounded-[44px] border border-gold/30" />
 
-        {/* Screen Container */}
-        <div className="relative h-[590px] sm:h-[612px] w-full overflow-hidden rounded-[36px] bg-[#FAF6EE] flex flex-col">
+        {/* Screen Container — sized cleanly so badges + caption remain above fold at 959px */}
+        <div className="relative h-[532px] sm:h-[556px] w-full overflow-hidden rounded-[34px] bg-[#FAF6EE] flex flex-col">
           {/* Dynamic Island + Top Bar */}
-          <div className="relative z-20 flex items-center justify-between px-5 pt-3 pb-2 bg-[#FAF6EE]/90 backdrop-blur-sm">
-            <span className="text-[10px] font-semibold text-gold-dark uppercase tracking-wider">
+          <div className="relative z-20 flex items-center justify-between px-5 pt-2.5 pb-1.5 bg-[#FAF6EE]/95 backdrop-blur-sm">
+            <span className="text-[11px] font-semibold text-bronze uppercase tracking-wider">
               Demo
             </span>
-            <div className="h-5 w-24 rounded-full bg-charcoal" />
+            <div className="h-4.5 w-22 rounded-full bg-emerald-dark" />
             <button
               type="button"
               onClick={() => setMusicOn((prev) => !prev)}
               aria-label={musicOn ? "Pause demo music" : "Play demo music"}
               aria-pressed={musicOn}
               title={musicOn ? "Pause demo music" : "Play demo music"}
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-gold/15 text-gold-dark hover:bg-gold/25 transition-colors"
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-gold/20 text-bronze hover:bg-gold/30 transition-colors"
             >
               {musicOn ? (
-                <Music className="h-3 w-3 animate-pulse" />
+                <Music className="h-3.5 w-3.5 animate-pulse" />
               ) : (
-                <VolumeX className="h-3 w-3" />
+                <VolumeX className="h-3.5 w-3.5" />
               )}
             </button>
           </div>
 
           {/* Interactive Screen Content */}
-          <div className="relative flex-1 overflow-y-auto px-4 pb-3">
+          <div className="relative flex-1 overflow-y-auto px-3.5 pb-2.5 select-none">
             <AnimatePresence mode="wait">
               {activeTab === "cover" && (
                 <motion.div
                   key="cover"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
-                  className="h-full flex flex-col justify-between rounded-[26px] border border-gold/35 bg-gradient-to-b from-[#231B15] via-[#2C221A] to-[#1C1612] p-5 text-center text-[#FAF5EB] relative overflow-hidden"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22 }}
+                  className="h-full flex flex-col justify-between rounded-[24px] border border-gold/40 bg-gradient-to-b from-[#153F35] via-[#1B4A3E] to-[#0F2E27] p-4 text-center text-[#FAF5EB] relative overflow-hidden"
                 >
-                  {/* Subtle Gold Corner Frame */}
-                  <div className="pointer-events-none absolute inset-2.5 rounded-[20px] border border-gold/30" />
+                  <div className="pointer-events-none absolute inset-2.5 rounded-[18px] border border-gold/35" />
 
                   <div className="relative z-10 pt-2">
-                    <p className="font-khmer-display text-[11px] tracking-wide text-gold-light">
+                    <p className="font-khmer-display text-xs tracking-wide text-gold-light">
                       សិរីមង្គលអាពាហ៍ពិពាហ៍
                     </p>
-                    <p className="mt-1 text-[9px] uppercase tracking-[0.26em] text-gold-light/70">
+                    <p className="mt-1 text-[10px] uppercase tracking-[0.22em] text-ivory/75">
                       The Wedding Of
                     </p>
                   </div>
 
                   {/* Monogram Crest */}
-                  <div className="relative z-10 my-3 flex flex-col items-center">
-                    <div className="flex h-16 w-16 items-center justify-center rounded-full border border-gold/50 bg-gold/10 shadow-inner">
-                      <span className="font-serif text-xl italic text-gold-light">
+                  <div className="relative z-10 my-2 flex flex-col items-center">
+                    <div className="flex h-15 w-15 items-center justify-center rounded-full border border-gold/60 bg-gold/12 shadow-inner">
+                      <span className="font-serif text-lg italic text-gold-light">
                         V &amp; S
                       </span>
                     </div>
-                    <h3 className="mt-4 font-serif text-2xl font-medium tracking-wide text-ivory">
+                    <h3 className="mt-3 font-serif text-2xl font-medium tracking-wide text-ivory">
                       Virak &amp; Sokha
                     </h3>
-                    <p className="font-khmer text-xs text-gold-light/90 mt-1">
+                    <p className="font-khmer text-xs text-gold-light mt-1">
                       វិរៈ &amp; សុខា
                     </p>
-                    <div className="my-3 h-px w-20 gold-divider" />
-                    <p className="text-[11px] text-ivory/80">
+                    <div className="my-2.5 h-px w-20 gold-divider" />
+                    <p className="text-xs text-ivory/90">
                       {formatWeddingDateEn(DEMO_ISO_DATE)}
                     </p>
-                    <p className="text-[10px] text-ivory/60 mt-0.5">
+                    <p className="text-[11px] text-ivory/70 mt-0.5">
                       Sofitel Phnom Penh Phokeethra
                     </p>
                   </div>
 
                   {/* Live Countdown */}
                   <div className="relative z-10">
-                    <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-white/5 border border-gold/25 p-2.5">
+                    <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-black/15 border border-gold/30 p-2">
                       {[
                         { label: "Days", val: countdown.days },
                         { label: "Hrs", val: countdown.hours },
@@ -233,7 +245,7 @@ export function PhoneMockup() {
                           <div className="font-serif text-sm font-semibold text-gold-light tabular-nums">
                             {String(unit.val).padStart(2, "0")}
                           </div>
-                          <div className="text-[8px] uppercase tracking-wider text-ivory/60">
+                          <div className="text-[9px] uppercase tracking-wider text-ivory/70">
                             {unit.label}
                           </div>
                         </div>
@@ -243,7 +255,7 @@ export function PhoneMockup() {
                     <button
                       type="button"
                       onClick={() => setActiveTab("details")}
-                      className="mt-3.5 w-full rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light py-2.5 text-xs font-semibold text-charcoal shadow-md transition-transform hover:scale-[1.02] active:scale-[0.99]"
+                      className="mt-3 w-full min-h-[42px] rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light py-2 text-xs font-semibold text-charcoal shadow-md transition-transform hover:scale-[1.02] active:scale-[0.99]"
                     >
                       Open Invitation • បើកធៀបការ
                     </button>
@@ -254,57 +266,57 @@ export function PhoneMockup() {
               {activeTab === "details" && (
                 <motion.div
                   key="details"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
-                  className="space-y-3 pt-1"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22 }}
+                  className="space-y-2.5 pt-1"
                 >
-                  <div className="rounded-2xl bg-ivory border border-gold/25 p-4 text-center shadow-xs">
-                    <p className="font-khmer-display text-xs text-gold-dark">
+                  <div className="rounded-2xl bg-ivory border border-gold/25 p-3.5 text-center shadow-xs">
+                    <p className="font-khmer-display text-xs text-bronze">
                       កម្មវិធីសិរីមង្គល
                     </p>
-                    <h4 className="font-serif text-base font-semibold text-charcoal mt-1">
+                    <h4 className="font-serif text-base font-semibold text-charcoal mt-0.5">
                       Wedding Schedule
                     </h4>
-                    <div className="mt-3 space-y-2.5 text-left">
+                    <div className="mt-2.5 space-y-2 text-left">
                       <div className="flex items-start gap-2.5 rounded-xl bg-cream p-2.5">
-                        <Calendar className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
+                        <Calendar className="h-4 w-4 text-emerald shrink-0 mt-0.5" />
                         <div>
                           <p className="text-xs font-semibold text-charcoal">
                             07:00 AM — Khmer Ceremony
                           </p>
-                          <p className="font-khmer text-[10px] text-muted">
+                          <p className="font-khmer text-[11px] text-muted">
                             ពិធីហែជំនូន និងកាត់សក់បង្កក់សិរី
                           </p>
                         </div>
                       </div>
                       <div className="flex items-start gap-2.5 rounded-xl bg-cream p-2.5">
-                        <Sparkles className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
+                        <Sparkles className="h-4 w-4 text-bronze shrink-0 mt-0.5" />
                         <div>
                           <p className="text-xs font-semibold text-charcoal">
                             05:30 PM — Grand Reception
                           </p>
-                          <p className="font-khmer text-[10px] text-muted">
-                            ពិសាភោជនាហារពេលល្ងាច នៅសណ្ឋាគារសូហ្វីតែល
+                          <p className="font-khmer text-[11px] text-muted">
+                            ពិសាភោជនាហារ នៅសណ្ឋាគារសូហ្វីតែល
                           </p>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Mini Map Card */}
-                  <div className="rounded-2xl bg-ivory border border-gold/25 p-4 shadow-xs">
-                    <div className="flex items-center justify-between">
+                  {/* Mini Map Card with real illustrated static map */}
+                  <div className="rounded-2xl bg-ivory border border-gold/25 p-3.5 shadow-xs">
+                    <div className="flex items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-semibold text-charcoal">
                           Sofitel Phnom Penh
                         </p>
-                        <p className="text-[10px] text-muted">
+                        <p className="text-[11px] text-muted">
                           26 Old August Site, Sothearos Blvd
                         </p>
                       </div>
-                      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald/10 text-emerald">
                         <MapPin className="h-4 w-4" />
                       </div>
                     </div>
@@ -312,12 +324,18 @@ export function PhoneMockup() {
                       href={buildGoogleMapsDirectUrl(DEMO_VENUE_QUERY)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-3 h-24 rounded-xl bg-gradient-to-br from-cream-dark via-cream to-blush/50 border border-gold/25 relative overflow-hidden flex items-center justify-center group"
+                      className="mt-2.5 block h-36 rounded-xl border border-gold/30 relative overflow-hidden group"
                     >
-                      <div className="absolute inset-0 opacity-30 bg-[radial-gradient(#c6a15b_1px,transparent_1px)] [background-size:12px_12px]" />
-                      <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-[10px] font-medium text-ivory shadow-sm group-hover:bg-charcoal-soft transition-colors">
-                        <MapPin className="h-3 w-3 text-gold" />
-                        <span>Open in Google Maps</span>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/images/demo/phnom-penh-map.jpg"
+                        alt="Illustrated map of Sofitel Phnom Penh riverside venue"
+                        className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0F2E27]/65 via-transparent to-transparent" />
+                      <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-emerald px-3.5 py-1.5 text-[11px] font-semibold text-ivory shadow-md group-hover:bg-emerald-soft transition-colors">
+                        <MapPin className="h-3 w-3 text-gold-light" />
+                        <span>Open Google Maps</span>
                         <ExternalLink className="h-2.5 w-2.5 text-gold-light" />
                       </span>
                     </a>
@@ -328,50 +346,52 @@ export function PhoneMockup() {
               {activeTab === "rsvp" && (
                 <motion.div
                   key="rsvp"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
-                  className="rounded-2xl bg-ivory border border-gold/25 p-4 shadow-xs mt-1"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22 }}
+                  className="rounded-2xl bg-ivory border border-gold/25 p-4 shadow-xs mt-1 space-y-3"
                 >
-                  <p className="font-khmer text-[11px] font-medium text-gold-dark text-center">
-                    បញ្ជាក់ការចូលរួម
-                  </p>
-                  <h4 className="font-serif text-lg font-semibold text-charcoal text-center mt-0.5">
-                    Digital RSVP
-                  </h4>
+                  <div className="text-center">
+                    <p className="font-khmer text-xs font-medium text-bronze">
+                      បញ្ជាក់ការចូលរួម
+                    </p>
+                    <h4 className="font-serif text-lg font-semibold text-charcoal mt-0.5">
+                      Digital RSVP
+                    </h4>
+                  </div>
 
                   {rsvpSent ? (
-                    <div className="mt-5 py-6 text-center">
-                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
-                        <Heart className="h-6 w-6 fill-gold/40" />
+                    <div className="py-8 text-center">
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald/10 text-emerald">
+                        <Heart className="h-6 w-6 fill-emerald/25" />
                       </div>
                       <p className="mt-3 font-serif text-base font-semibold text-charcoal">
                         Thank You!
                       </p>
-                      <p className="font-khmer text-xs text-muted mt-1">
+                      <p className="font-khmer text-xs text-muted mt-1 leading-relaxed">
                         សូមអរគុណសម្រាប់ការបញ្ជាក់ការចូលរួម ({guestCount} នាក់)
                       </p>
                       <button
                         type="button"
                         onClick={() => setRsvpSent(false)}
-                        className="mt-4 text-[11px] font-medium text-gold-dark underline underline-offset-4"
+                        className="mt-4 text-xs font-semibold text-bronze underline underline-offset-4"
                       >
                         Edit response
                       </button>
                     </div>
                   ) : (
-                    <div className="mt-4 space-y-3">
+                    <div className="space-y-3">
                       <div>
-                        <label className="text-[10px] font-medium uppercase tracking-wider text-muted">
+                        <label className="text-[11px] font-medium uppercase tracking-wider text-muted">
                           Guest Name
                         </label>
-                        <div className="mt-1 rounded-xl border border-gold/25 bg-cream px-3 py-2 text-xs text-charcoal">
+                        <div className="mt-1 rounded-xl border border-gold/25 bg-cream px-3 py-2.5 text-xs font-medium text-charcoal">
                           Mr. &amp; Mrs. Ratanak
                         </div>
                       </div>
                       <div>
-                        <label className="text-[10px] font-medium uppercase tracking-wider text-muted">
+                        <label className="text-[11px] font-medium uppercase tracking-wider text-muted">
                           Number of Guests
                         </label>
                         <div className="mt-1 flex items-center gap-2">
@@ -380,10 +400,10 @@ export function PhoneMockup() {
                               key={num}
                               type="button"
                               onClick={() => setGuestCount(num)}
-                              className={`flex-1 rounded-xl py-2 text-xs font-semibold transition-all ${
+                              className={`flex-1 min-h-[40px] rounded-xl text-xs font-semibold transition-all ${
                                 guestCount === num
-                                  ? "bg-charcoal text-gold-light shadow-xs"
-                                  : "bg-cream text-charcoal/70 border border-gold/20"
+                                  ? "bg-emerald text-gold-light shadow-xs"
+                                  : "bg-cream text-charcoal/80 border border-gold/25"
                               }`}
                             >
                               {num}
@@ -391,10 +411,18 @@ export function PhoneMockup() {
                           ))}
                         </div>
                       </div>
+                      <div className="rounded-xl border border-gold/20 bg-cream/70 p-2.5">
+                        <p className="text-[10px] font-medium uppercase tracking-wider text-muted">
+                          Warm Wishes (Demo)
+                        </p>
+                        <p className="font-khmer text-[11px] text-charcoal/85 mt-1 leading-relaxed">
+                          “សូមជូនពរគូស្វាមីភរិយាថ្មី ជួបតែសេចក្តីសុខ និងសុភមង្គល!”
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={() => setRsvpSent(true)}
-                        className="mt-2 w-full rounded-full bg-charcoal py-2.5 text-xs font-semibold text-ivory hover:bg-charcoal-soft transition-colors"
+                        className="w-full min-h-[44px] rounded-full bg-emerald py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-soft transition-colors"
                       >
                         Confirm Attendance
                       </button>
@@ -406,25 +434,27 @@ export function PhoneMockup() {
               {activeTab === "khqr" && (
                 <motion.div
                   key="khqr"
-                  initial={{ opacity: 0, y: 10 }}
+                  initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.25 }}
-                  className="rounded-2xl bg-ivory border border-gold/30 p-4 text-center shadow-xs mt-1"
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.22 }}
+                  className="rounded-2xl bg-ivory border border-gold/30 p-3.5 text-center shadow-xs mt-1 space-y-2.5"
                 >
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-[#B91C1C]/10 px-3 py-1 text-[10px] font-bold tracking-wider text-[#991B1B]">
-                    KHQR • BAKONG
+                  <div>
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#B91C1C]/10 px-3 py-0.5 text-[11px] font-bold tracking-wider text-[#991B1B]">
+                      KHQR • BAKONG
+                    </div>
+                    <h4 className="font-khmer text-sm font-semibold text-charcoal mt-1.5">
+                      ចំណងដៃតាម KHQR
+                    </h4>
+                    <p className="text-[11px] text-muted">
+                      Send blessings directly to Virak &amp; Sokha
+                    </p>
                   </div>
-                  <h4 className="font-khmer text-sm font-semibold text-charcoal mt-2">
-                    ចំណងដៃតាម KHQR
-                  </h4>
-                  <p className="text-[11px] text-muted mt-0.5">
-                    Send blessings directly to Virak &amp; Sokha
-                  </p>
 
                   {/* Demo-only QR Preview — Clearly labelled non-scannable */}
-                  <div className="mx-auto mt-3.5 w-36 h-36 rounded-2xl border-2 border-dashed border-[#C8102E]/45 bg-white p-3 relative flex items-center justify-center shadow-inner">
-                    <div className="grid grid-cols-5 gap-1.5 w-full h-full opacity-25">
+                  <div className="mx-auto w-28 h-28 rounded-2xl border-2 border-dashed border-[#C8102E]/45 bg-white p-2.5 relative flex items-center justify-center shadow-inner">
+                    <div className="grid grid-cols-5 gap-1 w-full h-full opacity-25">
                       {[
                         1, 1, 1, 0, 1,
                         1, 0, 1, 1, 0,
@@ -434,36 +464,92 @@ export function PhoneMockup() {
                       ].map((filled, idx) => (
                         <div
                           key={idx}
-                          className={`rounded-[3px] ${
-                            filled ? "bg-charcoal" : "bg-cream-dark"
+                          className={`rounded-[2px] ${
+                            filled ? "bg-emerald-dark" : "bg-cream-dark"
                           }`}
                         />
                       ))}
                     </div>
-                    <span className="absolute rounded-md bg-[#C8102E] px-2 py-1 text-[9px] font-khmer font-bold text-white shadow-sm leading-tight text-center">
+                    <span className="absolute rounded-md bg-[#C8102E] px-2 py-1 text-[10px] font-khmer font-bold text-white shadow-sm leading-tight text-center">
                       គំរូ / DEMO
                       <br />
                       ស្កេនមិនបាន
                     </span>
                   </div>
-                  <p className="mt-3 text-[11px] font-semibold text-charcoal">
-                    DEMO PREVIEW (USD / KHR)
-                  </p>
-                  <p className="text-[10px] text-muted">
-                    Real KHQR provided on couple invites
-                  </p>
+
+                  {/* Demo Gift Amount Presets — fills space with realistic UX */}
+                  <div className="space-y-1.5 text-left">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-muted text-center">
+                      Sample Blessing Amount (Demo)
+                    </p>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {["$20", "$50", "$100"].map((amt) => (
+                        <button
+                          key={amt}
+                          type="button"
+                          onClick={() => setGiftPreset(amt)}
+                          className={`rounded-xl py-1.5 text-xs font-semibold transition-colors ${
+                            giftPreset === amt
+                              ? "bg-emerald text-gold-light"
+                              : "bg-cream border border-gold/25 text-charcoal/85"
+                          }`}
+                        >
+                          {amt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Demo Transfer Remark & Account Row */}
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-gold/25 bg-cream px-2.5 py-2 text-left">
+                    <div className="min-w-0">
+                      <p className="text-[10px] uppercase tracking-wider text-muted">
+                        Remark • Demo Only
+                      </p>
+                      <p className="text-[11px] font-semibold text-charcoal truncate tabular-nums">
+                        {giftPreset} • Blessing for V &amp; S
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyDemoRemark}
+                      aria-label="Copy demo remark"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald text-gold-light"
+                    >
+                      {copiedDemo ? (
+                        <Check className="h-3.5 w-3.5" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-muted pt-0.5">
+                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
+                      ABA
+                    </span>
+                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
+                      ACLEDA
+                    </span>
+                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
+                      Wing
+                    </span>
+                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
+                      Bakong
+                    </span>
+                  </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Bottom Interactive Navigation Tabs inside Phone */}
-          <div className="border-t border-gold/20 bg-ivory/95 px-2.5 py-2">
+          {/* Bottom Interactive Navigation Tabs — >= 44px tap targets on mobile */}
+          <div className="border-t border-gold/25 bg-ivory/95 px-2 py-1.5">
             <div className="grid grid-cols-4 gap-1">
               {(
                 [
-                  { id: "cover", label: "Cover" },
-                  { id: "details", label: "Venue" },
+                  { id: "cover", label: isKh ? "ក្រប" : "Cover" },
+                  { id: "details", label: isKh ? "ទីតាំង" : "Venue" },
                   { id: "rsvp", label: "RSVP" },
                   { id: "khqr", label: "KHQR" },
                 ] as const
@@ -474,10 +560,14 @@ export function PhoneMockup() {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id)}
-                    className={`rounded-xl py-1.5 text-[10px] font-semibold transition-all ${
+                    className={`min-h-[44px] rounded-xl text-xs font-semibold transition-all ${
+                      isKh && tab.id !== "rsvp" && tab.id !== "khqr"
+                        ? "font-khmer"
+                        : ""
+                    } ${
                       active
-                        ? "bg-charcoal text-gold-light shadow-xs"
-                        : "text-muted hover:text-charcoal hover:bg-cream"
+                        ? "bg-emerald text-gold-light shadow-xs"
+                        : "text-muted hover:text-emerald hover:bg-cream"
                     }`}
                   >
                     {tab.label}
@@ -489,15 +579,16 @@ export function PhoneMockup() {
         </div>
       </motion.div>
 
-      {/* Non-overlapping feature badges cleanly below phone at all breakpoints */}
-      <div className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-2.5 max-w-sm">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-medium text-charcoal shadow-xs">
-          <Sparkles className="h-3 w-3 text-gold-dark" />
-          <span className="font-khmer">ទម្រង់សាកល្បង</span>
-          <span>• Interactive Demo</span>
+      {/* Non-overlapping feature badges cleanly below phone — emerald brand discipline & >=12px text */}
+      <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-center gap-2 max-w-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-ivory px-3 py-1 text-xs font-medium text-emerald shadow-xs">
+          <Sparkles className="h-3.5 w-3.5 text-bronze" />
+          <span className={isKh ? "font-khmer" : ""}>
+            {isKh ? "ទម្រង់សាកល្បង" : "Interactive Demo"}
+          </span>
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-charcoal border border-gold/35 px-3 py-1.5 text-[11px] font-medium text-ivory shadow-xs">
-          <QrCode className="h-3 w-3 text-gold-light" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald border border-gold/40 px-3 py-1 text-xs font-medium text-ivory shadow-xs">
+          <QrCode className="h-3.5 w-3.5 text-gold-light" />
           <span>KHQR (Premium+)</span>
         </span>
       </div>

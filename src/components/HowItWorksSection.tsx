@@ -1,11 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Palette, Send, Sparkles, CheckCircle2, RefreshCw } from "lucide-react";
+import type { SiteLang } from "@/lib/i18n/translations";
+import { Reveal } from "./Reveal";
 
 interface HowItWorksSectionProps {
   onOpenOrder?: () => void;
-  lang?: "kh" | "en";
+  lang?: SiteLang;
 }
 
 const STEPS = [
@@ -70,19 +71,13 @@ export function HowItWorksSection({
   return (
     <section
       id="how-it-works"
-      className="relative py-20 sm:py-28 bg-cream border-b border-gold/15"
+      className="relative py-12 sm:py-16 bg-cream"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         {/* Heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.6 }}
-          className="text-center max-w-2xl mx-auto"
-        >
+        <Reveal className="text-center max-w-2xl mx-auto">
           <span
-            className={`inline-block text-xs font-semibold tracking-wider text-gold-dark ${
+            className={`inline-block text-xs font-semibold tracking-wider text-bronze ${
               isKh ? "font-khmer" : "uppercase"
             }`}
           >
@@ -91,8 +86,10 @@ export function HowItWorksSection({
               : "How It Works • 3 Simple Steps"}
           </span>
           <h2
-            className={`mt-3 text-3xl sm:text-4xl lg:text-[2.5rem] font-semibold text-charcoal leading-tight ${
-              isKh ? "font-khmer-display text-2xl sm:text-3xl leading-relaxed" : "font-serif"
+            className={`mt-2.5 font-semibold text-emerald text-balance ${
+              isKh
+                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
+                : "font-serif text-3xl sm:text-4xl lg:text-[2.45rem] leading-tight"
             }`}
           >
             {isKh ? (
@@ -100,122 +97,123 @@ export function HowItWorksSection({
             ) : (
               <>
                 From Selection to{" "}
-                <span className="italic text-gold-dark">Ready-to-Share</span>
+                <span className="italic text-bronze">Ready-to-Share</span>
               </>
             )}
           </h2>
-          <p className={`mt-3 text-sm sm:text-base text-muted leading-relaxed ${isKh ? "font-khmer" : ""}`}>
+          <p
+            className={`mt-3 text-[15px] sm:text-base text-muted text-pretty max-w-[36rem] mx-auto ${
+              isKh ? "font-khmer leading-[1.82]" : "leading-relaxed"
+            }`}
+          >
             {isKh
               ? "ក្រុមការងាររបស់យើងជួយរៀបចំឱ្យរួចរាល់គ្រប់ជំហាន ដោយមិនចាំបាច់មានជំនាញបច្ចេកទេសឡើយ។"
               : "Our studio handles the setup end to end — no design or technical skills required."}
           </p>
-        </motion.div>
+        </Reveal>
 
-        {/* 3 Steps */}
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7">
+        {/* 3 Steps — emerald icon tiles & bronze numerals */}
+        <div className="mt-9 grid grid-cols-1 md:grid-cols-3 gap-5">
           {STEPS.map((step, idx) => {
             const Icon = step.icon;
             return (
-              <motion.div
-                key={step.num}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
-                className="relative rounded-3xl border border-gold/25 bg-ivory p-7 shadow-[0_8px_28px_rgba(28,27,26,0.03)] flex flex-col"
-              >
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-charcoal text-gold-light border border-gold/30">
-                    <Icon className="h-5 w-5 text-gold" />
+              <Reveal key={step.num} delayMs={idx * 55}>
+                <div className="relative h-full rounded-3xl border border-gold/25 bg-ivory p-5 sm:p-6 shadow-[0_6px_22px_rgba(21,63,53,0.04)] flex flex-col">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald text-gold-light border border-gold/35 shadow-xs">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span className="font-serif text-3xl font-semibold text-bronze">
+                      {step.num}
+                    </span>
                   </div>
-                  <span className="font-serif text-3xl font-semibold text-gold/50">
-                    {step.num}
-                  </span>
-                </div>
 
-                <h3
-                  className={`mt-6 text-lg font-semibold text-charcoal ${
-                    isKh ? "font-khmer" : "font-serif text-xl"
-                  }`}
-                >
-                  {isKh ? step.titleKh : step.titleEn}
-                </h3>
-                <p
-                  className={`mt-2.5 text-sm text-muted leading-relaxed flex-1 ${
-                    isKh ? "font-khmer" : ""
-                  }`}
-                >
-                  {isKh ? step.descKh : step.descEn}
-                </p>
-              </motion.div>
+                  <h3
+                    className={`mt-4 text-[17px] font-semibold text-charcoal leading-snug ${
+                      isKh ? "font-khmer" : "font-serif text-xl"
+                    }`}
+                  >
+                    {isKh ? step.titleKh : step.titleEn}
+                  </h3>
+                  <p
+                    className={`mt-2 text-[15px] text-muted flex-1 ${
+                      isKh ? "font-khmer leading-[1.8]" : "leading-relaxed text-sm"
+                    }`}
+                  >
+                    {isKh ? step.descKh : step.descEn}
+                  </p>
+                </div>
+              </Reveal>
             );
           })}
         </div>
 
-        {/* Checklist & Revision Policy Card */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-8 rounded-3xl border border-gold/25 bg-ivory/90 p-6 sm:p-8">
-            <h3
-              className={`text-lg font-semibold text-charcoal ${
-                isKh ? "font-khmer" : "font-serif text-xl"
-              }`}
-            >
-              {isKh
-                ? "អ្វីដែលយើងត្រូវការពីគូស្វាមីភរិយា"
-                : "What We Need From You"}
-            </h3>
-            <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {WHAT_WE_NEED.map((item) => (
-                <li
-                  key={item.en}
-                  className="flex items-start gap-2.5 text-xs sm:text-sm text-charcoal/85 leading-relaxed"
-                >
-                  <CheckCircle2 className="h-4 w-4 text-gold-dark shrink-0 mt-0.5" />
-                  <span className={isKh ? "font-khmer" : ""}>
-                    {isKh ? item.kh : item.en}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="lg:col-span-4 rounded-3xl border border-gold/35 bg-charcoal text-ivory p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gold/20 text-gold-light">
-                <RefreshCw className="h-4 w-4" />
-              </div>
+        {/* Checklist & Emerald Revision Policy Card (replaces off-brand charcoal) */}
+        <Reveal className="mt-6" delayMs={100}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-8 rounded-3xl border border-gold/25 bg-ivory/95 p-5 sm:p-6">
               <h3
-                className={`mt-4 text-lg font-semibold text-gold-light ${
+                className={`text-[17px] font-semibold text-emerald ${
                   isKh ? "font-khmer" : "font-serif text-xl"
                 }`}
               >
-                {isKh ? "ការកែសម្រួលមុនអនុម័ត" : "Revisions Before Approval"}
-              </h3>
-              <p
-                className={`mt-2 text-xs sm:text-sm text-ivory/75 leading-relaxed ${
-                  isKh ? "font-khmer" : ""
-                }`}
-              >
                 {isKh
-                  ? "អ្នកអាចពិនិត្យ និងស្នើសុំកែប្រែអត្ថបទ ម៉ោង ឬរូបភាពមុនពេលបោះពុម្ពផ្សាយ។ ចំនួនជុំកែសម្រួលលម្អិតនឹងត្រូវបញ្ជាក់តាម Telegram មុនពេលចាប់ផ្តើម។"
-                  : "Review your draft and request edits to text, timings, or photos before publishing. Included revision rounds are confirmed with you on Telegram before work begins."}
-              </p>
+                  ? "អ្វីដែលយើងត្រូវការពីគូស្វាមីភរិយា"
+                  : "What We Need From You"}
+              </h3>
+              <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {WHAT_WE_NEED.map((item) => (
+                  <li
+                    key={item.en}
+                    className="flex items-start gap-2.5 text-[15px] text-charcoal/90 leading-[1.72]"
+                  >
+                    <CheckCircle2 className="h-4.5 w-4.5 text-bronze shrink-0 mt-1" />
+                    <span className={isKh ? "font-khmer text-sm sm:text-[15px] leading-[1.78]" : "text-sm"}>
+                      {isKh ? item.kh : item.en}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            {onOpenOrder && (
-              <button
-                type="button"
-                onClick={onOpenOrder}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light py-3 px-5 text-xs font-semibold text-charcoal hover:brightness-105 transition-all"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                <span className={isKh ? "font-khmer" : ""}>
-                  {isKh ? "ចាប់ផ្តើមបញ្ជាទិញឥឡូវនេះ" : "Start Your Order Now"}
-                </span>
-              </button>
-            )}
+            <div className="lg:col-span-4 rounded-3xl border border-gold/40 bg-emerald text-ivory p-5 sm:p-6 flex flex-col justify-between shadow-[0_14px_34px_rgba(21,63,53,0.18)]">
+              <div>
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-gold/20 text-gold-light">
+                  <RefreshCw className="h-4 w-4" />
+                </div>
+                <h3
+                  className={`mt-3.5 text-[17px] font-semibold text-gold-light ${
+                    isKh ? "font-khmer" : "font-serif text-xl"
+                  }`}
+                >
+                  {isKh ? "ការកែសម្រួលមុនអនុម័ត" : "Revisions Before Approval"}
+                </h3>
+                <p
+                  className={`mt-2 text-sm text-ivory/85 ${
+                    isKh ? "font-khmer leading-[1.8]" : "leading-relaxed"
+                  }`}
+                >
+                  {isKh
+                    ? "អ្នកអាចពិនិត្យ និងស្នើសុំកែប្រែអត្ថបទ ម៉ោង ឬរូបភាពមុនពេលបោះពុម្ពផ្សាយ។ ចំនួនជុំកែសម្រួលលម្អិតនឹងត្រូវបញ្ជាក់តាម Telegram។"
+                    : "Review your draft and request edits to text, timings, or photos before publishing. Included revision rounds are confirmed on Telegram."}
+                </p>
+              </div>
+
+              {onOpenOrder && (
+                <button
+                  type="button"
+                  onClick={onOpenOrder}
+                  className="mt-5 inline-flex w-full min-h-[44px] items-center justify-center gap-2 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light py-2.5 px-5 text-xs sm:text-sm font-semibold text-charcoal hover:brightness-105 transition-all"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span className={isKh ? "font-khmer" : ""}>
+                    {isKh ? "ចាប់ផ្តើមបញ្ជាទិញឥឡូវនេះ" : "Start Your Order Now"}
+                  </span>
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

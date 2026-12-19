@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import {
   ClipboardCheck,
   MapPin,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import { KEY_FEATURES, type FeatureItem } from "@/data/landing-data";
 import type { SiteLang } from "@/lib/i18n/translations";
+import { Reveal } from "./Reveal";
 
 const ICON_MAP: Record<FeatureItem["iconName"], LucideIcon> = {
   rsvp: ClipboardCheck,
@@ -31,29 +31,23 @@ export function FeaturesSection({ lang = "kh" }: FeaturesSectionProps) {
   return (
     <section
       id="features"
-      className="relative py-20 sm:py-28 bg-ivory/70 border-y border-gold/15"
+      className="relative py-12 sm:py-16 bg-ivory/70 border-b border-gold/15"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.6 }}
-          className="text-center max-w-2xl mx-auto"
-        >
+        <Reveal className="text-center max-w-2xl mx-auto">
           <span
-            className={`inline-block text-xs font-semibold tracking-wider text-gold-dark ${
+            className={`inline-block text-xs font-semibold tracking-wider text-bronze ${
               isKh ? "font-khmer" : "uppercase"
             }`}
           >
             {isKh ? "មុខងារពិសេស • សម្រាប់ភ្ញៀវរបស់អ្នក" : "Thoughtful Features"}
           </span>
           <h2
-            className={`mt-3 font-semibold text-charcoal leading-tight ${
+            className={`mt-2.5 font-semibold text-emerald text-balance ${
               isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-relaxed"
-                : "font-serif text-3xl sm:text-4xl lg:text-[2.6rem]"
+                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
+                : "font-serif text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight"
             }`}
           >
             {isKh ? (
@@ -61,69 +55,64 @@ export function FeaturesSection({ lang = "kh" }: FeaturesSectionProps) {
             ) : (
               <>
                 Everything Your Guests Need,{" "}
-                <span className="italic text-gold-dark">Beautifully Connected</span>
+                <span className="italic text-bronze">Beautifully Connected</span>
               </>
             )}
           </h2>
           <p
-            className={`mt-4 text-sm sm:text-base text-muted leading-relaxed ${
-              isKh ? "font-khmer" : ""
+            className={`mt-3 text-[15px] sm:text-base text-muted text-pretty max-w-[38rem] mx-auto ${
+              isKh ? "font-khmer leading-[1.82]" : "leading-relaxed"
             }`}
           >
             {isKh
               ? "រចនាឡើងស្របតាមប្រពៃណីអាពាហ៍ពិពាហ៍ខ្មែរ និងភាពងាយស្រួលទំនើប — ដំណើរការរលូនលើ iOS និង Android ដោយមិនបាច់ទាញយកកម្មវិធី។"
               : "Designed around Cambodian wedding traditions and modern convenience — every detail works smoothly on iOS and Android without downloading any app."}
           </p>
-        </motion.div>
+        </Reveal>
 
-        {/* 6-Feature Grid */}
-        <div className="mt-14 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
+        {/* 6-Feature Grid — tighter vertical density & zero dead space */}
+        <div className="mt-9 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {KEY_FEATURES.map((feature, index) => {
             const Icon = ICON_MAP[feature.iconName];
             return (
-              <motion.div
-                key={feature.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.5, delay: index * 0.07 }}
-                className="group relative rounded-3xl border border-gold/20 bg-ivory p-7 shadow-[0_8px_28px_rgba(28,27,26,0.03)] transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-[0_18px_42px_rgba(198,161,91,0.14)]"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cream border border-gold/30 text-emerald transition-colors duration-300 group-hover:bg-emerald group-hover:text-gold-light group-hover:border-emerald">
-                    <Icon className="h-5 w-5" />
+              <Reveal key={feature.id} delayMs={index * 45}>
+                <div className="group h-full relative rounded-3xl border border-gold/25 bg-ivory p-5 sm:p-6 shadow-[0_6px_22px_rgba(21,63,53,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-gold/55 hover:shadow-[0_14px_34px_rgba(21,63,53,0.09)] flex flex-col">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-cream border border-gold/30 text-emerald transition-colors duration-300 group-hover:bg-emerald group-hover:text-gold-light group-hover:border-emerald shrink-0">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <span
+                      className={`rounded-full bg-cream-dark/80 px-3 py-1 text-xs font-medium text-bronze border border-gold/25 ${
+                        isKh ? "font-khmer" : ""
+                      }`}
+                    >
+                      {isKh ? feature.highlightKh : feature.highlight}
+                    </span>
                   </div>
-                  <span
-                    className={`rounded-full bg-cream-dark/80 px-3 py-1 text-[11px] font-medium text-gold-dark border border-gold/20 ${
-                      isKh ? "font-khmer" : ""
+
+                  <h3
+                    className={`mt-4 font-semibold text-charcoal ${
+                      isKh ? "font-khmer text-[17px] leading-snug" : "font-serif text-xl"
                     }`}
                   >
-                    {isKh ? feature.highlightKh : feature.highlight}
-                  </span>
+                    {isKh ? feature.khmerTitle : feature.title}
+                  </h3>
+                  <p
+                    className={`text-xs font-medium text-bronze mt-0.5 ${
+                      isKh ? "" : "font-khmer"
+                    }`}
+                  >
+                    {isKh ? feature.title : feature.khmerTitle}
+                  </p>
+                  <p
+                    className={`mt-2.5 text-[15px] text-muted flex-1 ${
+                      isKh ? "font-khmer leading-[1.8]" : "leading-relaxed text-sm"
+                    }`}
+                  >
+                    {isKh ? feature.descriptionKh : feature.description}
+                  </p>
                 </div>
-
-                <h3
-                  className={`mt-6 font-semibold text-charcoal ${
-                    isKh ? "font-khmer text-lg" : "font-serif text-xl"
-                  }`}
-                >
-                  {isKh ? feature.khmerTitle : feature.title}
-                </h3>
-                <p
-                  className={`text-xs font-medium text-gold-dark mt-1 ${
-                    isKh ? "" : "font-khmer"
-                  }`}
-                >
-                  {isKh ? feature.title : feature.khmerTitle}
-                </p>
-                <p
-                  className={`mt-3 text-sm text-muted leading-relaxed ${
-                    isKh ? "font-khmer" : ""
-                  }`}
-                >
-                  {isKh ? feature.descriptionKh : feature.description}
-                </p>
-              </motion.div>
+              </Reveal>
             );
           })}
         </div>

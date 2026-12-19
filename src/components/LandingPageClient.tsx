@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Sparkles, Send } from "lucide-react";
 import { type WeddingTemplate } from "@/data/landing-data";
-import { type SiteLang } from "@/lib/i18n/translations";
+import { usePersistedLang } from "@/lib/i18n/persistence";
 import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 import { getAdminSessionAction } from "@/app/actions/auth";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -19,10 +19,13 @@ import {
 } from "@/lib/supabase/types";
 import { Navbar } from "./Navbar";
 import { HeroSection } from "./HeroSection";
+import { RecentShowcaseRail } from "./RecentShowcaseRail";
+import { SectionDivider } from "./SectionDivider";
 import { FeaturesSection } from "./FeaturesSection";
 import { HowItWorksSection } from "./HowItWorksSection";
 import { TemplateGallery } from "./TemplateGallery";
 import { PricingSection } from "./PricingSection";
+import { TrustLayerSection } from "./TrustLayerSection";
 import { FaqSection } from "./FaqSection";
 import { ClosingCtaSection } from "./ClosingCtaSection";
 import { Footer } from "./Footer";
@@ -37,7 +40,7 @@ interface LandingPageClientProps {
 }
 
 export function LandingPageClient({ initialContent }: LandingPageClientProps) {
-  const [lang, setLang] = useState<SiteLang>("kh");
+  const [lang, handleToggleLang] = usePersistedLang();
   const [templates, setTemplates] = useState<TemplateRow[]>(
     initialContent?.templates ?? DEFAULT_TEMPLATE_ROWS
   );
@@ -73,6 +76,30 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
   const [pricingModalOpen, setPricingModalOpen] = useState(false);
   const [editingPackage, setEditingPackage] =
     useState<PricingPackageRow | null>(null);
+
+  // Sync <html lang> & restore hash anchor scroll when returning to /#templates
+  useEffect(() => {
+    try {
+      document.documentElement.lang = lang === "kh" ? "km" : "en";
+    } catch {
+      // Ignore DOM errors
+    }
+
+    // Ensure returning to /#templates (or any hash section) lands accurately
+    if (typeof window !== "undefined" && window.location.hash) {
+      const targetId = window.location.hash.slice(1);
+      const scrollToHash = () => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      };
+      requestAnimationFrame(() => {
+        scrollToHash();
+        window.setTimeout(scrollToHash, 180);
+      });
+    }
+  }, [lang]);
 
   useEffect(() => {
     let active = true;
@@ -163,13 +190,11 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
   const isEditModeActive = isAdmin && editMode;
 
   const handleOpenQuickOrder = () => {
+    // Do NOT pre-select a template/package if the visitor hasn't explicitly chosen one
     setOrderInitialTemplate(selectedTemplate?.name ?? null);
     setOrderInitialPackage(selectedTemplate?.tier ?? null);
     setOrderDrawerOpen(true);
   };
-
-  const handleToggleLang = () =>
-    setLang((prev) => (prev === "kh" ? "en" : "kh"));
 
   const tgHandle =
     (siteSettings.telegram_username || DEFAULT_TELEGRAM_HANDLE)
@@ -191,8 +216,11 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
           onEditHero={() => setHeroModalOpen(true)}
           lang={lang}
         />
+        <RecentShowcaseRail lang={lang} />
         <FeaturesSection lang={lang} />
+        <SectionDivider className="py-2 bg-cream" />
         <HowItWorksSection onOpenOrder={handleOpenQuickOrder} lang={lang} />
+        <SectionDivider className="py-2 bg-cream" />
         <TemplateGallery
           templates={templates}
           selectedTemplate={selectedTemplate}
@@ -228,6 +256,11 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
           onOrderPackage={handleOrderFromPackage}
           lang={lang}
         />
+        <TrustLayerSection
+          telegramUsername={siteSettings.telegram_username}
+          lang={lang}
+        />
+        <SectionDivider className="py-2 bg-cream" />
         <FaqSection lang={lang} />
         <ClosingCtaSection
           telegramUsername={siteSettings.telegram_username}
@@ -237,15 +270,15 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
       </main>
       <Footer siteSettings={siteSettings} lang={lang} />
 
-      {/* Sticky Mobile Order Bar — paired with pb-20 on root so it never covers content */}
+      {/* Sticky Mobile Order Bar — emerald brand discipline, hides automatically when drawer is open */}
       {!isEditModeActive && !orderDrawerOpen && (
-        <div className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-ivory/95 backdrop-blur-lg px-4 py-2.5 flex items-center gap-2.5 shadow-[0_-8px_24px_rgba(28,27,26,0.08)]">
+        <div className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-ivory/95 backdrop-blur-lg px-4 py-2.5 flex items-center gap-2.5 shadow-[0_-8px_24px_rgba(21,63,53,0.10)]">
           <button
             type="button"
             onClick={handleOpenQuickOrder}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal py-3 px-4 text-xs font-semibold text-ivory shadow-xs"
+            className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-2 rounded-full bg-emerald py-2.5 px-4 text-xs sm:text-sm font-semibold text-ivory shadow-xs hover:bg-emerald-soft"
           >
-            <Sparkles className="h-3.5 w-3.5 text-gold" />
+            <Sparkles className="h-3.5 w-3.5 text-gold-light" />
             <span className={lang === "kh" ? "font-khmer" : ""}>
               {lang === "kh" ? "បញ្ជាទិញឥឡូវនេះ" : "Order Now"}
             </span>
@@ -262,7 +295,7 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
         </div>
       )}
 
-      {/* Interactive Quick Order / Customize Anhcheunh Drawer */}
+      {/* Interactive 2-Step Quick Order Drawer */}
       <QuickOrderDrawer
         open={orderDrawerOpen}
         onClose={() => setOrderDrawerOpen(false)}

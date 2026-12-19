@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { MailOpen, Sparkles, Flower2 } from "lucide-react";
+import { MailOpen, Sparkles, Flower2, Crown } from "lucide-react";
 import type {
   PreviewTemplateConfig,
   SampleCouple,
@@ -87,7 +87,7 @@ export function CoverOverlay({
             </>
           )}
 
-          {/* ARCH GATE STYLE (Floral Romance) */}
+          {/* ARCH GATE STYLE (Floral Romance — seamless symmetrical backdrop) */}
           {coverStyle === "arch" && (
             <>
               <motion.div
@@ -96,10 +96,12 @@ export function CoverOverlay({
                 transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
                 style={{
                   background:
-                    "linear-gradient(180deg, #FDF4F0 0%, #F4E1D9 100%)",
-                  borderRight: `1px solid ${theme.border}`,
+                    template.tier === "VIP Custom"
+                      ? "radial-gradient(circle at 100% 30%, #FBF5EC 0%, #EFE2D0 55%, #E3CEB4 100%)"
+                      : "radial-gradient(circle at 100% 30%, #FFF7F4 0%, #F6E4DC 55%, #ECD2C7 100%)",
+                  borderRight: `1px solid ${theme.accent}`,
                 }}
-                className="absolute inset-y-0 left-0 w-1/2"
+                className="absolute inset-y-0 left-0 w-1/2 shadow-[8px_0_28px_rgba(127,98,36,0.12)]"
               />
               <motion.div
                 initial={{ x: 0 }}
@@ -107,10 +109,12 @@ export function CoverOverlay({
                 transition={{ duration: 0.85, ease: [0.65, 0, 0.35, 1] }}
                 style={{
                   background:
-                    "linear-gradient(180deg, #FDF4F0 0%, #F4E1D9 100%)",
-                  borderLeft: `1px solid ${theme.border}`,
+                    template.tier === "VIP Custom"
+                      ? "radial-gradient(circle at 0% 30%, #FBF5EC 0%, #EFE2D0 55%, #E3CEB4 100%)"
+                      : "radial-gradient(circle at 0% 30%, #FFF7F4 0%, #F6E4DC 55%, #ECD2C7 100%)",
+                  borderLeft: `1px solid ${theme.accent}`,
                 }}
-                className="absolute inset-y-0 right-0 w-1/2"
+                className="absolute inset-y-0 right-0 w-1/2 shadow-[-8px_0_28px_rgba(127,98,36,0.12)]"
               />
             </>
           )}
@@ -122,13 +126,16 @@ export function CoverOverlay({
             exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.3 } }}
             transition={{ duration: 0.5 }}
             style={{
-              backgroundColor: theme.isDark
-                ? "rgba(26, 20, 15, 0.88)"
-                : "rgba(255, 253, 250, 0.92)",
-              borderColor: theme.border,
+              backgroundColor: theme.isDark ? "#1A140F" : "#FFFDF8",
+              borderColor:
+                template.tier === "VIP Custom" ? theme.accent : theme.border,
               color: theme.text,
             }}
-            className="relative z-10 mx-6 w-full max-w-sm rounded-[30px] border p-7 sm:p-9 text-center backdrop-blur-md shadow-2xl"
+            className={`relative z-10 mx-6 w-full max-w-sm rounded-[30px] p-7 sm:p-9 text-center backdrop-blur-md shadow-2xl ${
+              template.tier === "VIP Custom"
+                ? "border-2 ring-4 ring-gold/20"
+                : "border"
+            }`}
           >
             {/* Inner Decorative Ring */}
             <div
@@ -139,8 +146,49 @@ export function CoverOverlay({
                   : "rounded-[22px]"
               }`}
             />
+            {template.tier === "VIP Custom" && (
+              <>
+                <div
+                  style={{ borderColor: theme.accent }}
+                  className={`pointer-events-none absolute inset-4.5 border border-dashed opacity-55 ${
+                    coverStyle === "arch"
+                      ? "rounded-t-[122px] rounded-b-[16px]"
+                      : "rounded-[16px]"
+                  }`}
+                />
+                <span
+                  style={{ backgroundColor: theme.accent }}
+                  className="pointer-events-none absolute top-2.5 left-2.5 h-2 w-2 rotate-45"
+                />
+                <span
+                  style={{ backgroundColor: theme.accent }}
+                  className="pointer-events-none absolute top-2.5 right-2.5 h-2 w-2 rotate-45"
+                />
+                <span
+                  style={{ backgroundColor: theme.accent }}
+                  className="pointer-events-none absolute bottom-2.5 left-2.5 h-2 w-2 rotate-45"
+                />
+                <span
+                  style={{ backgroundColor: theme.accent }}
+                  className="pointer-events-none absolute bottom-2.5 right-2.5 h-2 w-2 rotate-45"
+                />
+              </>
+            )}
 
             <div className="relative z-10">
+              {template.tier === "VIP Custom" && (
+                <div
+                  style={{
+                    borderColor: theme.accent,
+                    backgroundColor: theme.accentSoft,
+                    color: theme.accent,
+                  }}
+                  className="mb-3 inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+                >
+                  <Crown className="h-3 w-3" />
+                  <span>VIP Signature Edition</span>
+                </div>
+              )}
               <div
                 style={{
                   borderColor: theme.accent,

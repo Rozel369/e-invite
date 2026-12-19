@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import type { SiteLang } from "@/lib/i18n/translations";
 import { FAQ_ITEMS } from "@/data/landing-data";
+import { Reveal } from "./Reveal";
 
 interface FaqSectionProps {
   lang?: SiteLang;
@@ -15,27 +16,21 @@ export function FaqSection({ lang = "kh" }: FaqSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="relative py-20 sm:py-28">
+    <section id="faq" className="relative py-12 sm:py-16 bg-cream">
       <div className="max-w-3xl mx-auto px-5 sm:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.6 }}
-          className="text-center"
-        >
+        <Reveal className="text-center">
           <span
-            className={`inline-block text-xs font-semibold tracking-wider text-gold-dark ${
+            className={`inline-block text-xs font-semibold tracking-wider text-bronze ${
               isKh ? "font-khmer" : "uppercase"
             }`}
           >
             {isKh ? "សំណួរដែលសួរញឹកញាប់" : "Frequently Asked Questions"}
           </span>
           <h2
-            className={`mt-3 font-semibold text-charcoal leading-tight ${
+            className={`mt-2.5 font-semibold text-emerald text-balance ${
               isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-relaxed"
-                : "font-serif text-3xl sm:text-4xl"
+                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
+                : "font-serif text-3xl sm:text-4xl leading-tight"
             }`}
           >
             {isKh ? (
@@ -43,85 +38,84 @@ export function FaqSection({ lang = "kh" }: FaqSectionProps) {
             ) : (
               <>
                 Frequently Asked{" "}
-                <span className="italic text-gold-dark">Questions</span>
+                <span className="italic text-bronze">Questions</span>
               </>
             )}
           </h2>
-        </motion.div>
+        </Reveal>
 
-        <div className="mt-12 space-y-3.5">
+        <div className="mt-8 space-y-3">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
-              <motion.div
-                key={item.question}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.4, delay: idx * 0.05 }}
-                className={`overflow-hidden rounded-2xl border transition-colors duration-300 ${
-                  isOpen
-                    ? "border-gold/50 bg-ivory shadow-[0_12px_28px_rgba(28,27,26,0.05)]"
-                    : "border-gold/20 bg-ivory/70 hover:border-gold/40"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+              <Reveal key={item.question} delayMs={idx * 40}>
+                <div
+                  className={`overflow-hidden rounded-2xl border transition-colors duration-250 ${
+                    isOpen
+                      ? "border-gold/55 bg-ivory shadow-[0_10px_24px_rgba(21,63,53,0.06)]"
+                      : "border-gold/25 bg-ivory/80 hover:border-gold/50"
+                  }`}
                 >
-                  <div>
-                    <p
-                      className={`font-medium text-charcoal ${
-                        isKh
-                          ? "font-khmer text-sm sm:text-base font-semibold"
-                          : "font-serif text-base sm:text-lg"
-                      }`}
-                    >
-                      {isKh ? item.khmerQuestion : item.question}
-                    </p>
-                    <p
-                      className={`text-xs text-gold-dark mt-0.5 ${
-                        isKh ? "" : "font-khmer"
-                      }`}
-                    >
-                      {isKh ? item.question : item.khmerQuestion}
-                    </p>
-                  </div>
-                  <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/35 text-emerald transition-transform duration-300 ${
-                      isOpen ? "rotate-180 bg-emerald text-gold-light border-emerald" : "bg-cream"
-                    }`}
+                  <button
+                    type="button"
+                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="flex w-full items-center justify-between gap-4 px-5 sm:px-6 py-4 text-left"
                   >
-                    <ChevronDown className="h-4 w-4" />
-                  </span>
-                </button>
-
-                <AnimatePresence initial={false}>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.28, ease: "easeOut" }}
-                      className="overflow-hidden"
+                    <div>
+                      <p
+                        className={`font-medium text-charcoal ${
+                          isKh
+                            ? "font-khmer text-[15px] sm:text-base font-semibold leading-snug"
+                            : "font-serif text-base sm:text-lg"
+                        }`}
+                      >
+                        {isKh ? item.khmerQuestion : item.question}
+                      </p>
+                      <p
+                        className={`text-xs font-medium text-bronze mt-1 ${
+                          isKh ? "" : "font-khmer"
+                        }`}
+                      >
+                        {isKh ? item.question : item.khmerQuestion}
+                      </p>
+                    </div>
+                    <span
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/35 text-emerald transition-transform duration-300 ${
+                        isOpen
+                          ? "rotate-180 bg-emerald text-gold-light border-emerald"
+                          : "bg-cream"
+                      }`}
                     >
-                      <div className="px-6 pb-5 pt-0 text-sm text-muted leading-relaxed border-t border-gold/15">
-                        <p
-                          className={`pt-4 ${
-                            isKh
-                              ? "font-khmer text-charcoal/85 text-[13.5px] leading-relaxed"
-                              : ""
-                          }`}
-                        >
-                          {isKh ? item.khmerAnswer : item.answer}
-                        </p>
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
+                      <ChevronDown className="h-4 w-4" />
+                    </span>
+                  </button>
+
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: "easeOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-5 sm:px-6 pb-4 pt-0 text-sm sm:text-[15px] text-muted border-t border-gold/15">
+                          <p
+                            className={`pt-3.5 ${
+                              isKh
+                                ? "font-khmer text-charcoal/85 text-[15px] leading-[1.82]"
+                                : "leading-relaxed"
+                            }`}
+                          >
+                            {isKh ? item.khmerAnswer : item.answer}
+                          </p>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </Reveal>
             );
           })}
         </div>

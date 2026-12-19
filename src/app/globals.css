@@ -15,15 +15,18 @@
   --color-emerald-dark: #0f2e27;
   --color-gold: #c8a35c;
   --color-gold-light: #e2c686;
-  /* Darkened antique gold for >= 4.5:1 WCAG AA contrast on ivory/cream (5.46:1 on #F5EFDD) */
-  --color-gold-dark: #7a5b1f;
+  /* Bronze text token (~#7F6224, >= 5.0:1 WCAG AA contrast on #F5EFDD ivory/cream) for ALL small text < 14px */
+  --color-bronze: #7f6224;
+  --color-bronze-dark: #6b521d;
+  --color-gold-dark: #7f6224;
   --color-ivory: #fffdf7;
   --color-cream: #f5efdd;
   --color-cream-dark: #ebe2c8;
   /* Charcoal body text retained as-is for crisp readability (14.96:1 on #F5EFDD) */
   --color-charcoal: #1c1b1a;
   --color-charcoal-soft: #2e2c2a;
-  --color-muted: #535048;
+  --color-muted: #4f4c44;
+  --color-muted-soft: #635f55;
   --color-blush: #eadfd1;
 
   /* Typography */
@@ -46,6 +49,13 @@
     background-color: var(--color-cream);
     color: var(--color-charcoal);
     font-family: var(--font-sans);
+    font-size: 15px;
+  }
+
+  /* Comfortable Khmer paragraph reading rhythm (>= 15px, >= 1.8 line-height) */
+  p.font-khmer,
+  .khmer-prose {
+    line-height: 1.82;
   }
 
   :focus-visible {
@@ -80,12 +90,30 @@
   -webkit-backdrop-filter: blur(14px);
 }
 
-/* Subtle emerald-to-gold display headline gradient (high contrast on ivory) */
+/* Clean two-stop emerald display headline gradient (no muddy olive shift) */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #153f35 0%, #1f5246 42%, #7a5b1f 100%);
+  background: linear-gradient(125deg, #153f35 0%, #236153 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Typographic orphan prevention */
+.text-balance {
+  text-wrap: balance;
+}
+
+.text-pretty {
+  text-wrap: pretty;
+}
+
+/* Hide scrollbars cleanly for mobile horizontal filter rails */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Ornate hairlines */
