@@ -50,7 +50,7 @@ export function Navbar({
     <header
       className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "glass-nav border-b border-gold/20 shadow-[0_8px_32px_rgba(28,27,26,0.06)] py-3"
+          ? "bg-ivory/95 backdrop-blur-xl border-b border-gold/25 shadow-[0_8px_32px_rgba(28,27,26,0.08)] py-3"
           : "bg-transparent py-4"
       }`}
     >

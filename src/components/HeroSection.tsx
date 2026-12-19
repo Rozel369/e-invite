@@ -58,10 +58,12 @@ export function HeroSection({
               </span>
             </div>
 
-            {/* Khmer Ceremonial Display Line */}
-            <p className="mt-6 font-khmer-display text-lg sm:text-xl text-gold-dark tracking-wide leading-relaxed">
-              ធៀបការឌីជីថលប្រណីត សម្រាប់ថ្ងៃសិរីមង្គលរបស់អ្នក
-            </p>
+            {/* Khmer Ceremonial Display Line (shown above English H1 only to avoid duplicating Khmer H1) */}
+            {!isKh && (
+              <p className="mt-6 font-khmer-display text-lg sm:text-xl text-gold-dark tracking-wide leading-relaxed">
+                ធៀបការឌីជីថលប្រណីត សម្រាប់ថ្ងៃសិរីមង្គលរបស់អ្នក
+              </p>
+            )}
 
             {/* Main English Luxury Serif Headline */}
             <div
