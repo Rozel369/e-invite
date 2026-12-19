@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { type WeddingTemplate } from "@/data/landing-data";
+import { type SiteLang } from "@/lib/i18n/translations";
 import { getAdminSessionAction } from "@/app/actions/auth";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { fetchSiteContentBrowser } from "@/lib/supabase/queries";
@@ -29,6 +30,7 @@ import { TemplateEditorModal } from "./admin/TemplateEditorModal";
 import { PricingEditorModal } from "./admin/PricingEditorModal";
 
 export function LandingPageClient() {
+  const [lang, setLang] = useState<SiteLang>("kh");
   const [templates, setTemplates] = useState<TemplateRow[]>(
     DEFAULT_TEMPLATE_ROWS
   );
@@ -157,17 +159,26 @@ export function LandingPageClient() {
     setOrderDrawerOpen(true);
   };
 
+  const handleToggleLang = () =>
+    setLang((prev) => (prev === "kh" ? "en" : "kh"));
+
   return (
     <div className="min-h-screen flex flex-col bg-cream text-charcoal">
-      <Navbar isAdmin={isAdmin} onOpenOrder={handleOpenQuickOrder} />
+      <Navbar
+        isAdmin={isAdmin}
+        onOpenOrder={handleOpenQuickOrder}
+        lang={lang}
+        onToggleLang={handleToggleLang}
+      />
       <main className="flex-1">
         <HeroSection
           siteSettings={siteSettings}
           editMode={isEditModeActive}
           onEditHero={() => setHeroModalOpen(true)}
+          lang={lang}
         />
-        <FeaturesSection />
-        <HowItWorksSection onOpenOrder={handleOpenQuickOrder} />
+        <FeaturesSection lang={lang} />
+        <HowItWorksSection onOpenOrder={handleOpenQuickOrder} lang={lang} />
         <TemplateGallery
           templates={templates}
           selectedTemplate={selectedTemplate}
@@ -185,6 +196,7 @@ export function LandingPageClient() {
             setTemplateModalOpen(true);
           }}
           onDeleteTemplate={handleDeleteTemplate}
+          lang={lang}
         />
         <PricingSection
           pricingPackages={pricingPackages}
@@ -200,14 +212,16 @@ export function LandingPageClient() {
             setPricingModalOpen(true);
           }}
           onOrderPackage={handleOrderFromPackage}
+          lang={lang}
         />
-        <FaqSection />
+        <FaqSection lang={lang} />
         <ClosingCtaSection
           telegramUsername={siteSettings.telegram_username}
           onOpenOrder={handleOpenQuickOrder}
+          lang={lang}
         />
       </main>
-      <Footer siteSettings={siteSettings} />
+      <Footer siteSettings={siteSettings} lang={lang} />
 
       {/* Interactive Quick Order / Customize E-Invite Drawer */}
       <QuickOrderDrawer
@@ -218,6 +232,7 @@ export function LandingPageClient() {
         siteSettings={siteSettings}
         initialTemplateTitle={orderInitialTemplate}
         initialPackageName={orderInitialPackage}
+        lang={lang}
       />
 
       {/* Floating Front-End Admin Edit Mode Toolbar */}

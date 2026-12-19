@@ -15,6 +15,7 @@ import {
   type SiteSettingsRow,
   type TemplateRow,
 } from "@/lib/supabase/types";
+import type { SiteLang } from "@/lib/i18n/translations";
 import { PreviewControlBar } from "./PreviewControlBar";
 import { InvitationExperience } from "./InvitationExperience";
 import { QuickOrderDrawer } from "@/components/QuickOrderDrawer";
@@ -24,6 +25,7 @@ interface TemplatePreviewShellProps {
 }
 
 export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
+  const [lang, setLang] = useState<SiteLang>("kh");
   const [viewportMode, setViewportMode] = useState<"mobile" | "desktop">(
     "mobile"
   );
@@ -84,6 +86,8 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         onChangeCouple={setCoupleId}
         onReplayCover={handleReplayCover}
         onUseTemplate={() => setOrderModalOpen(true)}
+        lang={lang}
+        onToggleLang={() => setLang((prev) => (prev === "kh" ? "en" : "kh"))}
       />
 
       {/* Interactive Preview Stage */}
@@ -136,6 +140,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
               onOpenCover={handleOpenCover}
               musicPlaying={musicPlaying}
               onToggleMusic={() => setMusicPlaying((prev) => !prev)}
+              lang={lang}
             />
           </div>
         </motion.div>
@@ -155,6 +160,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         siteSettings={siteSettings}
         initialTemplateTitle={template.name}
         initialPackageName={template.tier}
+        lang={lang}
       />
     </div>
   );

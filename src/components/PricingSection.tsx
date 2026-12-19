@@ -3,6 +3,11 @@
 import { motion } from "framer-motion";
 import { Check, Minus, Send, Sparkles, Crown, Pencil, Plus, ShieldCheck } from "lucide-react";
 import type { WeddingTemplate } from "@/data/landing-data";
+import {
+  translateFeatureLabel,
+  translatePackageKh,
+  type SiteLang,
+} from "@/lib/i18n/translations";
 import { getTierPolicy } from "@/lib/pricing/tiers";
 import {
   formatPackagePrice,
@@ -19,6 +24,7 @@ interface PricingSectionProps {
   onAddPackage?: () => void;
   onEditPackage?: (pkg: PricingPackageRow) => void;
   onOrderPackage?: (pkg: PricingPackageRow) => void;
+  lang?: SiteLang;
 }
 
 export function PricingSection({
@@ -29,7 +35,9 @@ export function PricingSection({
   onAddPackage,
   onEditPackage,
   onOrderPackage,
+  lang = "kh",
 }: PricingSectionProps) {
+  const isKh = lang === "kh";
   const telegramHandle = (siteSettings.telegram_username || "roselpo").replace(
     /^@/,
     ""
@@ -59,16 +67,37 @@ export function PricingSection({
           transition={{ duration: 0.6 }}
           className="text-center max-w-2xl mx-auto"
         >
-          <span className="inline-block font-khmer text-xs font-semibold tracking-wider uppercase text-gold-dark">
-            កញ្ចប់តម្លៃសមរម្យ • Transparent Packages
+          <span
+            className={`inline-block text-xs font-semibold tracking-wider text-gold-dark ${
+              isKh ? "font-khmer" : "uppercase"
+            }`}
+          >
+            {isKh ? "កញ្ចប់តម្លៃសមរម្យ" : "Transparent Packages"}
           </span>
-          <h2 className="mt-3 font-serif text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold text-charcoal leading-tight">
-            Simple, One-Time{" "}
-            <span className="italic text-gold-dark">Wedding Packages</span>
+          <h2
+            className={`mt-3 font-semibold text-charcoal leading-tight ${
+              isKh
+                ? "font-khmer-display text-2xl sm:text-3xl leading-relaxed"
+                : "font-serif text-3xl sm:text-4xl lg:text-[2.6rem]"
+            }`}
+          >
+            {isKh ? (
+              "កញ្ចប់តម្លៃបង់ម្តងគត់ ច្បាស់លាស់"
+            ) : (
+              <>
+                Simple, One-Time{" "}
+                <span className="italic text-gold-dark">Wedding Packages</span>
+              </>
+            )}
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-muted leading-relaxed">
-            No monthly subscriptions or hidden fees. Choose your package and
-            submit an order request or message our concierge on Telegram.
+          <p
+            className={`mt-4 text-sm sm:text-base text-muted leading-relaxed ${
+              isKh ? "font-khmer" : ""
+            }`}
+          >
+            {isKh
+              ? "គ្មានថ្លៃប្រចាំខែ ឬថ្លៃលាក់បាំង។ ជ្រើសរើសកញ្ចប់របស់អ្នក ហើយបញ្ជូនសំណើ ឬផ្ញើសារមកកាន់ក្រុមការងារតាម Telegram។"
+              : "No monthly subscriptions or hidden fees. Choose your package and submit an order request or message our team on Telegram."}
           </p>
 
           {selectedTemplate && (
@@ -149,7 +178,7 @@ export function PricingSection({
                   </div>
                 ) : null}
 
-                {/* Title & Price */}
+                {/* Title & Price — unified naming logic (Basic / Premium / VIP Custom) */}
                 <div className={!isFeatured ? "mt-2" : ""}>
                   <h3 className="font-serif text-2xl font-semibold">
                     {pkg.name_en}
@@ -159,7 +188,7 @@ export function PricingSection({
                       isFeatured ? "text-gold-light" : "text-gold-dark"
                     }`}
                   >
-                    {pkg.name_kh}
+                    {translatePackageKh(pkg.name_en, pkg.name_kh)}
                   </p>
                 </div>
 
@@ -228,7 +257,9 @@ export function PricingSection({
                           <Minus className="h-3 w-3" />
                         )}
                       </span>
-                      <span>{feat.label}</span>
+                      <span className={isKh ? "font-khmer" : ""}>
+                        {translateFeatureLabel(feat.label, lang)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -246,7 +277,9 @@ export function PricingSection({
                       }`}
                     >
                       <Sparkles className="h-4 w-4" />
-                      <span>Order Now</span>
+                      <span className={isKh ? "font-khmer" : ""}>
+                        {isKh ? "បញ្ជាទិញឥឡូវ" : "Order Now"}
+                      </span>
                     </button>
                   ) : null}
 
@@ -261,7 +294,9 @@ export function PricingSection({
                     }`}
                   >
                     <Send className="h-3.5 w-3.5" />
-                    <span>Quick Chat on Telegram</span>
+                    <span className={isKh ? "font-khmer" : ""}>
+                      {isKh ? "សួរតាម Telegram" : "Quick Chat on Telegram"}
+                    </span>
                   </a>
                 </div>
               </motion.div>

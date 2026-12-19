@@ -21,6 +21,10 @@ import {
 } from "lucide-react";
 import { submitQuickOrderAction } from "@/app/actions/orders";
 import {
+  translatePackageKh,
+  translateTierLabel,
+} from "@/lib/i18n/translations";
+import {
   isTemplateAllowedForPackage,
   normalizeTierName,
 } from "@/lib/pricing/tiers";
@@ -999,7 +1003,9 @@ function QuickOrderDrawerBody({
                                     )}
                                     {!allowed && requiredTemplateTier && (
                                       <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[9px] font-semibold text-stone-700">
-                                        Requires {requiredTemplateTier}+
+                                        {isKh
+                                          ? `តម្រូវ ${translateTierLabel(requiredTemplateTier, lang)}+`
+                                          : `Requires ${requiredTemplateTier}+`}
                                       </span>
                                     )}
                                   </div>
@@ -1008,7 +1014,7 @@ function QuickOrderDrawerBody({
                                       active ? "text-ivory/70" : "text-muted"
                                     }`}
                                   >
-                                    {pkg.name_kh}
+                                    {translatePackageKh(pkg.name_en, pkg.name_kh)}
                                   </p>
                                 </div>
                               </div>

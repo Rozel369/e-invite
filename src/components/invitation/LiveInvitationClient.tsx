@@ -67,6 +67,16 @@ export function LiveInvitationClient({
     mapEmbedUrl: invitation.map_embed_url || buildGoogleMapsEmbedUrl(query),
     mapDirectUrl: invitation.map_direct_url || buildGoogleMapsDirectUrl(query),
     musicTrack: invitation.music_title || baseTemplate.musicTrack,
+    khmerLunarDate: invitation.khmer_lunar_date ?? undefined,
+    dressCodeKh: invitation.dress_code_kh ?? undefined,
+    dressCodeEn: invitation.dress_code_en ?? undefined,
+    parkingKh: invitation.parking_info_kh ?? undefined,
+    parkingEn: invitation.parking_info_en ?? undefined,
+    rsvpDeadlineKh: invitation.rsvp_deadline ?? undefined,
+    rsvpDeadlineEn: invitation.rsvp_deadline ?? undefined,
+    livestreamUrl: invitation.livestream_url ?? undefined,
+    thankYouKh: invitation.thank_you_kh ?? undefined,
+    thankYouEn: invitation.thank_you_en ?? undefined,
     story:
       Array.isArray(invitation.story_json) && invitation.story_json.length > 0
         ? invitation.story_json

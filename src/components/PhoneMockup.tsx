@@ -202,14 +202,14 @@ export function PhoneMockup() {
                   <div className="relative z-10 my-3 flex flex-col items-center">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full border border-gold/50 bg-gold/10 shadow-inner">
                       <span className="font-serif text-xl italic text-gold-light">
-                        S &amp; V
+                        V &amp; S
                       </span>
                     </div>
                     <h3 className="mt-4 font-serif text-2xl font-medium tracking-wide text-ivory">
-                      Sokha &amp; Virak
+                      Virak &amp; Sokha
                     </h3>
                     <p className="font-khmer text-xs text-gold-light/90 mt-1">
-                      សុខា &amp; វិរៈ
+                      វិរៈ &amp; សុខា
                     </p>
                     <div className="my-3 h-px w-20 gold-divider" />
                     <p className="text-[11px] text-ivory/80">
@@ -416,10 +416,10 @@ export function PhoneMockup() {
                     KHQR • BAKONG
                   </div>
                   <h4 className="font-khmer text-sm font-semibold text-charcoal mt-2">
-                    ចងដៃតាមរយៈ KHQR
+                    ចំណងដៃតាម KHQR
                   </h4>
                   <p className="text-[11px] text-muted mt-0.5">
-                    Send blessings directly to Sokha &amp; Virak
+                    Send blessings directly to Virak &amp; Sokha
                   </p>
 
                   {/* Demo-only QR Preview — Clearly labelled non-scannable */}

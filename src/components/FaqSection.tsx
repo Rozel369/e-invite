@@ -3,9 +3,15 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
+import type { SiteLang } from "@/lib/i18n/translations";
 import { FAQ_ITEMS } from "@/data/landing-data";
 
-export function FaqSection() {
+interface FaqSectionProps {
+  lang?: SiteLang;
+}
+
+export function FaqSection({ lang = "kh" }: FaqSectionProps) {
+  const isKh = lang === "kh";
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
@@ -18,12 +24,28 @@ export function FaqSection() {
           transition={{ duration: 0.6 }}
           className="text-center"
         >
-          <span className="inline-block font-khmer text-xs font-semibold tracking-wider uppercase text-gold-dark">
-            សំណួរដែលសួរញឹកញាប់ • FAQ
+          <span
+            className={`inline-block text-xs font-semibold tracking-wider text-gold-dark ${
+              isKh ? "font-khmer" : "uppercase"
+            }`}
+          >
+            {isKh ? "សំណួរដែលសួរញឹកញាប់" : "Frequently Asked Questions"}
           </span>
-          <h2 className="mt-3 font-serif text-3xl sm:text-4xl font-semibold text-charcoal leading-tight">
-            Frequently Asked{" "}
-            <span className="italic text-gold-dark">Questions</span>
+          <h2
+            className={`mt-3 font-semibold text-charcoal leading-tight ${
+              isKh
+                ? "font-khmer-display text-2xl sm:text-3xl leading-relaxed"
+                : "font-serif text-3xl sm:text-4xl"
+            }`}
+          >
+            {isKh ? (
+              "សំណួរ និងចម្លើយ"
+            ) : (
+              <>
+                Frequently Asked{" "}
+                <span className="italic text-gold-dark">Questions</span>
+              </>
+            )}
           </h2>
         </motion.div>
 
@@ -50,11 +72,21 @@ export function FaqSection() {
                   className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
                 >
                   <div>
-                    <p className="font-serif text-base sm:text-lg font-medium text-charcoal">
-                      {item.question}
+                    <p
+                      className={`font-medium text-charcoal ${
+                        isKh
+                          ? "font-khmer text-sm sm:text-base font-semibold"
+                          : "font-serif text-base sm:text-lg"
+                      }`}
+                    >
+                      {isKh ? item.khmerQuestion : item.question}
                     </p>
-                    <p className="font-khmer text-xs text-gold-dark mt-0.5">
-                      {item.khmerQuestion}
+                    <p
+                      className={`text-xs text-gold-dark mt-0.5 ${
+                        isKh ? "" : "font-khmer"
+                      }`}
+                    >
+                      {isKh ? item.question : item.khmerQuestion}
                     </p>
                   </div>
                   <span
@@ -75,11 +107,16 @@ export function FaqSection() {
                       transition={{ duration: 0.28, ease: "easeOut" }}
                       className="overflow-hidden"
                     >
-                      <div className="px-6 pb-5 pt-0 text-sm text-muted leading-relaxed border-t border-gold/15 space-y-2">
-                        <p className="pt-4 font-khmer text-charcoal/85 text-[13px] leading-relaxed">
-                          {item.khmerAnswer}
+                      <div className="px-6 pb-5 pt-0 text-sm text-muted leading-relaxed border-t border-gold/15">
+                        <p
+                          className={`pt-4 ${
+                            isKh
+                              ? "font-khmer text-charcoal/85 text-[13.5px] leading-relaxed"
+                              : ""
+                          }`}
+                        >
+                          {isKh ? item.khmerAnswer : item.answer}
                         </p>
-                        <p>{item.answer}</p>
                       </div>
                     </motion.div>
                   )}

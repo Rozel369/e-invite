@@ -73,7 +73,7 @@ export function KhqrGiftModal({
                   KHQR
                 </span>
                 <p className="font-khmer text-[11px] text-white/85">
-                  ចងដៃសិរីមង្គល • Digital Angpao
+                  ចំណងដៃសិរីមង្គល • Blessing Gift
                 </p>
               </div>
               <button

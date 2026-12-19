@@ -13,7 +13,13 @@ import {
   Sparkles,
   Users,
   MessageSquareHeart,
+  Shirt,
+  Car,
+  Clock,
+  Video,
+  Type,
 } from "lucide-react";
+import type { SiteLang } from "@/lib/i18n/translations";
 import { submitRsvpAction } from "@/app/actions/rsvps";
 import {
   DEMO_GALLERY_PHOTOS,
@@ -45,6 +51,7 @@ interface InvitationExperienceProps {
   khqrUsdUrl?: string | null;
   khqrKhrUrl?: string | null;
   musicUrl?: string | null;
+  lang?: SiteLang;
 }
 
 interface CountdownState {
@@ -123,9 +130,12 @@ export function InvitationExperience({
   khqrUsdUrl = null,
   khqrKhrUrl = null,
   musicUrl = null,
+  lang = "kh",
 }: InvitationExperienceProps) {
   const { theme } = template;
+  const isKh = lang === "kh";
   const isCompact = viewportMode === "mobile";
+  const [elderMode, setElderMode] = useState(false);
   const tierPolicy = getTierPolicy(template.tier);
   const effectiveInvitedGuest =
     tierPolicy.includesPersonalizedGuestUrl && invitedGuestName
@@ -246,8 +256,32 @@ export function InvitationExperience({
         backgroundColor: theme.pageBg,
         color: theme.text,
       }}
-      className="relative h-full w-full overflow-y-auto scroll-smooth"
+      className={`relative h-full w-full overflow-y-auto scroll-smooth ${
+        elderMode ? "text-[17px] leading-relaxed" : ""
+      }`}
     >
+      {/* Larger-text Elder Mode Toggle */}
+      {coverOpen && (
+        <div className="sticky top-2 z-20 flex justify-end px-3 pointer-events-none">
+          <button
+            type="button"
+            onClick={() => setElderMode((prev) => !prev)}
+            aria-pressed={elderMode}
+            style={{
+              backgroundColor: elderMode ? theme.buttonBg : theme.cardBg,
+              color: elderMode ? theme.buttonText : theme.text,
+              borderColor: theme.border,
+            }}
+            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-md backdrop-blur-md transition-transform hover:scale-105"
+          >
+            <Type className="h-3.5 w-3.5" />
+            <span className="font-khmer">
+              {elderMode ? "អក្សរធម្មតា / Normal" : "អក្សរធំ / Large Text"}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Animated Cover Overlay */}
       <CoverOverlay
         template={template}
@@ -333,9 +367,13 @@ export function InvitationExperience({
               </p>
               <p
                 style={{ color: theme.muted }}
-                className="mt-1.5 text-[10px] uppercase tracking-[0.28em]"
+                className={`mt-1.5 ${
+                  isKh ? "font-khmer text-xs" : "text-[10px] uppercase tracking-[0.24em]"
+                }`}
               >
-                Together With Their Families
+                {isKh
+                  ? "សូមគោរពអញ្ជើញ ឯកឧត្តម លោកជំទាវ លោក លោកស្រី អ្នកនាងកញ្ញា"
+                  : "Together With Their Families, Kindly Request Your Honor"}
               </p>
 
               {/* Monogram Badge */}
@@ -396,6 +434,14 @@ export function InvitationExperience({
               >
                 {couple.khmerDate}
               </p>
+              {template.khmerLunarDate && (
+                <p
+                  style={{ color: theme.accent }}
+                  className="font-khmer text-[11px] mt-1"
+                >
+                  {template.khmerLunarDate}
+                </p>
+              )}
 
               {/* Live Countdown Strip */}
               <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
@@ -489,20 +535,28 @@ export function InvitationExperience({
                     >
                       {item.year}
                     </span>
-                    <h3 className="mt-2.5 font-serif text-lg font-semibold">
-                      {item.title}
+                    <h3
+                      className={`mt-2.5 font-semibold ${
+                        isKh ? "font-khmer text-base" : "font-serif text-lg"
+                      }`}
+                    >
+                      {isKh ? item.khmerTitle : item.title}
                     </h3>
                     <p
                       style={{ color: theme.accent }}
-                      className="font-khmer text-xs mt-0.5"
+                      className={`text-xs mt-0.5 ${isKh ? "" : "font-khmer"}`}
                     >
-                      {item.khmerTitle}
+                      {isKh ? item.title : item.khmerTitle}
                     </p>
                     <p
                       style={{ color: theme.muted }}
-                      className="mt-2 text-xs sm:text-sm leading-relaxed"
+                      className={`mt-2 leading-relaxed ${
+                        elderMode ? "text-sm" : "text-xs sm:text-sm"
+                      } ${isKh ? "font-khmer" : ""}`}
                     >
-                      {item.description}
+                      {isKh && item.descriptionKh
+                        ? item.descriptionKh
+                        : item.description}
                     </p>
                   </div>
                 </motion.div>
@@ -556,20 +610,28 @@ export function InvitationExperience({
                         />
                         <span style={{ color: theme.accent }}>{event.time}</span>
                       </div>
-                      <h3 className="mt-3 font-serif text-lg font-semibold leading-snug">
-                        {event.title}
+                      <h3
+                        className={`mt-3 font-semibold leading-snug ${
+                          isKh ? "font-khmer text-base" : "font-serif text-lg"
+                        }`}
+                      >
+                        {isKh ? event.khmerTitle : event.title}
                       </h3>
                       <p
                         style={{ color: theme.accent }}
-                        className="font-khmer text-xs mt-1"
+                        className={`text-xs mt-1 ${isKh ? "" : "font-khmer"}`}
                       >
-                        {event.khmerTitle}
+                        {isKh ? event.title : event.khmerTitle}
                       </p>
                       <p
                         style={{ color: theme.muted }}
-                        className="mt-2.5 text-xs leading-relaxed"
+                        className={`mt-2.5 leading-relaxed ${
+                          elderMode ? "text-sm" : "text-xs"
+                        } ${isKh ? "font-khmer" : ""}`}
                       >
-                        {event.description}
+                        {isKh && event.descriptionKh
+                          ? event.descriptionKh
+                          : event.description}
                       </p>
                       <div
                         style={{ color: theme.muted }}
@@ -581,6 +643,20 @@ export function InvitationExperience({
                         />
                         <span>{event.location}</span>
                       </div>
+                      {event.mapDirectUrl && (
+                        <a
+                          href={event.mapDirectUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: theme.accent }}
+                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold hover:underline"
+                        >
+                          <MapPin className="h-3 w-3" />
+                          <span className="font-khmer">
+                            {isKh ? "មើលផែនទីពិធីនេះ" : "Open Ceremony Map"}
+                          </span>
+                        </a>
+                      )}
                     </div>
 
                     <div className="mt-5 flex flex-wrap gap-2">
@@ -727,6 +803,104 @@ export function InvitationExperience({
             </div>
           </div>
         </section>
+
+        {/* 4.5. PRACTICAL WEDDING INFO: Dress Code, Parking, RSVP Deadline, Livestream */}
+        {(template.dressCodeKh ||
+          template.dressCodeEn ||
+          template.parkingKh ||
+          template.parkingEn ||
+          template.rsvpDeadlineKh ||
+          template.rsvpDeadlineEn ||
+          template.livestreamUrl) && (
+          <section
+            style={{ borderColor: theme.border }}
+            className={`border-t ${sectionPad}`}
+          >
+            <div className="mx-auto max-w-2xl">
+              <div className="text-center mb-6">
+                <p
+                  style={{ color: theme.accent }}
+                  className="font-khmer text-xs font-semibold uppercase tracking-widest"
+                >
+                  {isKh ? "ព័ត៌មានបន្ថែមសម្រាប់ភ្ញៀវ" : "Guest Information"}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {(template.dressCodeKh || template.dressCodeEn) && (
+                  <div
+                    style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+                    className="rounded-2xl border p-4 flex items-start gap-3"
+                  >
+                    <Shirt style={{ color: theme.accent }} className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold font-khmer">
+                        {isKh ? "សម្លៀកបំពាក់" : "Dress Code"}
+                      </p>
+                      <p style={{ color: theme.muted }} className="text-xs mt-0.5 font-khmer">
+                        {isKh ? template.dressCodeKh || template.dressCodeEn : template.dressCodeEn || template.dressCodeKh}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {(template.parkingKh || template.parkingEn) && (
+                  <div
+                    style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+                    className="rounded-2xl border p-4 flex items-start gap-3"
+                  >
+                    <Car style={{ color: theme.accent }} className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold font-khmer">
+                        {isKh ? "ចំណតរថយន្ត" : "Parking"}
+                      </p>
+                      <p style={{ color: theme.muted }} className="text-xs mt-0.5 font-khmer">
+                        {isKh ? template.parkingKh || template.parkingEn : template.parkingEn || template.parkingKh}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {(template.rsvpDeadlineKh || template.rsvpDeadlineEn) && (
+                  <div
+                    style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+                    className="rounded-2xl border p-4 flex items-start gap-3"
+                  >
+                    <Clock style={{ color: theme.accent }} className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold font-khmer">
+                        {isKh ? "ថ្ងៃកំណត់បញ្ជាក់វត្តមាន" : "RSVP Deadline"}
+                      </p>
+                      <p style={{ color: theme.muted }} className="text-xs mt-0.5 font-khmer">
+                        {isKh ? template.rsvpDeadlineKh || template.rsvpDeadlineEn : template.rsvpDeadlineEn || template.rsvpDeadlineKh}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {template.livestreamUrl && (
+                  <div
+                    style={{ backgroundColor: theme.cardBg, borderColor: theme.border }}
+                    className="rounded-2xl border p-4 flex items-start gap-3"
+                  >
+                    <Video style={{ color: theme.accent }} className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-semibold font-khmer">
+                        {isKh ? "ទស្សនាផ្សាយផ្ទាល់" : "Livestream"}
+                      </p>
+                      <a
+                        href={template.livestreamUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: theme.accent }}
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-semibold underline"
+                      >
+                        <span>{isKh ? "បើកមើលផ្សាយផ្ទាល់" : "Join Livestream"}</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* 5. INTERACTIVE RSVP FORM & WISHES WALL */}
         <section
@@ -1029,18 +1203,22 @@ export function InvitationExperience({
                 style={{ color: theme.accent }}
                 className="mt-4 font-khmer text-xs font-semibold"
               >
-                ចងដៃតាមរយៈ KHQR • Digital Angpao
+                {isKh
+                  ? "ចំណងដៃសិរីមង្គលតាម KHQR"
+                  : "KHQR Blessing Gift"}
               </p>
               <h2 className="mt-1.5 font-serif text-2xl font-medium">
-                Wedding Gift &amp; Blessings
+                {isKh ? "ពាក្យជូនពរ និងចំណងដៃ" : "Wedding Gift & Blessings"}
               </h2>
               <p
                 style={{ color: theme.muted }}
-                className="mt-2.5 text-xs sm:text-sm leading-relaxed"
+                className={`mt-2.5 text-xs sm:text-sm leading-relaxed ${
+                  isKh ? "font-khmer" : ""
+                }`}
               >
-                Your presence is our greatest gift. For loved ones who wish to
-                send a digital blessing or Angpao, you may view our KHQR card
-                below.
+                {isKh
+                  ? "វត្តមានរបស់លោកអ្នកគឺជាកិត្តិយសដ៏ខ្ពង់ខ្ពស់បំផុត។ សម្រាប់ភ្ញៀវដែលមានបំណងផ្ញើចំណងដៃសិរីមង្គល អាចបើកកាត KHQR ខាងក្រោមបាន។"
+                  : "Your presence is our greatest gift. For loved ones who wish to send a blessing gift, you may view our KHQR card below."}
               </p>
               <button
                 type="button"
@@ -1062,20 +1240,43 @@ export function InvitationExperience({
           </section>
         )}
 
+        {/* 7. FORMAL THANK-YOU SECTION */}
         <footer
           style={{ borderColor: theme.border }}
-          className="border-t px-6 py-10 text-center"
+          className="border-t px-6 py-12 text-center"
         >
           <Sparkles
             style={{ color: theme.accent }}
-            className="mx-auto h-4 w-4 opacity-75"
+            className="mx-auto h-4 w-4 opacity-80"
           />
-          <p className="mt-2 font-serif text-base italic">
-            {couple.groomEn} &amp; {couple.brideEn}
+          <p
+            style={{ color: theme.accent }}
+            className="mt-3 font-khmer-display text-sm tracking-wide"
+          >
+            {isKh ? "សេចក្តីថ្លែងអំណរគុណ" : "With Heartfelt Gratitude"}
           </p>
           <p
             style={{ color: theme.muted }}
-            className="mt-1 text-[10px] uppercase tracking-widest"
+            className="mt-2 max-w-md mx-auto text-xs sm:text-sm leading-relaxed font-khmer"
+          >
+            {isKh
+              ? template.thankYouKh ||
+                "យើងខ្ញុំសូមថ្លែងអំណរគុណយ៉ាងជ្រាលជ្រៅចំពោះវត្តមាន និងពាក្យជូនពរដ៏ប្រសើររបស់ ឯកឧត្តម លោកជំទាវ លោក លោកស្រី និងមិត្តភក្តិទាំងអស់។"
+              : template.thankYouEn ||
+                "Thank you sincerely for honoring our celebration with your presence, love, and heartfelt blessings."}
+          </p>
+          <p className="mt-4 font-serif text-base italic">
+            {couple.groomEn} &amp; {couple.brideEn}
+          </p>
+          <p
+            style={{ color: theme.accent }}
+            className="mt-1 font-khmer text-xs"
+          >
+            {couple.groomKh} &amp; {couple.brideKh}
+          </p>
+          <p
+            style={{ color: theme.muted }}
+            className="mt-3 text-[10px] uppercase tracking-widest"
           >
             Crafted with E-Invite Cambodia
           </p>

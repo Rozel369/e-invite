@@ -22,6 +22,7 @@ export interface TemplateDemoConfig {
   date?: string;
   venue?: string;
   description?: string;
+  descriptionKh?: string;
   palette?: {
     bg: string;
     surface: string;
@@ -99,6 +100,15 @@ export interface InvitationRow {
   parents_groom: string | null;
   parents_bride: string | null;
   event_date: string; // YYYY-MM-DD
+  khmer_lunar_date?: string | null;
+  dress_code_kh?: string | null;
+  dress_code_en?: string | null;
+  parking_info_kh?: string | null;
+  parking_info_en?: string | null;
+  rsvp_deadline?: string | null;
+  livestream_url?: string | null;
+  thank_you_kh?: string | null;
+  thank_you_en?: string | null;
   venue_name: string;
   venue_address: string;
   map_embed_url: string | null;
@@ -161,6 +171,7 @@ export const DEFAULT_TEMPLATE_ROWS: TemplateRow[] = WEDDING_TEMPLATES.map(
       date: tpl.date,
       venue: tpl.venue,
       description: tpl.description,
+      descriptionKh: tpl.descriptionKh,
       palette: tpl.palette,
     },
     is_featured: Boolean(tpl.popular),
@@ -271,6 +282,7 @@ export function templateRowToWeddingTemplate(
     description:
       cfg.description ||
       "Bilingual Khmer & English digital wedding invitation crafted for modern celebrations.",
+    descriptionKh: cfg.descriptionKh,
     coverImage: coverUrl ?? undefined,
     palette: cfg.palette || fallbackPalette,
     popular: row.is_featured,

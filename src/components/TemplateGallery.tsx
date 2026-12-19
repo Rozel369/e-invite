@@ -23,6 +23,11 @@ import {
 } from "@/data/landing-data";
 import { resolvePreviewSlug } from "@/data/preview-templates";
 import {
+  translateCategory,
+  translateTierLabel,
+  type SiteLang,
+} from "@/lib/i18n/translations";
+import {
   getTemplateCoverUrl,
   sortTemplatesDeterministically,
   templateRowToWeddingTemplate,
@@ -41,6 +46,7 @@ interface TemplateGalleryProps {
   onAddTemplate?: () => void;
   onEditTemplate?: (row: TemplateRow) => void;
   onDeleteTemplate?: (row: TemplateRow) => void;
+  lang?: SiteLang;
 }
 
 export function TemplateGallery({
@@ -54,7 +60,9 @@ export function TemplateGallery({
   onAddTemplate,
   onEditTemplate,
   onDeleteTemplate,
+  lang = "kh",
 }: TemplateGalleryProps) {
+  const isKh = lang === "kh";
   const [activeCategory, setActiveCategory] = useState<TemplateCategory>("All");
 
   const orderedTemplates = sortTemplatesDeterministically(templates);
@@ -105,16 +113,37 @@ export function TemplateGallery({
           transition={{ duration: 0.6 }}
           className="text-center max-w-2xl mx-auto"
         >
-          <span className="inline-block font-khmer text-xs font-semibold tracking-wider uppercase text-gold-dark">
-            គំរូធៀបការប្រណីត • Curated Collection
+          <span
+            className={`inline-block text-xs font-semibold tracking-wider text-gold-dark ${
+              isKh ? "font-khmer" : "uppercase"
+            }`}
+          >
+            {isKh ? "គំរូធៀបការប្រណីត" : "Curated Collection"}
           </span>
-          <h2 className="mt-3 font-serif text-3xl sm:text-4xl lg:text-[2.6rem] font-semibold text-charcoal leading-tight">
-            Signature Invitation{" "}
-            <span className="italic text-gold-dark">Templates</span>
+          <h2
+            className={`mt-3 font-semibold text-charcoal leading-tight ${
+              isKh
+                ? "font-khmer-display text-2xl sm:text-3xl leading-relaxed"
+                : "font-serif text-3xl sm:text-4xl lg:text-[2.6rem]"
+            }`}
+          >
+            {isKh ? (
+              "ជ្រើសរើសគំរូធៀបការរបស់អ្នក"
+            ) : (
+              <>
+                Signature Invitation{" "}
+                <span className="italic text-gold-dark">Templates</span>
+              </>
+            )}
           </h2>
-          <p className="mt-4 text-sm sm:text-base text-muted leading-relaxed">
-            Explore designs tailored to every aesthetic — from regal Angkor
-            Kbach heritage to serene modern minimalism.
+          <p
+            className={`mt-4 text-sm sm:text-base text-muted leading-relaxed ${
+              isKh ? "font-khmer" : ""
+            }`}
+          >
+            {isKh
+              ? "ស្វែងយល់ពីការរចនាទាំង ៨ ម៉ូដ — ចាប់ពីក្បាច់ប្រពៃណីខ្មែរ រហូតដល់ស្ទីលសាមញ្ញទំនើប។"
+              : "Explore 8 designs tailored to every aesthetic — from regal Khmer Kbach heritage to serene modern minimalism."}
           </p>
 
           {editMode && onAddTemplate && (
@@ -147,12 +176,14 @@ export function TemplateGallery({
                 aria-selected={isActive}
                 onClick={() => setActiveCategory(category)}
                 className={`relative rounded-full px-5 py-2.5 text-xs sm:text-sm font-medium transition-all duration-300 ${
+                  isKh ? "font-khmer" : ""
+                } ${
                   isActive
                     ? "bg-charcoal text-gold-light shadow-[0_10px_24px_rgba(28,27,26,0.16)]"
                     : "bg-ivory border border-gold/25 text-charcoal/80 hover:border-gold hover:text-charcoal"
                 }`}
               >
-                {category}
+                {translateCategory(category, lang)}
               </button>
             );
           })}
@@ -253,13 +284,17 @@ export function TemplateGallery({
 
                     {/* Top Floating Badges — separated cleanly above the card body */}
                     <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
-                      <span className="rounded-full bg-charcoal/85 backdrop-blur-md px-2.5 py-1 text-[10px] font-medium text-ivory border border-white/15 truncate">
-                        {template.category}
+                      <span
+                        className={`rounded-full bg-charcoal/85 backdrop-blur-md px-2.5 py-1 text-[10px] font-medium text-ivory border border-white/15 truncate ${
+                          isKh ? "font-khmer" : ""
+                        }`}
+                      >
+                        {translateCategory(template.category, lang)}
                       </span>
                       {template.popular && (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold text-charcoal shadow-xs">
                           <Sparkles className="h-2.5 w-2.5" />
-                          Popular
+                          {isKh ? "ពេញនិយម" : "Popular"}
                         </span>
                       )}
                     </div>
@@ -295,20 +330,34 @@ export function TemplateGallery({
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <h3 className="font-serif text-lg font-semibold text-charcoal leading-snug truncate">
-                          {template.name}
+                        <h3
+                          className={`text-base sm:text-lg font-semibold text-charcoal leading-snug truncate ${
+                            isKh ? "font-khmer" : "font-serif"
+                          }`}
+                        >
+                          {isKh ? template.khmerName : template.name}
                         </h3>
-                        <p className="font-khmer text-xs text-gold-dark mt-0.5 truncate">
-                          {template.khmerName}
+                        <p
+                          className={`text-xs text-gold-dark mt-0.5 truncate ${
+                            isKh ? "" : "font-khmer"
+                          }`}
+                        >
+                          {isKh ? template.name : template.khmerName}
                         </p>
                       </div>
                       <span className="rounded-full border border-gold/30 bg-cream px-2.5 py-0.5 text-[10px] font-semibold text-charcoal/85 shrink-0 whitespace-nowrap">
-                        {template.tier}
+                        {translateTierLabel(template.tier, lang)}
                       </span>
                     </div>
 
-                    <p className="mt-2.5 text-xs text-muted leading-relaxed line-clamp-2 flex-1">
-                      {template.description}
+                    <p
+                      className={`mt-2.5 text-xs text-muted leading-relaxed line-clamp-2 flex-1 ${
+                        isKh ? "font-khmer" : ""
+                      }`}
+                    >
+                      {isKh && template.descriptionKh
+                        ? template.descriptionKh
+                        : template.description}
                     </p>
 
                     <div className="mt-5 grid grid-cols-2 gap-2">
@@ -317,7 +366,9 @@ export function TemplateGallery({
                         className="inline-flex items-center justify-center gap-1 rounded-full border border-charcoal/15 bg-cream px-2.5 py-2.5 text-[11px] font-semibold text-charcoal whitespace-nowrap transition-colors hover:border-gold hover:bg-cream-dark"
                       >
                         <Eye className="h-3.5 w-3.5 text-gold-dark shrink-0" />
-                        <span>Live Preview</span>
+                        <span className={isKh ? "font-khmer" : ""}>
+                          {isKh ? "មើលគំរូ" : "Live Preview"}
+                        </span>
                       </Link>
                       <button
                         type="button"
@@ -329,7 +380,9 @@ export function TemplateGallery({
                         }`}
                       >
                         <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                        <span>Order Now</span>
+                        <span className={isKh ? "font-khmer" : ""}>
+                          {isKh ? "បញ្ជាទិញ" : "Order Now"}
+                        </span>
                       </button>
                     </div>
                   </div>
@@ -415,7 +468,7 @@ export function TemplateGallery({
                       </div>
                       <div className="flex items-center gap-2 rounded-xl bg-cream p-2.5">
                         <QrCode className="h-3.5 w-3.5 text-gold-dark shrink-0" />
-                        <span>KHQR Angpao</span>
+                        <span>{isKh ? "ចំណងដៃ KHQR" : "KHQR Blessing"}</span>
                       </div>
                     </div>
                   </div>

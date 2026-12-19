@@ -21,6 +21,7 @@ export interface WeddingTemplate {
   date: string;
   venue: string;
   description: string;
+  descriptionKh?: string;
   coverImage?: string;
   palette: {
     bg: string;
@@ -37,7 +38,9 @@ export interface FeatureItem {
   title: string;
   khmerTitle: string;
   description: string;
+  descriptionKh: string;
   highlight: string;
+  highlightKh: string;
   iconName: "rsvp" | "maps" | "music" | "gallery" | "countdown" | "khqr";
 }
 
@@ -74,6 +77,8 @@ export const TEMPLATE_CATEGORIES: TemplateCategory[] = [
 
 // NOTE: All template couple names, venues, and demo photos are clearly marked samples.
 // Max 2 templates carry `popular: true` (Angkor Heritage & Jardin de Rose).
+// Khmer template names match their English names faithfully.
+// Couple names consistently list Groom first with spaces around `&`.
 export const WEDDING_TEMPLATES: WeddingTemplate[] = [
   {
     id: "angkor-heritage",
@@ -90,6 +95,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "Chroy Changvar Grand Hall, Phnom Penh",
     description:
       "Intricate Khmer Kbach corner frames paired with classical Moul calligraphy and warm temple-gold tones.",
+    descriptionKh:
+      "ស៊ុមក្បាច់ខ្មែរប្រពៃណី រួមបញ្ចូលជាមួយអក្សរមូលបុរាណ និងពណ៌មាសដ៏ស្រទន់។",
     coverImage: "/images/templates/angkor-heritage.jpg",
     palette: {
       bg: "#231B15",
@@ -115,6 +122,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "Koh Pich Convention Center, Phnom Penh",
     description:
       "Soft ivory Khmer silk backdrop adorned with delicate golden Romduol motifs and ceremonial bilingual layout.",
+    descriptionKh:
+      "ផ្ទៃសូត្រខ្មែរពណ៌ភ្លុកដំរី លម្អដោយក្បាច់ផ្ការំដួលពណ៌មាស និងទម្រង់ពីរភាសាដ៏ថ្លៃថ្នូរ។",
     coverImage: "/images/templates/romduol-silk.jpg",
     palette: {
       bg: "#FBF6EC",
@@ -129,7 +138,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "atelier-ivory",
     sortOrder: 3,
     name: "Atelier Ivory",
-    khmerName: "សាមញ្ញទំនើប",
+    khmerName: "អាតឺលីយ៉េ ភ្លុកដំរី",
     category: "Modern Minimalist",
     tier: "Basic",
     coupleEn: "David & Sreynich",
@@ -139,6 +148,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "Rosewood Phnom Penh",
     description:
       "Editorial magazine typography with generous whitespace, fine architectural hairlines, and serene balance.",
+    descriptionKh:
+      "ការរចនាពណ៌ភ្លុកដំរីបែបទស្សនាវដ្តី ស្រាលស្អាត មានតុល្យភាព និងទំនើប។",
     coverImage: "/images/templates/atelier-ivory.jpg",
     palette: {
       bg: "#FAF8F5",
@@ -153,7 +164,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "monochrome-vows",
     sortOrder: 4,
     name: "Monochrome Vows",
-    khmerName: "សន្យាស្នេហ៍",
+    khmerName: "ពាក្យសន្យា ម៉ូណូក្រូម",
     category: "Modern Minimalist",
     tier: "Premium",
     coupleEn: "Rithy & Maly",
@@ -163,6 +174,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "Hyatt Regency Phnom Penh",
     description:
       "Ultra-chic deep charcoal canvas with crisp serif contrast and minimalist interactive timeline cards.",
+    descriptionKh:
+      "ផ្ទៃពណ៌ធ្យូងខ្មៅប្រណីត បែបម៉ូណូក្រូម រួមជាមួយកាលវិភាគអាពាហ៍ពិពាហ៍ដ៏ទាន់សម័យ។",
     coverImage: "/images/templates/monochrome-vows.jpg",
     palette: {
       bg: "#181818",
@@ -187,6 +200,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "Sofitel Phnom Penh Phokeethra",
     description:
       "Romantic blush botanicals, soft watercolor petals, and flowing italic scripts designed for garden receptions.",
+    descriptionKh:
+      "សួនផ្កាកុលាបពណ៌ផ្កាឈូកស្រទន់ ស័ក្តិសមបំផុតសម្រាប់ពិធីមង្គលការក្នុងសួនច្បារ។",
     coverImage: "/images/templates/jardin-de-rose.jpg",
     palette: {
       bg: "#FDF5F2",
@@ -202,7 +217,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "blossom-peony",
     sortOrder: 6,
     name: "Blossom Peony",
-    khmerName: "ផ្កាព្យូនីប្រណីត",
+    khmerName: "ផ្កាព្យូនីរីក",
     category: "Floral Luxury",
     tier: "VIP Custom",
     coupleEn: "Narith & Socheata",
@@ -211,7 +226,9 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     date: formatShortDateEn("2027-12-05"),
     venue: "Raffles Hotel Le Royal",
     description:
-      "Layered ivory parchment framed with champagne foliage, animated petal drift, and bespoke crest monogram.",
+      "Layered ivory parchment framed with champagne foliage, romantic arch framing, and bespoke crest monogram.",
+    descriptionKh:
+      "ក្រដាសភ្លុកដំរីលម្អដោយផ្កាព្យូនីរីក និងស្លឹកពណ៌សាំប៉ាញ ជាមួយនិមិត្តសញ្ញាផ្ទាល់ខ្លួន។",
     coverImage: "/images/templates/blossom-peony.jpg",
     palette: {
       bg: "#F8F3EC",
@@ -226,7 +243,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "imperial-champagne",
     sortOrder: 7,
     name: "Imperial Champagne",
-    khmerName: "មាសរាជវង្ស",
+    khmerName: "សាំប៉ាញរាជវង្ស",
     category: "Royal Gold",
     tier: "VIP Custom",
     coupleEn: "Channara & Mealea",
@@ -236,6 +253,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "The Premier Centre Sen Sok",
     description:
       "Opulent champagne-gold foil embossing on rich obsidian silk with grand monogram seal and VIP concierge flow.",
+    descriptionKh:
+      "ក្បាច់ពណ៌សាំប៉ាញមាសលើផ្ទៃសូត្រខ្មៅ ផ្តល់ភាពប្រណីតកម្រិតរាជវង្សសម្រាប់កញ្ចប់ VIP។",
     coverImage: "/images/templates/imperial-champagne.jpg",
     palette: {
       bg: "#171411",
@@ -260,6 +279,8 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     venue: "Garden City Hotel, Phnom Penh",
     description:
       "Luminous warm-gold archways, regal double borders, and dignified Khmer-English ceremony program layout.",
+    descriptionKh:
+      "ខ្លោងទ្វារមាសដ៏ភ្លឺចែងចាំង ស៊ុមពីរជាន់ និងទម្រង់កម្មវិធីមង្គលការដ៏ថ្លៃថ្នូរ។",
     coverImage: "/images/templates/golden-palace.jpg",
     palette: {
       bg: "#F6EFE1",
@@ -278,7 +299,10 @@ export const KEY_FEATURES: FeatureItem[] = [
     khmerTitle: "ការបញ្ជាក់ការចូលរួម",
     description:
       "Collect guest confirmations, attendance headcounts, and heartfelt wedding wishes saved securely to your invitation's private list with CSV export by our studio.",
+    descriptionKh:
+      "ទទួលការបញ្ជាក់វត្តមាន ចំនួនភ្ញៀវ និងពាក្យជូនពរយ៉ាងមានរបៀប ព្រមទាំងអាចនាំចេញជាបញ្ជី CSV បាន។",
     highlight: "CSV Export Ready",
+    highlightKh: "នាំចេញ CSV",
     iconName: "rsvp",
   },
   {
@@ -287,16 +311,22 @@ export const KEY_FEATURES: FeatureItem[] = [
     khmerTitle: "ផែនទីនាំផ្លូវ Google Maps",
     description:
       "Embedded Google Maps pin and one-tap GPS directions ensure every guest arrives effortlessly to both ceremony and banquet.",
+    descriptionKh:
+      "មានផែនទី Google Maps បង្កប់ផ្ទាល់ និងប៊ូតុងនាំផ្លូវចុចតែម្តង ជួយឱ្យភ្ញៀវទៅដល់ទីតាំងយ៉ាងងាយស្រួល។",
     highlight: "One-Tap Directions",
+    highlightKh: "នាំផ្លូវចុចតែម្តង",
     iconName: "maps",
   },
   {
     id: "background-music",
     title: "Background Music (Premium+)",
-    khmerTitle: "តន្ត្រីកំដរពិធី (ប្រណីតឡើងទៅ)",
+    khmerTitle: "តន្ត្រីកំដរពិធី (Premium+)",
     description:
       "Set a romantic atmosphere with traditional Khmer wedding melodies or acoustic ballads with gentle play/pause controls.",
+    descriptionKh:
+      "បង្កើតបរិយាកាសរ៉ូមែនទិកជាមួយបទភ្លេងប្រពៃណីខ្មែរ ឬតន្ត្រីស្រទន់ ដែលមានប៊ូតុងបិទ/បើកងាយស្រួល។",
     highlight: "Premium & VIP",
+    highlightKh: "Premium & VIP",
     iconName: "music",
   },
   {
@@ -305,7 +335,10 @@ export const KEY_FEATURES: FeatureItem[] = [
     khmerTitle: "កម្រងរូបភាពអនុស្សាវរីយ៍",
     description:
       "Showcase your pre-wedding portraits in an editorial masonry gallery with silky-smooth full-screen lightbox view.",
+    descriptionKh:
+      "បង្ហាញរូបថត Pre-Wedding យ៉ាងស្រស់ស្អាតក្នុងទម្រង់ Masonry និងអាចចុចពង្រីកមើលពេញអេក្រង់។",
     highlight: "HD Lightbox View",
+    highlightKh: "ពង្រីកមើល HD",
     iconName: "gallery",
   },
   {
@@ -314,16 +347,22 @@ export const KEY_FEATURES: FeatureItem[] = [
     khmerTitle: "នាឡិការាប់ថយក្រោយ",
     description:
       "Build anticipation with a live ticking countdown to your wedding morning plus instant Add-to-Calendar reminders.",
+    descriptionKh:
+      "រាប់ថយក្រោយដល់ថ្ងៃសិរីមង្គលរបស់អ្នក ព្រមទាំងមានប៊ូតុងរក្សាទុកក្នុងប្រតិទិនភ្ញៀវ។",
     highlight: "Calendar Sync Ready",
+    highlightKh: "រក្សាទុកប្រតិទិន",
     iconName: "countdown",
   },
   {
     id: "khqr-gift",
-    title: "KHQR Gift / Angpao (Premium+)",
-    khmerTitle: "ចងដៃតាម KHQR (ប្រណីតឡើងទៅ)",
+    title: "KHQR Blessing Gift (Premium+)",
+    khmerTitle: "ចំណងដៃតាម KHQR (Premium+)",
     description:
       "Embed your official ABA or Bakong KHQR card so guests near and abroad can send blessings directly to your bank with zero commission.",
+    descriptionKh:
+      "បង្កប់កាត KHQR ផ្លូវការរបស់អ្នក (ABA / Bakong) ដើម្បីឱ្យភ្ញៀវផ្ញើចំណងដៃចូលគណនីផ្ទាល់ ១០០% គ្មានកម្រៃជើងសារ។",
     highlight: "Premium & VIP",
+    highlightKh: "Premium & VIP",
     iconName: "khqr",
   },
 ];
@@ -333,7 +372,7 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: "basic",
     name: "Basic",
-    khmerName: "កញ្ចប់ស្តង់ដារ",
+    khmerName: "កញ្ចប់ Basic",
     price: "$29",
     period: "one-time",
     description:
@@ -356,13 +395,13 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: "premium",
     name: "Premium",
-    khmerName: "កញ្ចប់ប្រណីត",
+    khmerName: "កញ្ចប់ Premium",
     price: "$59",
     period: "one-time",
     badge: "Most Popular",
     featured: true,
     description:
-      "Our signature luxury wedding suite with KHQR Angpao, background music, personalized ?to= guest links, and all Basic & Premium designs.",
+      "Our signature wedding suite with KHQR gifts, background music, personalized ?to= guest links, and all Basic & Premium designs.",
     features: [
       { label: "Access to Basic & Premium Templates (excludes VIP)", included: true },
       { label: "Bilingual Khmer & English + Guest Name URL (?to=)", included: true },
@@ -381,7 +420,7 @@ export const PRICING_TIERS: PricingTier[] = [
   {
     id: "vip",
     name: "VIP Custom",
-    khmerName: "កញ្ចប់វីអាយភីពិសេស",
+    khmerName: "កញ្ចប់ VIP Custom",
     price: "$119",
     period: "one-time",
     badge: "Bespoke Concierge",
@@ -420,15 +459,15 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer:
       "Yes! With our Premium and VIP Custom packages, your live invitation URL supports `?to=` personalization so every link opens with a greeting such as 'គោរពអញ្ជើញ លោក ដារ៉ា និងភរិយា' or 'Dear Mr. & Mrs. Dara'.",
     khmerAnswer:
-      "បាន! សម្រាប់កញ្ចប់ប្រណីត (Premium) និង VIP តំណភ្ជាប់ធៀបការរបស់អ្នកអាចបន្ថែម `?to=` ដើម្បីបង្ហាញឈ្មោះភ្ញៀវផ្ទាល់ខ្លួននៅលើក្របធៀបការ។",
+      "បាន! សម្រាប់កញ្ចប់ Premium និង VIP Custom តំណភ្ជាប់ធៀបការរបស់អ្នកអាចបន្ថែម `?to=` ដើម្បីបង្ហាញឈ្មោះភ្ញៀវផ្ទាល់ខ្លួននៅលើក្របធៀបការ។",
   },
   {
-    question: "How does the KHQR Gift / Angpao integration work?",
-    khmerQuestion: "តើមុខងារចងដៃតាម KHQR ដំណើរការយ៉ាងដូចម្តេច?",
+    question: "How does the KHQR blessing gift feature work?",
+    khmerQuestion: "តើមុខងារចំណងដៃតាម KHQR ដំណើរការយ៉ាងដូចម្តេច?",
     answer:
       "Available on Premium and VIP Custom packages: we embed your official ABA, ACLEDA, or Bakong KHQR image directly inside a dedicated Gift modal. All gifts transfer 100% directly to your bank account with zero commission.",
     khmerAnswer:
-      "មាននៅក្នុងកញ្ចប់ប្រណីត (Premium) និង VIP៖ យើងខ្ញុំដាក់រូប KHQR ផ្លូវការរបស់អ្នកផ្ទាល់ក្នុងផ្ទាំងចងដៃ។ ប្រាក់ចងដៃទាំងអស់ចូលគណនីធនាគាររបស់អ្នក ១០០% គ្មានកម្រៃជើងសារ។",
+      "មាននៅក្នុងកញ្ចប់ Premium និង VIP Custom៖ យើងខ្ញុំដាក់រូប KHQR ផ្លូវការរបស់អ្នកផ្ទាល់ក្នុងផ្ទាំងចំណងដៃ។ ប្រាក់ចំណងដៃទាំងអស់ចូលគណនីធនាគាររបស់អ្នក ១០០% គ្មានកម្រៃជើងសារ។",
   },
   {
     question: "How long will our wedding invitation link stay online?",
@@ -436,7 +475,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     answer:
       "Your invitation stays live for 6 months (Basic) or 12 months (Premium & VIP Custom) after your wedding date. Contact us on Telegram if you would like to renew hosting beyond the included period.",
     khmerAnswer:
-      "ធៀបការរបស់អ្នកនឹងដំណើរការរយៈពេល ៦ ខែ (Basic) ឬ ១២ ខែ (Premium & VIP) ក្រោយថ្ងៃរៀបការ។ សូមទាក់ទងមកយើងខ្ញុំតាម Telegram ប្រសិនបើចង់បន្តសុពលភាព។",
+      "ធៀបការរបស់អ្នកនឹងដំណើរការរយៈពេល ៦ ខែ (Basic) ឬ ១២ ខែ (Premium និង VIP Custom) ក្រោយថ្ងៃរៀបការ។ សូមទាក់ទងមកយើងខ្ញុំតាម Telegram ប្រសិនបើចង់បន្តសុពលភាព។",
   },
   {
     question: "Can we update the schedule, add photos, or export RSVPs?",

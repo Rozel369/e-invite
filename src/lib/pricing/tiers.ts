@@ -30,7 +30,7 @@ export const TIER_POLICIES: Record<TierName, TierPolicy> = {
     includesPersonalizedGuestUrl: false,
     includesCustomDomain: false,
     templateAccessEn: "Basic templates only",
-    templateAccessKh: "គំរូកញ្ចប់ស្តង់ដារប៉ុណ្ណោះ",
+    templateAccessKh: "គំរូកញ្ចប់ Basic ប៉ុណ្ណោះ",
   },
   Premium: {
     tier: "Premium",

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, Check, Heart, Pencil } from "lucide-react";
+import type { SiteLang } from "@/lib/i18n/translations";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
 import { PhoneMockup } from "./PhoneMockup";
 
@@ -10,13 +11,16 @@ interface HeroSectionProps {
   siteSettings: SiteSettingsRow;
   editMode?: boolean;
   onEditHero?: () => void;
+  lang?: SiteLang;
 }
 
 export function HeroSection({
   siteSettings,
   editMode = false,
   onEditHero,
+  lang = "kh",
 }: HeroSectionProps) {
+  const isKh = lang === "kh";
   const titleParts = siteSettings.hero_title.split(",");
   const mainHeadline = titleParts[0] || siteSettings.hero_title;
   const accentHeadline =
@@ -78,27 +82,52 @@ export function HeroSection({
                 </button>
               )}
 
-              <h1 className="mt-3 font-serif text-4xl sm:text-5xl lg:text-[3.65rem] font-semibold tracking-tight text-charcoal leading-[1.12]">
-                {mainHeadline}
-                {accentHeadline && (
+              <h1
+                className={`mt-3 font-semibold tracking-tight text-charcoal ${
+                  isKh
+                    ? "font-khmer-display text-3xl sm:text-4xl lg:text-[2.9rem] leading-[1.45]"
+                    : "font-serif text-4xl sm:text-5xl lg:text-[3.65rem] leading-[1.12]"
+                }`}
+              >
+                {isKh ? (
                   <>
-                    ,{" "}
-                    <span className="italic text-gold-gradient">
-                      {accentHeadline}
+                    ធៀបការឌីជីថលប្រណីត{" "}
+                    <span className="text-gold-gradient">
+                      សម្រាប់ថ្ងៃសិរីមង្គលរបស់អ្នក
                     </span>
+                  </>
+                ) : (
+                  <>
+                    {mainHeadline}
+                    {accentHeadline && (
+                      <>
+                        ,{" "}
+                        <span className="italic text-gold-gradient">
+                          {accentHeadline}
+                        </span>
+                      </>
+                    )}
                   </>
                 )}
               </h1>
 
-              {/* Bilingual Subheadline */}
-              <p className="mt-6 max-w-2xl mx-auto lg:mx-0 text-base sm:text-lg text-muted leading-relaxed">
-                {siteSettings.hero_subtitle}
+              {/* Properly spaced two-sentence Khmer subcopy (or English when toggled) */}
+              <p
+                className={`mt-6 max-w-2xl mx-auto lg:mx-0 text-base sm:text-lg text-muted leading-relaxed ${
+                  isKh ? "font-khmer" : ""
+                }`}
+              >
+                {isKh
+                  ? "ចែករំលែកដំណឹងល្អយ៉ាងងាយស្រួល និងថ្លៃថ្នូរតាមរយៈ Telegram ឬ Messenger។ ភ្ជាប់មកជាមួយការបញ្ជាក់ RSVP, ផែនទី Google Maps, តន្ត្រីកំដរពិធី និង KHQR ចំណងដៃ (កញ្ចប់ Premium ឡើងទៅ)។"
+                  : siteSettings.hero_subtitle}
               </p>
             </div>
-            <p className="mt-2 max-w-xl mx-auto lg:mx-0 font-khmer text-sm text-muted/90 leading-relaxed">
-              ចែករំលែកភាពរីករាយយ៉ាងងាយស្រួល និងថ្លៃថ្នូរតាមរយៈ Telegram,
-              Messenger ជាមួយមុខងារបញ្ជាក់ការចូលរួម ផែនទី និង KHQR ចងដៃ។
-            </p>
+            {!isKh && (
+              <p className="mt-2 max-w-xl mx-auto lg:mx-0 font-khmer text-sm text-muted/90 leading-relaxed">
+                ចែករំលែកដំណឹងល្អយ៉ាងងាយស្រួលតាម Telegram ឬ Messenger។ ភ្ជាប់មកជាមួយ RSVP,
+                Google Maps និង KHQR ចំណងដៃ (Premium+)។
+              </p>
+            )}
 
             {/* Primary & Secondary CTAs */}
             <div className="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
@@ -106,7 +135,9 @@ export function HeroSection({
                 href="#templates"
                 className="group inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-charcoal px-8 py-4 text-sm font-semibold text-ivory shadow-[0_14px_32px_rgba(28,27,26,0.18)] transition-all duration-300 hover:bg-charcoal-soft hover:-translate-y-0.5"
               >
-                <span>Explore Templates</span>
+                <span className={isKh ? "font-khmer" : ""}>
+                  {isKh ? "មើលគំរូធៀបការ" : "Explore Templates"}
+                </span>
                 <ArrowRight className="h-4 w-4 text-gold transition-transform duration-300 group-hover:translate-x-1" />
               </a>
               <Link
@@ -114,22 +145,37 @@ export function HeroSection({
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-gold/45 bg-ivory/90 px-7 py-4 text-sm font-semibold text-charcoal transition-all duration-300 hover:border-gold hover:bg-cream-dark/70"
               >
                 <Heart className="h-4 w-4 text-gold-dark" />
-                <span>Try Live Preview</span>
+                <span className={isKh ? "font-khmer" : ""}>
+                  {isKh ? "សាកល្បងគំរូផ្ទាល់" : "Try Live Preview"}
+                </span>
               </Link>
             </div>
 
             {/* Trust Highlights */}
             <div className="mt-10 pt-7 border-t border-gold/20 flex flex-wrap items-center justify-center lg:justify-start gap-x-7 gap-y-3 text-xs sm:text-sm text-muted">
-              {[
-                "Ready in 24 Hours",
-                "Khmer & English Fonts",
-                "KHQR & Music (Premium+)",
-              ].map((badge) => (
+              {(isKh
+                ? [
+                    "រួចរាល់ក្នុង ១២–២៤ ម៉ោង",
+                    "ពុម្ពអក្សរខ្មែរ & អង់គ្លេស",
+                    "KHQR & តន្ត្រី (Premium+)",
+                  ]
+                : [
+                    "Ready in 12–24 Hours",
+                    "Khmer & English Fonts",
+                    "KHQR & Music (Premium+)",
+                  ]
+              ).map((badge) => (
                 <div key={badge} className="flex items-center gap-2">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
                     <Check className="h-3 w-3" />
                   </span>
-                  <span className="font-medium text-charcoal/85">{badge}</span>
+                  <span
+                    className={`font-medium text-charcoal/85 ${
+                      isKh ? "font-khmer" : ""
+                    }`}
+                  >
+                    {badge}
+                  </span>
                 </div>
               ))}
             </div>

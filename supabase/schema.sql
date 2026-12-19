@@ -101,6 +101,15 @@ create table if not exists public.invitations (
   parents_groom text,
   parents_bride text,
   event_date date not null,
+  khmer_lunar_date text,
+  dress_code_kh text,
+  dress_code_en text,
+  parking_info_kh text,
+  parking_info_en text,
+  rsvp_deadline text,
+  livestream_url text,
+  thank_you_kh text,
+  thank_you_en text,
   venue_name text not null,
   venue_address text not null,
   map_embed_url text,
@@ -477,7 +486,7 @@ insert into public.pricing_packages (
 select * from (
   values
     (
-      'កញ្ចប់ស្តង់ដារ',
+      'កញ្ចប់ Basic',
       'Basic',
       29::numeric,
       'USD',
@@ -496,7 +505,7 @@ select * from (
       1
     ),
     (
-      'កញ្ចប់ប្រណីត',
+      'កញ្ចប់ Premium',
       'Premium',
       59::numeric,
       'USD',
@@ -515,7 +524,7 @@ select * from (
       2
     ),
     (
-      'កញ្ចប់វីអាយភីពិសេស',
+      'កញ្ចប់ VIP Custom',
       'VIP Custom',
       119::numeric,
       'USD',
@@ -590,7 +599,7 @@ values
     'Modern Minimalist',
     '/images/templates/atelier-ivory.jpg',
     '{
-      "khmerName": "សាមញ្ញទំនើប",
+      "khmerName": "អាតឺលីយ៉េ ភ្លុកដំរី",
       "tier": "Basic",
       "coupleEn": "David & Sreynich",
       "coupleKh": "ដេវីដ & ស្រីនិច្ច",
@@ -609,7 +618,7 @@ values
     'Modern Minimalist',
     '/images/templates/monochrome-vows.jpg',
     '{
-      "khmerName": "សន្យាស្នេហ៍",
+      "khmerName": "ពាក្យសន្យា ម៉ូណូក្រូម",
       "tier": "Premium",
       "coupleEn": "Rithy & Maly",
       "coupleKh": "ឫទ្ធី & ម៉ាលី",
@@ -647,7 +656,7 @@ values
     'Floral Luxury',
     '/images/templates/blossom-peony.jpg',
     '{
-      "khmerName": "ផ្កាព្យូនីប្រណីត",
+      "khmerName": "ផ្កាព្យូនីរីក",
       "tier": "VIP Custom",
       "coupleEn": "Narith & Socheata",
       "coupleKh": "ណារិទ្ធ & សុជាតា",
@@ -666,7 +675,7 @@ values
     'Royal Gold',
     '/images/templates/imperial-champagne.jpg',
     '{
-      "khmerName": "មាសរាជវង្ស",
+      "khmerName": "សាំប៉ាញរាជវង្ស",
       "tier": "VIP Custom",
       "coupleEn": "Channara & Mealea",
       "coupleKh": "ចាន់ណារ៉ា & មាលា",

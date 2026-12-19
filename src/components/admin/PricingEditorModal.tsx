@@ -244,7 +244,7 @@ function PricingEditorModalBody({
                 required
                 value={nameKh}
                 onChange={(e) => setNameKh(e.target.value)}
-                placeholder="កញ្ចប់ប្រណីត"
+                placeholder="កញ្ចប់ Premium"
                 className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm font-khmer text-charcoal focus:border-gold focus:outline-none"
               />
             </div>

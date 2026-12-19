@@ -54,6 +54,7 @@ export interface StoryMilestone {
   title: string;
   khmerTitle: string;
   description: string;
+  descriptionKh?: string;
 }
 
 export interface ScheduleEvent {
@@ -63,6 +64,8 @@ export interface ScheduleEvent {
   khmerTitle: string;
   location: string;
   description: string;
+  descriptionKh?: string;
+  mapDirectUrl?: string;
   startUtc: string;
   endUtc: string;
 }
@@ -77,6 +80,7 @@ export interface PreviewTemplateConfig {
     | "Floral Luxury"
     | "Royal Gold";
   tagline: string;
+  taglineKh?: string;
   coverStyle: "curtain" | "envelope" | "arch";
   tier: "Basic" | "Premium" | "VIP Custom";
   defaultCoupleId: string;
@@ -86,6 +90,16 @@ export interface PreviewTemplateConfig {
   mapEmbedUrl: string;
   mapDirectUrl: string;
   musicTrack: string;
+  khmerLunarDate?: string;
+  dressCodeKh?: string;
+  dressCodeEn?: string;
+  parkingKh?: string;
+  parkingEn?: string;
+  rsvpDeadlineKh?: string;
+  rsvpDeadlineEn?: string;
+  livestreamUrl?: string;
+  thankYouKh?: string;
+  thankYouEn?: string;
   gallery: DemoGalleryPhoto[];
   theme: {
     pageBg: string;
@@ -297,30 +311,69 @@ function makeSchedule(
   prefix: string,
   isoDate: string,
   venueName: string,
-  morningTitle: string,
+  _morningTitle: string,
   eveningTitle: string
 ): ScheduleEvent[] {
   const c = toCompactIsoDate(isoDate);
+  const mapUrl = buildGoogleMapsDirectUrl(venueName);
   return [
     {
-      id: `${prefix}-morning`,
+      id: `${prefix}-hae`,
       time: "07:00 AM",
-      title: morningTitle,
-      khmerTitle: "ពិធីហែជំនូន និងសូត្រមន្តចម្រើនព្រះបរិត្ត",
-      location: `Family Pavilion • ${venueName}`,
-      description:
-        "Traditional Hae Chamnoun procession, ancestral homage, sacred hair-cutting blessing, and wrist-tying ceremony.",
+      title: "Hae Chamnoun Procession",
+      khmerTitle: "ពិធីហែជំនូន",
+      location: `Family Residence • ${venueName}`,
+      description: "Traditional bridal procession carrying fruit trays and ceremonial gifts.",
+      descriptionKh: "ពិធីហែជំនូនចូលរោងជ័យតាមទំនៀមទម្លាប់ប្រពៃណីខ្មែរ។",
+      mapDirectUrl: mapUrl,
       startUtc: `${c}T000000Z`,
+      endUtc: `${c}T010000Z`,
+    },
+    {
+      id: `${prefix}-sotmon`,
+      time: "08:30 AM",
+      title: "Monks' Blessing (Sot Mon)",
+      khmerTitle: "ពិធីសូត្រមន្តចម្រើនព្រះបរិត្ត",
+      location: `Ceremony Hall • ${venueName}`,
+      description: "Sacred chanting and blessing prayers for lifelong harmony and prosperity.",
+      descriptionKh: "និមន្តព្រះសង្ឃសូត្រមន្តចម្រើនព្រះបរិត្ត ប្រសិទ្ធពរជ័យសិរីមង្គល។",
+      mapDirectUrl: mapUrl,
+      startUtc: `${c}T013000Z`,
+      endUtc: `${c}T023000Z`,
+    },
+    {
+      id: `${prefix}-katsak`,
+      time: "09:30 AM",
+      title: "Hair-Cutting Ritual (Kat Sak)",
+      khmerTitle: "ពិធីកាត់សក់បង្កក់សិរី",
+      location: `Ceremony Hall • ${venueName}`,
+      description: "Symbolic blessing by elders clearing the past for a joyous new chapter.",
+      descriptionKh: "ពិធីកាត់សក់បង្កក់សិរី ជូនពរជ័យដល់កូនកំលោះ និងកូនក្រមុំ។",
+      mapDirectUrl: mapUrl,
+      startUtc: `${c}T023000Z`,
+      endUtc: `${c}T033000Z`,
+    },
+    {
+      id: `${prefix}-chongdai`,
+      time: "10:30 AM",
+      title: "Wrist-Tying Blessing (Chong Dai)",
+      khmerTitle: "ពិធីចងដៃ និងសំពះផ្ទឹម",
+      location: `Main Pavilion • ${venueName}`,
+      description: "Sacred red-thread wrist tying and blessings from parents and honored guests.",
+      descriptionKh: "ពិធីសំពះផ្ទឹម និងចងដៃប្រសិទ្ធពរជ័យពីមាតាបិតា និងចាស់ទុំ។",
+      mapDirectUrl: mapUrl,
+      startUtc: `${c}T033000Z`,
       endUtc: `${c}T043000Z`,
     },
     {
       id: `${prefix}-evening`,
       time: "05:30 PM",
       title: eveningTitle,
-      khmerTitle: "ពិសាភោជនាហារពេលល្ងាច",
+      khmerTitle: "ពិធីទទួលភ្ញៀវពិសាភោជនាហារ",
       location: `Grand Ballroom • ${venueName}`,
-      description:
-        "Welcome reception, couple grand entrance, dinner banquet, and evening celebration.",
+      description: "Welcome reception, couple grand entrance, dinner banquet, and evening celebration.",
+      descriptionKh: "ពិធីទទួលភ្ញៀវកិត្តិយសពិសាភោជនាហារពេលល្ងាចដោយមេត្រីភាព។",
+      mapDirectUrl: mapUrl,
       startUtc: `${c}T103000Z`,
       endUtc: `${c}T150000Z`,
     },
@@ -334,6 +387,8 @@ const DEFAULT_STORY: StoryMilestone[] = [
     khmerTitle: "ជួបគ្នាដំបូង",
     description:
       "Sample story milestone — customize with how the couple first met.",
+    descriptionKh:
+      "ដំណាក់កាលគំរូ — អាចកែសម្រួលរៀបរាប់ពីការជួបគ្នាដំបូងរបស់គូស្វាមីភរិយា។",
   },
   {
     year: "2024",
@@ -341,6 +396,8 @@ const DEFAULT_STORY: StoryMilestone[] = [
     khmerTitle: "ដំណើរស្នេហា",
     description:
       "Sample story milestone — highlight favorite travels and memories shared.",
+    descriptionKh:
+      "ដំណាក់កាលគំរូ — ចែករំលែកអនុស្សាវរីយ៍ និងដំណើរកម្សាន្តដែលចងចាំ។",
   },
   {
     year: "2026",
@@ -348,6 +405,8 @@ const DEFAULT_STORY: StoryMilestone[] = [
     khmerTitle: "ពិធីសុំរៀបការ",
     description:
       "Sample story milestone — share the moment you promised forever.",
+    descriptionKh:
+      "ដំណាក់កាលគំរូ — រំលឹកពីពេលវេលាដ៏ពិសេសដែលបានសន្យារួមដំណើរជីវិត។",
   },
 ];
 
@@ -439,7 +498,7 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
   "atelier-ivory": {
     slug: "atelier-ivory",
     name: "Atelier Ivory",
-    khmerName: "សាមញ្ញទំនើប",
+    khmerName: "អាតឺលីយ៉េ ភ្លុកដំរី",
     category: "Modern Minimalist",
     tagline:
       "Editorial magazine typography with generous whitespace, fine architectural hairlines, and serene balance.",
@@ -479,7 +538,7 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
   "monochrome-vows": {
     slug: "monochrome-vows",
     name: "Monochrome Vows",
-    khmerName: "សន្យាស្នេហ៍",
+    khmerName: "ពាក្យសន្យា ម៉ូណូក្រូម",
     category: "Modern Minimalist",
     tagline:
       "Ultra-chic deep charcoal canvas with crisp serif contrast and minimalist interactive timeline cards.",
@@ -559,7 +618,7 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
   "blossom-peony": {
     slug: "blossom-peony",
     name: "Blossom Peony",
-    khmerName: "ផ្កាព្យូនីប្រណីត",
+    khmerName: "ផ្កាព្យូនីរីក",
     category: "Floral Luxury",
     tagline:
       "Layered ivory parchment framed with champagne foliage, romantic arch framing, and bespoke crest monogram.",
@@ -603,7 +662,7 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
   "imperial-champagne": {
     slug: "imperial-champagne",
     name: "Imperial Champagne",
-    khmerName: "មាសរាជវង្ស",
+    khmerName: "សាំប៉ាញរាជវង្ស",
     category: "Royal Gold",
     tagline:
       "Opulent champagne-gold foil embossing on rich obsidian silk with grand monogram seal and VIP concierge flow.",
