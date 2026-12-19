@@ -20,6 +20,7 @@ import {
   Heart,
 } from "lucide-react";
 import { submitQuickOrderAction } from "@/app/actions/orders";
+import { computeDepositAmounts } from "@/lib/pricing/deposit";
 import {
   translatePackageKh,
   translateTierLabel,
@@ -54,8 +55,6 @@ export interface QuickOrderDrawerProps {
   lang?: "kh" | "en";
 }
 
-const KHR_PER_USD = 4100;
-
 function resolveInitialPackage(
   packages: PricingPackageRow[],
   preferredName?: string | null
@@ -70,47 +69,9 @@ function resolveInitialPackage(
   return popular?.name_en ?? packages[0]?.name_en ?? "Premium";
 }
 
-function formatDepositAmounts(pkg: PricingPackageRow | undefined): {
-  fullLabel: string;
-  depositUsd: string;
-  depositKhr: string;
-  depositSummary: string;
-} {
-  if (!pkg) {
-    return {
-      fullLabel: "$59",
-      depositUsd: "$29.50",
-      depositKhr: "120,950 ៛",
-      depositSummary: "$29.50 (50% deposit)",
-    };
-  }
-
-  const fullLabel = formatPackagePrice(pkg.price, pkg.currency);
-  const half = Number(pkg.price) / 2;
-  const code = (pkg.currency || "USD").toUpperCase();
-
-  if (code === "KHR") {
-    const khrRounded = Math.round(half);
-    const usdApprox = (half / KHR_PER_USD).toFixed(2);
-    return {
-      fullLabel,
-      depositUsd: `$${usdApprox}`,
-      depositKhr: `${khrRounded.toLocaleString("en-US")} ៛`,
-      depositSummary: `${khrRounded.toLocaleString("en-US")} ៛ (50% deposit)`,
-    };
-  }
-
-  const usdFormatted = Number.isInteger(half)
-    ? `$${half.toLocaleString("en-US")}`
-    : `$${half.toFixed(2)}`;
-  const khrApprox = `${Math.round(half * KHR_PER_USD).toLocaleString("en-US")} ៛`;
-
-  return {
-    fullLabel,
-    depositUsd: usdFormatted,
-    depositKhr: khrApprox,
-    depositSummary: `${usdFormatted} / ${khrApprox}`,
-  };
+function formatDepositAmounts(pkg: PricingPackageRow | undefined) {
+  if (!pkg) return computeDepositAmounts(59, "USD");
+  return computeDepositAmounts(Number(pkg.price), pkg.currency);
 }
 
 export function QuickOrderDrawer(props: QuickOrderDrawerProps) {
