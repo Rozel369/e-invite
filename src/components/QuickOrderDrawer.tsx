@@ -47,9 +47,7 @@ export interface QuickOrderDrawerProps {
   siteSettings: SiteSettingsRow;
   initialTemplateTitle?: string | null;
   initialPackageName?: string | null;
-  initialGroomName?: string;
-  initialBrideName?: string;
-  initialWeddingDate?: string;
+  lang?: "kh" | "en";
 }
 
 const KHR_PER_USD = 4100;
@@ -133,7 +131,7 @@ export function QuickOrderDrawer(props: QuickOrderDrawerProps) {
 
   const drawerKey = `${props.initialTemplateTitle ?? ""}-${
     props.initialPackageName ?? ""
-  }-${props.initialGroomName ?? ""}-${props.initialBrideName ?? ""}`;
+  }`;
 
   return (
     <AnimatePresence>
@@ -149,14 +147,19 @@ function QuickOrderDrawerBody({
   siteSettings,
   initialTemplateTitle,
   initialPackageName,
-  initialGroomName = "",
-  initialBrideName = "",
-  initialWeddingDate = "",
+  lang = "kh",
 }: QuickOrderDrawerProps) {
-  const [groomName, setGroomName] = useState(initialGroomName);
-  const [brideName, setBrideName] = useState(initialBrideName);
-  const [weddingDate, setWeddingDate] = useState(initialWeddingDate);
+  const isKh = lang === "kh";
+  // Never prefill sample couple names — customers always enter their own real details.
+  const [groomName, setGroomName] = useState("");
+  const [brideName, setBrideName] = useState("");
+  const [weddingDate, setWeddingDate] = useState("");
   const [phone, setPhone] = useState("");
+  const [venue, setVenue] = useState("");
+  const [ceremonyTime, setCeremonyTime] = useState("");
+  const [receptionTime, setReceptionTime] = useState("");
+  const [guestCountEstimate, setGuestCountEstimate] = useState("");
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(
     initialTemplateTitle || templates[0]?.title || ""
   );
@@ -274,15 +277,35 @@ function QuickOrderDrawerBody({
     setError(null);
 
     if (!groomName.trim() || !brideName.trim()) {
-      setError("Please enter both the Groom and Bride names.");
+      setError(
+        isKh
+          ? "សូមបញ្ចូលឈ្មោះកូនកំលោះ និងកូនក្រមុំ។"
+          : "Please enter both the Groom and Bride names."
+      );
       return;
     }
     if (!weddingDate.trim()) {
-      setError("Please select your wedding date.");
+      setError(
+        isKh
+          ? "សូមជ្រើសរើសថ្ងៃរៀបការ (ថ្ងៃ/ខែ/ឆ្នាំ)។"
+          : "Please select your wedding date (dd/mm/yyyy)."
+      );
       return;
     }
     if (!phone.trim()) {
-      setError("Please enter your Phone or Telegram number.");
+      setError(
+        isKh
+          ? "សូមបញ្ចូលលេខទូរស័ព្ទ ឬ Telegram។"
+          : "Please enter your Phone or Telegram number."
+      );
+      return;
+    }
+    if (!consentAccepted) {
+      setError(
+        isKh
+          ? "សូមធីកយល់ព្រមលើលក្ខខណ្ឌសេវាកម្ម និងគោលការណ៍ឯកជនភាព។"
+          : "Please agree to the Terms of Service and Privacy Policy."
+      );
       return;
     }
 
@@ -303,6 +326,10 @@ function QuickOrderDrawerBody({
       brideName: brideName.trim(),
       weddingDate: weddingDate.trim(),
       phone: phone.trim(),
+      venue: venue.trim() || undefined,
+      ceremonyTime: ceremonyTime.trim() || undefined,
+      receptionTime: receptionTime.trim() || undefined,
+      guestCountEstimate: guestCountEstimate.trim() || undefined,
       selectedTemplate: selectedTemplate || "Decide later with concierge",
       selectedPackage: activePackageObj?.name_en ?? selectedPackage,
       packagePriceLabel: depositInfo.fullLabel,
@@ -316,6 +343,11 @@ function QuickOrderDrawerBody({
         brideName: payload.brideName,
         weddingDate: payload.weddingDate,
         phone: payload.phone,
+        venue: payload.venue,
+        ceremonyTime: payload.ceremonyTime,
+        receptionTime: payload.receptionTime,
+        guestCountEstimate: payload.guestCountEstimate,
+        consentAccepted,
         selectedTemplate: payload.selectedTemplate,
         selectedPackage: payload.selectedPackage,
         specialNotes: payload.specialNotes,
@@ -385,7 +417,7 @@ function QuickOrderDrawerBody({
             className="relative z-10 flex h-full w-full max-w-lg flex-col bg-ivory border-l border-gold/30 shadow-[0_24px_80px_rgba(28,27,26,0.32)]"
           >
             {/* Sticky Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-gold/20 bg-ivory/95 px-6 py-5 backdrop-blur-md">
+            <div className="shrink-0 flex items-start justify-between gap-4 border-b border-gold/20 bg-ivory/95 px-5 sm:px-6 py-4 backdrop-blur-md">
               <div>
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-cream px-3 py-1 text-[11px] font-semibold text-gold-dark">
                   <Sparkles className="h-3 w-3" />
@@ -417,7 +449,7 @@ function QuickOrderDrawerBody({
             </div>
 
             {/* Scrollable Drawer Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-6 py-5">
               <AnimatePresence mode="wait">
                 {confirmedOrder ? (
                   <motion.div
@@ -749,24 +781,37 @@ function QuickOrderDrawerBody({
                       </div>
                     </div>
 
-                    {/* 2 & 3. Wedding Date + Phone/Telegram */}
+                    {/* 2 & 3. Wedding Date (dd/mm/yyyy hint) + Phone/Telegram */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <div>
                         <label
                           htmlFor="quick-order-date"
-                          className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted"
+                          className="mb-1.5 flex items-center justify-between gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted"
                         >
-                          <Calendar className="h-3.5 w-3.5 text-gold-dark" />
-                          <span>Wedding Date</span>
+                          <span className="flex items-center gap-1.5">
+                            <Calendar className="h-3.5 w-3.5 text-gold-dark" />
+                            <span className={isKh ? "font-khmer normal-case" : ""}>
+                              {isKh ? "ថ្ងៃរៀបការ" : "Wedding Date"}
+                            </span>
+                          </span>
+                          <span className="font-khmer text-[10px] font-normal normal-case text-gold-dark">
+                            ថ្ងៃ/ខែ/ឆ្នាំ
+                          </span>
                         </label>
                         <input
                           id="quick-order-date"
                           type="date"
+                          lang="en-GB"
                           required
                           value={weddingDate}
                           onChange={(e) => setWeddingDate(e.target.value)}
                           className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm text-charcoal focus:border-gold focus:bg-ivory focus:outline-none transition-colors"
                         />
+                        {weddingDate && /^\d{4}-\d{2}-\d{2}$/.test(weddingDate) && (
+                          <p className="mt-1 text-[10px] text-gold-dark font-medium tabular-nums">
+                            {`${weddingDate.slice(8, 10)}/${weddingDate.slice(5, 7)}/${weddingDate.slice(0, 4)}`}
+                          </p>
+                        )}
                       </div>
 
                       <div>
@@ -775,7 +820,9 @@ function QuickOrderDrawerBody({
                           className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted"
                         >
                           <Phone className="h-3.5 w-3.5 text-gold-dark" />
-                          <span>Phone / Telegram</span>
+                          <span className={isKh ? "font-khmer normal-case" : ""}>
+                            {isKh ? "ទូរស័ព្ទ / Telegram" : "Phone / Telegram"}
+                          </span>
                         </label>
                         <input
                           id="quick-order-phone"
@@ -783,9 +830,78 @@ function QuickOrderDrawerBody({
                           required
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
-                          placeholder="+855 12 345 678"
+                          placeholder="012 345 678"
                           className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm text-charcoal placeholder:text-muted/60 focus:border-gold focus:bg-ivory focus:outline-none transition-colors"
                         />
+                      </div>
+                    </div>
+
+                    {/* Event Details: Venue, Ceremony/Reception Times & Est. Guests */}
+                    <div className="space-y-3 rounded-2xl border border-gold/20 bg-cream/60 p-3.5">
+                      <input
+                        id="quick-order-venue"
+                        type="text"
+                        value={venue}
+                        onChange={(e) => setVenue(e.target.value)}
+                        placeholder={
+                          isKh
+                            ? "ទីតាំងប្រារព្ធពិធី (ឧ. សណ្ឋាគារ / មជ្ឈមណ្ឌល)"
+                            : "Venue name (e.g. Hotel / Banquet hall)"
+                        }
+                        aria-label="Venue"
+                        className="w-full rounded-xl border border-gold/25 bg-ivory px-3.5 py-2 text-xs text-charcoal placeholder:text-muted/60 focus:border-gold focus:outline-none"
+                      />
+                      <div className="grid grid-cols-3 gap-2.5">
+                        <div>
+                          <label
+                            htmlFor="quick-order-ceremony-time"
+                            className="block text-[10px] font-medium text-muted mb-1 font-khmer"
+                          >
+                            {isKh ? "ម៉ោងសែនព្រេន" : "Ceremony"}
+                          </label>
+                          <input
+                            id="quick-order-ceremony-time"
+                            type="time"
+                            value={ceremonyTime}
+                            onChange={(e) => setCeremonyTime(e.target.value)}
+                            className="w-full rounded-lg border border-gold/25 bg-ivory px-2.5 py-1.5 text-xs text-charcoal focus:border-gold focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="quick-order-reception-time"
+                            className="block text-[10px] font-medium text-muted mb-1 font-khmer"
+                          >
+                            {isKh ? "ម៉ោងទទួលភ្ញៀវ" : "Reception"}
+                          </label>
+                          <input
+                            id="quick-order-reception-time"
+                            type="time"
+                            value={receptionTime}
+                            onChange={(e) => setReceptionTime(e.target.value)}
+                            className="w-full rounded-lg border border-gold/25 bg-ivory px-2.5 py-1.5 text-xs text-charcoal focus:border-gold focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="quick-order-guests"
+                            className="block text-[10px] font-medium text-muted mb-1 font-khmer"
+                          >
+                            {isKh ? "ភ្ញៀវប៉ាន់ស្មាន" : "Est. Guests"}
+                          </label>
+                          <input
+                            id="quick-order-guests"
+                            type="number"
+                            min={10}
+                            max={5000}
+                            placeholder="300"
+                            value={guestCountEstimate}
+                            onChange={(e) =>
+                              setGuestCountEstimate(e.target.value)
+                            }
+                            className="w-full rounded-lg border border-gold/25 bg-ivory px-2.5 py-1.5 text-xs text-charcoal focus:border-gold focus:outline-none"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -916,49 +1032,101 @@ function QuickOrderDrawerBody({
                         className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted"
                       >
                         <FileText className="h-3.5 w-3.5 text-gold-dark" />
-                        <span>Special Notes (Optional)</span>
+                        <span className={isKh ? "font-khmer normal-case" : ""}>
+                          {isKh
+                            ? "កំណត់សម្គាល់បន្ថែម (មិនបង្ខំ)"
+                            : "Special Notes (Optional)"}
+                        </span>
                       </label>
                       <textarea
                         id="quick-order-notes"
-                        rows={3}
+                        rows={2}
                         value={specialNotes}
                         onChange={(e) => setSpecialNotes(e.target.value)}
-                        placeholder="Venue name, preferred music song, Khmer/English custom wording, color requests..."
-                        className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm text-charcoal placeholder:text-muted/60 focus:border-gold focus:bg-ivory focus:outline-none transition-colors resize-none"
+                        placeholder={
+                          isKh
+                            ? "ចម្រៀងដែលចង់បាន ពណ៌សំណព្វ ឬសំណើពិសេសផ្សេងៗ..."
+                            : "Preferred song, custom wording, color requests..."
+                        }
+                        className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2 text-sm text-charcoal placeholder:text-muted/60 focus:border-gold focus:bg-ivory focus:outline-none transition-colors resize-none"
                       />
                     </div>
+
+                    {/* 7. Required Consent Checkbox */}
+                    <label className="flex items-start gap-2.5 rounded-xl border border-gold/25 bg-cream/70 p-3 cursor-pointer text-[11px] text-charcoal/85 leading-relaxed">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={consentAccepted}
+                        onChange={(e) => setConsentAccepted(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 accent-charcoal"
+                      />
+                      <span className={isKh ? "font-khmer" : ""}>
+                        {isKh ? (
+                          <>
+                            ខ្ញុំយល់ព្រមលើ{" "}
+                            <a href="/terms" target="_blank" className="text-gold-dark underline font-semibold">
+                              លក្ខខណ្ឌសេវាកម្ម
+                            </a>{" "}
+                            និង{" "}
+                            <a href="/privacy" target="_blank" className="text-gold-dark underline font-semibold">
+                              គោលការណ៍ឯកជនភាព
+                            </a>
+                            ។
+                          </>
+                        ) : (
+                          <>
+                            I agree to the{" "}
+                            <a href="/terms" target="_blank" className="text-gold-dark underline font-semibold">
+                              Terms of Service
+                            </a>{" "}
+                            and{" "}
+                            <a href="/privacy" target="_blank" className="text-gold-dark underline font-semibold">
+                              Privacy Policy
+                            </a>
+                            .
+                          </>
+                        )}
+                      </span>
+                    </label>
                   </motion.form>
                 )}
               </AnimatePresence>
             </div>
 
-            {/* Sticky Footer Submit Bar (shown during form step) */}
+            {/* Footer Submit Bar — flex shrink-0 so it never covers fields on short screens */}
             {!confirmedOrder && (
-              <div className="border-t border-gold/20 bg-ivory/95 px-6 py-4 backdrop-blur-md">
+              <div className="shrink-0 border-t border-gold/20 bg-ivory px-5 sm:px-6 py-3.5">
                 <button
                   type="submit"
                   form="quick-order-form"
                   disabled={submitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-charcoal py-3.5 px-6 text-sm font-semibold text-ivory shadow-[0_12px_28px_rgba(28,27,26,0.18)] transition-all hover:bg-charcoal-soft disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-charcoal py-3 px-6 text-sm font-semibold text-ivory shadow-[0_12px_28px_rgba(28,27,26,0.18)] transition-all hover:bg-charcoal-soft disabled:opacity-60"
                 >
                   {submitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin text-gold" />
-                      <span>Saving Your Order...</span>
+                      <span>{isKh ? "កំពុងរក្សាទុក..." : "Submitting Order..."}</span>
                     </>
                   ) : (
                     <>
                       <Sparkles className="h-4 w-4 text-gold" />
-                      <span>
-                        Confirm Order &amp; 50% Deposit (
-                        {depositInfo.depositUsd})
+                      <span className={isKh ? "font-khmer" : ""}>
+                        {isKh
+                          ? `បញ្ជាក់ការបញ្ជាទិញ • កក់ ៥០% (${depositInfo.depositUsd})`
+                          : `Confirm Order & 50% Deposit (${depositInfo.depositUsd})`}
                       </span>
                     </>
                   )}
                 </button>
-                <p className="mt-2 text-center text-[11px] text-muted">
-                  Saves instantly to our studio &amp; shows KHQR deposit +
-                  one-click Telegram handoff.
+                <p
+                  className={`mt-1.5 text-center text-[10px] text-muted leading-snug ${
+                    isKh ? "font-khmer" : ""
+                  }`}
+                >
+                  {isKh
+                    ? "បញ្ជូនទម្រង់ដើម្បីកក់លេខកូដបញ្ជាទិញ — បន្ទាប់មកផ្ញើរូបថត និងវិក្កយបត្រតាម Telegram។"
+                    : "Submitting logs your order reference first; then send photos & deposit via Telegram."}
                 </p>
               </div>
             )}

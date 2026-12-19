@@ -154,7 +154,7 @@ function SiteSettingsModalBody({
                 required
                 value={telegramUsername}
                 onChange={(e) => setTelegramUsername(e.target.value)}
-                placeholder="einvite_kh"
+                placeholder="roselpo"
                 className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm text-charcoal focus:border-gold focus:outline-none"
               />
             </div>
@@ -168,7 +168,7 @@ function SiteSettingsModalBody({
                 required
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="+855 12 888 999"
+                placeholder="+855 ..."
                 className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm text-charcoal focus:border-gold focus:outline-none"
               />
             </div>

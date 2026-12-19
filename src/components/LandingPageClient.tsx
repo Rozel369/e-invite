@@ -16,9 +16,11 @@ import {
 import { Navbar } from "./Navbar";
 import { HeroSection } from "./HeroSection";
 import { FeaturesSection } from "./FeaturesSection";
+import { HowItWorksSection } from "./HowItWorksSection";
 import { TemplateGallery } from "./TemplateGallery";
 import { PricingSection } from "./PricingSection";
 import { FaqSection } from "./FaqSection";
+import { ClosingCtaSection } from "./ClosingCtaSection";
 import { Footer } from "./Footer";
 import { QuickOrderDrawer } from "./QuickOrderDrawer";
 import { AdminEditToolbar } from "./admin/AdminEditToolbar";
@@ -149,9 +151,15 @@ export function LandingPageClient() {
   const isAdmin = Boolean(adminEmail);
   const isEditModeActive = isAdmin && editMode;
 
+  const handleOpenQuickOrder = () => {
+    setOrderInitialTemplate(selectedTemplate?.name ?? null);
+    setOrderInitialPackage(selectedTemplate?.tier ?? null);
+    setOrderDrawerOpen(true);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-cream text-charcoal">
-      <Navbar isAdmin={isAdmin} />
+      <Navbar isAdmin={isAdmin} onOpenOrder={handleOpenQuickOrder} />
       <main className="flex-1">
         <HeroSection
           siteSettings={siteSettings}
@@ -159,6 +167,7 @@ export function LandingPageClient() {
           onEditHero={() => setHeroModalOpen(true)}
         />
         <FeaturesSection />
+        <HowItWorksSection onOpenOrder={handleOpenQuickOrder} />
         <TemplateGallery
           templates={templates}
           selectedTemplate={selectedTemplate}
@@ -193,6 +202,10 @@ export function LandingPageClient() {
           onOrderPackage={handleOrderFromPackage}
         />
         <FaqSection />
+        <ClosingCtaSection
+          telegramUsername={siteSettings.telegram_username}
+          onOpenOrder={handleOpenQuickOrder}
+        />
       </main>
       <Footer siteSettings={siteSettings} />
 

@@ -4,6 +4,10 @@ export interface OrderSummaryPayload {
   brideName: string;
   weddingDate: string;
   phone: string;
+  venue?: string;
+  ceremonyTime?: string;
+  receptionTime?: string;
+  guestCountEstimate?: string;
   selectedTemplate: string;
   selectedPackage: string;
   packagePriceLabel?: string;
@@ -11,6 +15,8 @@ export interface OrderSummaryPayload {
   specialNotes?: string;
 }
 
+// Single consistent Telegram handle across the entire app
+// TODO(owner): Replace DEFAULT_TELEGRAM_HANDLE if your official business handle changes.
 export const DEFAULT_TELEGRAM_HANDLE = "roselpo";
 
 /**
@@ -35,6 +41,20 @@ export function formatCustomerTelegramSummary(
     `🎨 Template: ${payload.selectedTemplate || "To be selected"}`,
     `💎 Package: ${pkgLine}`,
   ];
+
+  if (payload.venue && payload.venue.trim()) {
+    lines.push(`📍 Venue: ${payload.venue.trim()}`);
+  }
+  if (payload.ceremonyTime || payload.receptionTime) {
+    const parts = [
+      payload.ceremonyTime ? `Ceremony ${payload.ceremonyTime}` : "",
+      payload.receptionTime ? `Reception ${payload.receptionTime}` : "",
+    ].filter(Boolean);
+    if (parts.length > 0) lines.push(`⏰ Times: ${parts.join(" • ")}`);
+  }
+  if (payload.guestCountEstimate && payload.guestCountEstimate.trim()) {
+    lines.push(`👥 Est. Guests: ${payload.guestCountEstimate.trim()}`);
+  }
 
   if (payload.depositLabel) {
     lines.push(`💳 50% Deposit (KHQR): ${payload.depositLabel}`);

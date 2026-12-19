@@ -1,17 +1,33 @@
 import Link from "next/link";
 import { Sparkles, Send, Heart, Phone } from "lucide-react";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
+import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 
 interface FooterProps {
   siteSettings?: SiteSettingsRow;
+  lang?: "kh" | "en";
 }
 
-export function Footer({ siteSettings }: FooterProps) {
-  const telegramHandle = (siteSettings?.telegram_username || "einvite_kh").replace(
-    /^@/,
-    ""
-  );
-  const contactPhone = siteSettings?.contact_phone || "+855 12 888 999";
+// Placeholder phone guard so unreplaced sample numbers are never rendered as live tel: links.
+function getSafeContactPhone(raw?: string | null): string | null {
+  const trimmed = (raw ?? "").trim();
+  if (!trimmed) return null;
+  if (trimmed.replace(/\D/g, "").endsWith("888999")) return null;
+  return trimmed;
+}
+
+// TODO(owner): Add real Facebook Page URL and Messenger link here if you want social buttons shown.
+export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
+  const isKh = lang === "kh";
+  const telegramHandle =
+    (siteSettings?.telegram_username || DEFAULT_TELEGRAM_HANDLE)
+      .trim()
+      .replace(/^@/, "") || DEFAULT_TELEGRAM_HANDLE;
+  const contactPhone = getSafeContactPhone(siteSettings?.contact_phone);
+  const telHref = contactPhone
+    ? `tel:${contactPhone.replace(/[^\d+]/g, "")}`
+    : null;
+
   return (
     <footer className="bg-charcoal text-ivory border-t border-gold/25">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16">
@@ -31,37 +47,76 @@ export function Footer({ siteSettings }: FooterProps) {
                 </span>
               </div>
             </Link>
-            <p className="mt-4 max-w-sm text-sm text-ivory/70 leading-relaxed">
-              Crafting romantic, bilingual Khmer &amp; English digital wedding
-              invitations for modern couples in Cambodia and around the world.
+            <p
+              className={`mt-4 max-w-sm text-sm text-ivory/70 leading-relaxed ${
+                isKh ? "font-khmer" : ""
+              }`}
+            >
+              {isKh
+                ? "រៀបចំធៀបការឌីជីថលពីរភាសា (ខ្មែរ & អង់គ្លេស) សម្រាប់គូស្វាមីភរិយាទំនើបនៅកម្ពុជា និងទូទាំងពិភពលោក។"
+                : "Crafting romantic, bilingual Khmer & English digital wedding invitations for modern couples in Cambodia and around the world."}
             </p>
           </div>
 
-          {/* Navigation */}
+          {/* Navigation — matches exact page order */}
           <div className="md:col-span-3">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold-light">
-              Explore
+              {isKh ? "ស្វែងយល់" : "Explore"}
             </h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-ivory/75">
+            <ul
+              className={`mt-4 space-y-2.5 text-sm text-ivory/75 ${
+                isKh ? "font-khmer" : ""
+              }`}
+            >
               <li>
-                <a href="#templates" className="hover:text-gold-light transition-colors">
-                  Templates
+                <a href="#features" className="hover:text-gold-light transition-colors">
+                  {isKh ? "មុខងារពិសេស" : "Features"}
                 </a>
               </li>
               <li>
-                <a href="#features" className="hover:text-gold-light transition-colors">
-                  Features
+                <a href="#how-it-works" className="hover:text-gold-light transition-colors">
+                  {isKh ? "របៀបបញ្ជាទិញ" : "How It Works"}
+                </a>
+              </li>
+              <li>
+                <a href="#templates" className="hover:text-gold-light transition-colors">
+                  {isKh ? "គំរូធៀបការ" : "Templates"}
                 </a>
               </li>
               <li>
                 <a href="#pricing" className="hover:text-gold-light transition-colors">
-                  Pricing
+                  {isKh ? "កញ្ចប់តម្លៃ" : "Pricing"}
                 </a>
               </li>
               <li>
                 <a href="#faq" className="hover:text-gold-light transition-colors">
-                  FAQ
+                  {isKh ? "សំណួរញឹកញាប់" : "FAQ"}
                 </a>
+              </li>
+            </ul>
+
+            <h3 className="mt-6 text-xs font-semibold uppercase tracking-widest text-gold-light">
+              {isKh ? "គោលការណ៍" : "Policies"}
+            </h3>
+            <ul
+              className={`mt-3 space-y-2 text-xs text-ivory/70 ${
+                isKh ? "font-khmer" : ""
+              }`}
+            >
+              <li>
+                <Link href="/terms" className="hover:text-gold-light transition-colors">
+                  {isKh ? "លក្ខខណ្ឌសេវាកម្ម" : "Terms of Service"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-gold-light transition-colors">
+                  {isKh ? "គោលការណ៍ឯកជនភាព" : "Privacy Policy"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/refund" className="hover:text-gold-light transition-colors">
+                  {isKh ? "គោលការណ៍បង្វិលប្រាក់" : "Refund Policy"}
+                </Link>
               </li>
             </ul>
           </div>
@@ -69,11 +124,16 @@ export function Footer({ siteSettings }: FooterProps) {
           {/* Concierge CTA */}
           <div className="md:col-span-4">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold-light">
-              Wedding Concierge
+              {isKh ? "ទំនាក់ទំនងយើងខ្ញុំ" : "Contact Concierge"}
             </h3>
-            <p className="mt-4 text-sm text-ivory/75 leading-relaxed">
-              Need a bespoke wedding suite or have questions about custom
-              Khmer calligraphy? Chat with our designers directly.
+            <p
+              className={`mt-4 text-sm text-ivory/75 leading-relaxed ${
+                isKh ? "font-khmer" : ""
+              }`}
+            >
+              {isKh
+                ? "មានសំណួរអំពីគំរូ ការរចនាផ្ទាល់ខ្លួន ឬការបញ្ជាទិញ? ផ្ញើសារមកកាន់ក្រុមការងារយើងខ្ញុំដោយផ្ទាល់។"
+                : "Need a bespoke wedding suite or have questions about custom Khmer calligraphy? Chat with our designers directly."}
             </p>
             <a
               href={`https://t.me/${telegramHandle}`}
@@ -82,12 +142,24 @@ export function Footer({ siteSettings }: FooterProps) {
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light px-6 py-3 text-xs font-semibold text-charcoal transition-transform hover:-translate-y-0.5"
             >
               <Send className="h-3.5 w-3.5" />
-              <span>Chat on Telegram (@{telegramHandle})</span>
+              <span>
+                {isKh
+                  ? `ជជែកតាម Telegram (@${telegramHandle})`
+                  : `Chat on Telegram (@${telegramHandle})`}
+              </span>
             </a>
-            <p className="mt-3 flex items-center gap-2 text-xs text-ivory/65">
-              <Phone className="h-3.5 w-3.5 text-gold-light" />
-              <span>{contactPhone}</span>
-            </p>
+
+            {telHref && contactPhone && (
+              <p className="mt-4">
+                <a
+                  href={telHref}
+                  className="inline-flex items-center gap-2 text-xs text-ivory/80 hover:text-gold-light transition-colors"
+                >
+                  <Phone className="h-3.5 w-3.5 text-gold-light" />
+                  <span className="tabular-nums">{contactPhone}</span>
+                </a>
+              </p>
+            )}
           </div>
         </div>
 

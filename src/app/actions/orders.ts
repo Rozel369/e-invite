@@ -27,6 +27,11 @@ export interface SubmitQuickOrderInput {
   brideName: string;
   weddingDate: string;
   phone: string;
+  venue?: string;
+  ceremonyTime?: string;
+  receptionTime?: string;
+  guestCountEstimate?: string;
+  consentAccepted?: boolean;
   selectedTemplate: string;
   selectedPackage: string;
   specialNotes?: string;
@@ -106,9 +111,45 @@ export async function submitQuickOrderAction(
   const brideName = input.brideName?.trim() ?? "";
   const weddingDate = input.weddingDate?.trim() ?? "";
   const phone = input.phone?.trim() ?? "";
+  const venue = input.venue?.trim() ?? "";
+  const ceremonyTime = input.ceremonyTime?.trim() ?? "";
+  const receptionTime = input.receptionTime?.trim() ?? "";
+  const guestCountEstimate = input.guestCountEstimate?.trim() ?? "";
   const selectedTemplate = input.selectedTemplate?.trim() ?? "";
   const selectedPackage = input.selectedPackage?.trim() ?? "";
-  const specialNotes = input.specialNotes?.trim() || null;
+  const rawSpecialNotes = input.specialNotes?.trim() || "";
+
+  if (input.consentAccepted === false) {
+    return {
+      ok: false,
+      error:
+        "សូមយល់ព្រមលើលក្ខខណ្ឌសេវាកម្ម និងគោលការណ៍ឯកជនភាព។ / Please accept the Terms & Privacy Policy to continue.",
+    };
+  }
+
+  if (venue.length > MAX_LABEL_LENGTH) {
+    return { ok: false, error: "Venue name is too long." };
+  }
+
+  if (
+    ceremonyTime.length > 40 ||
+    receptionTime.length > 40 ||
+    guestCountEstimate.length > 40
+  ) {
+    return { ok: false, error: "Event details are too long." };
+  }
+
+  const structuredExtras = [
+    venue ? `Venue: ${venue}` : "",
+    ceremonyTime ? `Ceremony: ${ceremonyTime}` : "",
+    receptionTime ? `Reception: ${receptionTime}` : "",
+    guestCountEstimate ? `Guests: ~${guestCountEstimate}` : "",
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  const specialNotes =
+    [structuredExtras, rawSpecialNotes].filter(Boolean).join("\n") || null;
 
   // 2. Required fields & max length checks
   if (!groomName || !brideName) {
@@ -155,7 +196,7 @@ export async function submitQuickOrderAction(
     };
   }
 
-  if (specialNotes && specialNotes.length > MAX_NOTES_LENGTH) {
+  if (rawSpecialNotes.length > MAX_NOTES_LENGTH) {
     return {
       ok: false,
       error: `Special notes must be ${MAX_NOTES_LENGTH} characters or fewer.`,
@@ -306,11 +347,15 @@ export async function submitQuickOrderAction(
     brideName,
     weddingDate,
     phone,
+    venue: venue || undefined,
+    ceremonyTime: ceremonyTime || undefined,
+    receptionTime: receptionTime || undefined,
+    guestCountEstimate: guestCountEstimate || undefined,
     selectedTemplate: canonicalTemplateTitle,
     selectedPackage: matchedPkg.name_en,
     packagePriceLabel: authoritative.fullLabel,
     depositLabel: authoritative.depositLabel,
-    specialNotes: specialNotes ?? undefined,
+    specialNotes: rawSpecialNotes || undefined,
   });
 
   return {

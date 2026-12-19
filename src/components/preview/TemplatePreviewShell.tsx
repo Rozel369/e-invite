@@ -112,8 +112,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
                 <span className="h-2.5 w-2.5 rounded-full bg-[#27C93F]" />
               </div>
               <div className="rounded-full bg-white/10 px-4 py-1 text-[11px] text-ivory/80 font-mono">
-                e-invite.kh/{selectedCouple.groomEn.toLowerCase()}-
-                {selectedCouple.brideEn.toLowerCase()}
+                preview/{template.slug}
               </div>
               <span className="text-[10px] uppercase tracking-wider text-gold-light">
                 {template.name}
@@ -156,9 +155,6 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         siteSettings={siteSettings}
         initialTemplateTitle={template.name}
         initialPackageName={template.tier}
-        initialGroomName={selectedCouple.groomEn}
-        initialBrideName={selectedCouple.brideEn}
-        initialWeddingDate={selectedCouple.isoDate}
       />
     </div>
   );

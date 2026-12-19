@@ -100,10 +100,10 @@ function LoginForm() {
         <div className="mt-6 rounded-2xl border border-amber-500/35 bg-amber-50/80 p-4 text-xs text-amber-950 leading-relaxed">
           <p className="font-semibold flex items-center gap-1.5">
             <AlertCircle className="h-4 w-4 shrink-0 text-amber-700" />
-            Backend Not Connected Yet
+            Portal Unavailable
           </p>
           <p className="mt-1 text-amber-900/85">
-            Configure Supabase environment variables to enable studio sign-in.
+            Studio sign-in is temporarily unavailable. Please try again later.
           </p>
         </div>
       )}

@@ -8,6 +8,7 @@ import type {
   SampleCouple,
 } from "@/data/preview-templates";
 import { submitQuickOrderAction } from "@/app/actions/orders";
+import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 
 interface OrderTemplateModalProps {
   open: boolean;
@@ -38,7 +39,7 @@ export function OrderTemplateModal({
   const [savedOrder, setSavedOrder] = useState(false);
 
   const telegramMessage = `Hello E-Invite! I would like to order the "${template.name}" (${template.khmerName}) template with the ${selectedPackage} package.\nCouple: ${coupleNames}\nPhone: ${phone || "-"}\nWedding Date: ${weddingDate}`;
-  const telegramHref = `https://t.me/einvite_kh?text=${encodeURIComponent(
+  const telegramHref = `https://t.me/${DEFAULT_TELEGRAM_HANDLE}?text=${encodeURIComponent(
     telegramMessage
   )}`;
 

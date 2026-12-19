@@ -140,7 +140,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
   hero_subtitle:
     "Elevate your celebration with bilingual Khmer & English e-invitations featuring live RSVP tracking, Google Maps navigation, and — on Premium & VIP plans — romantic music, personalized guest links, and KHQR Angpao integration.",
   telegram_username: "roselpo",
-  contact_phone: "+855 12 888 999",
+  // TODO(owner): Set your real contact phone number in Admin -> Site Settings (or leave blank to hide tel: link).
+  contact_phone: "",
   khqr_image_url: null,
 };
 

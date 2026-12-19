@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Send, Sparkles, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { submitQuickOrderAction } from "@/app/actions/orders";
+import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 import type { PricingPackageRow } from "@/lib/supabase/types";
 import { formatPackagePrice } from "@/lib/supabase/types";
 
@@ -47,7 +48,7 @@ function OrderInquiryModalBody({
   }`;
 
   const telegramUrl = `https://t.me/${
-    telegramUsername.replace(/^@/, "") || "einvite_kh"
+    telegramUsername.replace(/^@/, "") || DEFAULT_TELEGRAM_HANDLE
   }?text=${encodeURIComponent(telegramMessage)}`;
 
   const handleSubmit = async (e: React.FormEvent) => {
