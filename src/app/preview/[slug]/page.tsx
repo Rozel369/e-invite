@@ -32,8 +32,22 @@ export async function generateMetadata({
 
   const template = PREVIEW_TEMPLATES[resolved];
   return {
-    title: `${template.name} (${template.khmerName}) — Live Preview | E-Invite`,
+    title: `${template.name} (${template.khmerName}) — Live Preview`,
     description: template.tagline,
+    alternates: {
+      canonical: `/preview/${resolved}`,
+    },
+    openGraph: {
+      title: `${template.name} (${template.khmerName}) — E-Invite Preview`,
+      description: template.tagline,
+      url: `/preview/${resolved}`,
+      type: "website",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${template.name} (${template.khmerName})`,
+      description: template.tagline,
+    },
   };
 }
 

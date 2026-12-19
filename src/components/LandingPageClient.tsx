@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { Sparkles, Send } from "lucide-react";
 import { type WeddingTemplate } from "@/data/landing-data";
 import { type SiteLang } from "@/lib/i18n/translations";
+import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 import { getAdminSessionAction } from "@/app/actions/auth";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { fetchSiteContentBrowser } from "@/lib/supabase/queries";
@@ -11,6 +13,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   DEFAULT_TEMPLATE_ROWS,
   type PricingPackageRow,
+  type SiteContentData,
   type SiteSettingsRow,
   type TemplateRow,
 } from "@/lib/supabase/types";
@@ -29,16 +32,20 @@ import { SiteSettingsModal } from "./admin/SiteSettingsModal";
 import { TemplateEditorModal } from "./admin/TemplateEditorModal";
 import { PricingEditorModal } from "./admin/PricingEditorModal";
 
-export function LandingPageClient() {
+interface LandingPageClientProps {
+  initialContent?: SiteContentData;
+}
+
+export function LandingPageClient({ initialContent }: LandingPageClientProps) {
   const [lang, setLang] = useState<SiteLang>("kh");
   const [templates, setTemplates] = useState<TemplateRow[]>(
-    DEFAULT_TEMPLATE_ROWS
+    initialContent?.templates ?? DEFAULT_TEMPLATE_ROWS
   );
   const [pricingPackages, setPricingPackages] = useState<PricingPackageRow[]>(
-    DEFAULT_PRICING_PACKAGES
+    initialContent?.pricingPackages ?? DEFAULT_PRICING_PACKAGES
   );
   const [siteSettings, setSiteSettings] = useState<SiteSettingsRow>(
-    DEFAULT_SITE_SETTINGS
+    initialContent?.siteSettings ?? DEFAULT_SITE_SETTINGS
   );
 
   const [selectedTemplate, setSelectedTemplate] =
@@ -70,12 +77,14 @@ export function LandingPageClient() {
   useEffect(() => {
     let active = true;
 
-    void fetchSiteContentBrowser().then((content) => {
-      if (!active) return;
-      setTemplates(content.templates);
-      setPricingPackages(content.pricingPackages);
-      setSiteSettings(content.siteSettings);
-    });
+    if (!initialContent) {
+      void fetchSiteContentBrowser().then((content) => {
+        if (!active) return;
+        setTemplates(content.templates);
+        setPricingPackages(content.pricingPackages);
+        setSiteSettings(content.siteSettings);
+      });
+    }
 
     const supabase = createBrowserSupabaseClient();
     if (!supabase) return () => { active = false; };
@@ -107,7 +116,7 @@ export function LandingPageClient() {
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [initialContent]);
 
   const handleSignOut = async () => {
     const supabase = createBrowserSupabaseClient();
@@ -162,15 +171,20 @@ export function LandingPageClient() {
   const handleToggleLang = () =>
     setLang((prev) => (prev === "kh" ? "en" : "kh"));
 
+  const tgHandle =
+    (siteSettings.telegram_username || DEFAULT_TELEGRAM_HANDLE)
+      .trim()
+      .replace(/^@/, "") || DEFAULT_TELEGRAM_HANDLE;
+
   return (
-    <div className="min-h-screen flex flex-col bg-cream text-charcoal">
+    <div className="min-h-screen flex flex-col bg-cream text-charcoal pb-20 md:pb-0">
       <Navbar
         isAdmin={isAdmin}
         onOpenOrder={handleOpenQuickOrder}
         lang={lang}
         onToggleLang={handleToggleLang}
       />
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <HeroSection
           siteSettings={siteSettings}
           editMode={isEditModeActive}
@@ -222,6 +236,31 @@ export function LandingPageClient() {
         />
       </main>
       <Footer siteSettings={siteSettings} lang={lang} />
+
+      {/* Sticky Mobile Order Bar — paired with pb-20 on root so it never covers content */}
+      {!isEditModeActive && !orderDrawerOpen && (
+        <div className="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-gold/30 bg-ivory/95 backdrop-blur-lg px-4 py-2.5 flex items-center gap-2.5 shadow-[0_-8px_24px_rgba(28,27,26,0.08)]">
+          <button
+            type="button"
+            onClick={handleOpenQuickOrder}
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal py-3 px-4 text-xs font-semibold text-ivory shadow-xs"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-gold" />
+            <span className={lang === "kh" ? "font-khmer" : ""}>
+              {lang === "kh" ? "បញ្ជាទិញឥឡូវនេះ" : "Order Now"}
+            </span>
+          </button>
+          <a
+            href={`https://t.me/${tgHandle}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Chat on Telegram"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light text-charcoal shadow-xs"
+          >
+            <Send className="h-4 w-4" />
+          </a>
+        </div>
+      )}
 
       {/* Interactive Quick Order / Customize E-Invite Drawer */}
       <QuickOrderDrawer

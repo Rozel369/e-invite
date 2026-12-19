@@ -3,15 +3,46 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Loader2, CalendarX2 } from "lucide-react";
 import Link from "next/link";
+import { formatWeddingDateEn } from "@/lib/date/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { InvitationRow } from "@/lib/supabase/types";
 import { LiveInvitationClient } from "@/components/invitation/LiveInvitationClient";
 
-export const metadata: Metadata = {
-  title: "Wedding Invitation | E-Invite Cambodia",
-  description: "Bilingual Khmer & English digital wedding invitation.",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createServerSupabaseClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from("invitations")
+      .select("groom_en, bride_en, event_date, venue_name")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .maybeSingle();
+
+    if (data) {
+      const dateStr = formatWeddingDateEn(String(data.event_date));
+      const title = `${data.groom_en} & ${data.bride_en} — Wedding Invitation`;
+      const description = `${dateStr} • ${data.venue_name}`;
+      return {
+        title,
+        description,
+        robots: { index: false, follow: false },
+        openGraph: { title, description, type: "website" },
+        twitter: { card: "summary_large_image", title, description },
+      };
+    }
+  }
+
+  return {
+    title: "Wedding Invitation | E-Invite Cambodia",
+    description: "Bilingual Khmer & English digital wedding invitation.",
+    robots: { index: false, follow: false },
+  };
+}
 
 function isInvitationExpired(expiresAt: string | null): boolean {
   if (!expiresAt) return false;

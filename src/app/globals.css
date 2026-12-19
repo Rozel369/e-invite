@@ -15,10 +15,11 @@
   --color-ivory: #fffdf9;
   --color-gold: #c6a15b;
   --color-gold-light: #e2cb9b;
-  --color-gold-dark: #9a7735;
+  /* Darkened antique gold for >= 4.5:1 WCAG AA contrast on cream/ivory */
+  --color-gold-dark: #7a5b1f;
   --color-charcoal: #1c1b1a;
   --color-charcoal-soft: #2e2c2a;
-  --color-muted: #6c665f;
+  --color-muted: #59544d;
   --color-blush: #ecdcd3;
 
   /* Typography */
@@ -41,6 +42,24 @@
     background-color: var(--color-cream);
     color: var(--color-charcoal);
     font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-dark);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
