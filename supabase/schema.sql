@@ -85,6 +85,17 @@ create index if not exists idx_orders_rsvps_created_at on public.orders_rsvps (c
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ============================================================================
+-- Admin authorization uses the Supabase JWT `app_metadata` claim:
+--   (select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin')
+-- `raw_app_meta_data` can ONLY be modified by service_role or SQL Editor (never
+-- by end users, unlike `user_metadata`).
+--
+-- To grant admin access to your studio account, run in Supabase SQL Editor:
+--   update auth.users
+--   set raw_app_meta_data =
+--     coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+--   where lower(email) = lower('YOUR_ADMIN_EMAIL_HERE');
+-- Then sign out and sign back in so the refreshed JWT carries the claim.
 
 alter table public.templates enable row level security;
 alter table public.pricing_packages enable row level security;
@@ -114,20 +125,20 @@ create policy "Admins can insert templates"
   on public.templates
   for insert
   to authenticated
-  with check (auth.role() = 'authenticated');
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can update templates"
   on public.templates
   for update
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can delete templates"
   on public.templates
   for delete
   to authenticated
-  using (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 -- Pricing Packages Policies
 drop policy if exists "Public can view pricing packages" on public.pricing_packages;
@@ -145,20 +156,20 @@ create policy "Admins can insert pricing packages"
   on public.pricing_packages
   for insert
   to authenticated
-  with check (auth.role() = 'authenticated');
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can update pricing packages"
   on public.pricing_packages
   for update
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can delete pricing packages"
   on public.pricing_packages
   for delete
   to authenticated
-  using (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 -- Site Settings Policies
 drop policy if exists "Public can view site settings" on public.site_settings;
@@ -176,23 +187,23 @@ create policy "Admins can insert site settings"
   on public.site_settings
   for insert
   to authenticated
-  with check (auth.role() = 'authenticated');
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can update site settings"
   on public.site_settings
   for update
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can delete site settings"
   on public.site_settings
   for delete
   to authenticated
-  using (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 -- Orders & RSVPs Policies
--- Public visitors can submit new order/inquiry requests; only authenticated admins can read/manage them.
+-- Public visitors can submit new order/inquiry requests; only admins can read/manage them.
 drop policy if exists "Public can submit orders" on public.orders_rsvps;
 drop policy if exists "Admins can view orders" on public.orders_rsvps;
 drop policy if exists "Admins can update orders" on public.orders_rsvps;
@@ -202,26 +213,33 @@ create policy "Public can submit orders"
   on public.orders_rsvps
   for insert
   to anon, authenticated
-  with check (true);
+  with check (
+    status = 'pending'
+    and char_length(customer_name) between 1 and 180
+    and char_length(phone) between 8 and 24
+    and char_length(selected_template) between 1 and 120
+    and char_length(selected_package) between 1 and 120
+    and (special_notes is null or char_length(special_notes) <= 600)
+  );
 
 create policy "Admins can view orders"
   on public.orders_rsvps
   for select
   to authenticated
-  using (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can update orders"
   on public.orders_rsvps
   for update
   to authenticated
-  using (auth.role() = 'authenticated')
-  with check (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 create policy "Admins can delete orders"
   on public.orders_rsvps
   for delete
   to authenticated
-  using (auth.role() = 'authenticated');
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
 -- ============================================================================
 -- SUPABASE STORAGE BUCKET & POLICIES ("e-invite-media")
@@ -254,7 +272,7 @@ create policy "Admins can upload e-invite media"
   to authenticated
   with check (
     bucket_id = 'e-invite-media'
-    and auth.role() = 'authenticated'
+    and (select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin')
   );
 
 create policy "Admins can update e-invite media"
@@ -263,11 +281,11 @@ create policy "Admins can update e-invite media"
   to authenticated
   using (
     bucket_id = 'e-invite-media'
-    and auth.role() = 'authenticated'
+    and (select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin')
   )
   with check (
     bucket_id = 'e-invite-media'
-    and auth.role() = 'authenticated'
+    and (select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin')
   );
 
 create policy "Admins can delete e-invite media"
@@ -276,7 +294,7 @@ create policy "Admins can delete e-invite media"
   to authenticated
   using (
     bucket_id = 'e-invite-media'
-    and auth.role() = 'authenticated'
+    and (select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin')
   );
 
 -- ============================================================================

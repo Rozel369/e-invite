@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   X,
   Loader2,
@@ -26,8 +26,12 @@ interface PricingEditorModalProps {
   onDeleted?: (id: string) => void;
 }
 
-export function PricingEditorModal({
-  open,
+export function PricingEditorModal(props: PricingEditorModalProps) {
+  if (!props.open) return null;
+  return <PricingEditorModalBody key={props.pkg?.id ?? "new"} {...props} />;
+}
+
+function PricingEditorModalBody({
   pkg,
   onClose,
   onSaved,
@@ -35,47 +39,28 @@ export function PricingEditorModal({
 }: PricingEditorModalProps) {
   const isEditing = Boolean(pkg);
 
-  const [nameEn, setNameEn] = useState("");
-  const [nameKh, setNameKh] = useState("");
-  const [price, setPrice] = useState("59");
-  const [currency, setCurrency] = useState("USD");
-  const [sortOrder, setSortOrder] = useState("1");
-  const [isPopular, setIsPopular] = useState(false);
-  const [features, setFeatures] = useState<PricingFeatureItem[]>([]);
+  const [nameEn, setNameEn] = useState(pkg?.name_en ?? "");
+  const [nameKh, setNameKh] = useState(pkg?.name_kh ?? "");
+  const [price, setPrice] = useState(pkg ? String(pkg.price) : "49");
+  const [currency, setCurrency] = useState(pkg?.currency || "USD");
+  const [sortOrder, setSortOrder] = useState(
+    pkg ? String(pkg.sort_order ?? 1) : "4"
+  );
+  const [isPopular, setIsPopular] = useState(pkg?.is_popular ?? false);
+  const [features, setFeatures] = useState<PricingFeatureItem[]>(() =>
+    pkg
+      ? normalizeFeaturesArray(pkg.features_array)
+      : [
+          { label: "Bilingual Khmer & English Text", included: true },
+          { label: "Google Maps Navigation", included: true },
+          { label: "Digital RSVP & Guest Wishes", included: true },
+        ]
+  );
   const [newFeatureLabel, setNewFeatureLabel] = useState("");
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setError(null);
-    if (pkg) {
-      setNameEn(pkg.name_en);
-      setNameKh(pkg.name_kh);
-      setPrice(String(pkg.price));
-      setCurrency(pkg.currency || "USD");
-      setSortOrder(String(pkg.sort_order ?? 1));
-      setIsPopular(pkg.is_popular);
-      setFeatures(normalizeFeaturesArray(pkg.features_array));
-    } else {
-      setNameEn("");
-      setNameKh("");
-      setPrice("49");
-      setCurrency("USD");
-      setSortOrder("4");
-      setIsPopular(false);
-      setFeatures([
-        { label: "Bilingual Khmer & English Text", included: true },
-        { label: "Google Maps Navigation", included: true },
-        { label: "Digital RSVP & Guest Wishes", included: true },
-      ]);
-    }
-    setNewFeatureLabel("");
-  }, [open, pkg]);
-
-  if (!open) return null;
 
   const addFeature = () => {
     const label = newFeatureLabel.trim();

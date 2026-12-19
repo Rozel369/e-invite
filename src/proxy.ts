@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import {
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
-  isAdminEmail,
+  isAdminUser,
   isSupabaseConfigured,
 } from "@/lib/supabase/config";
 
@@ -38,7 +38,7 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   if (pathname.startsWith("/admin")) {
-    if (!user || !isAdminEmail(user.email)) {
+    if (!user || !isAdminUser(user)) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = "/login";
       loginUrl.searchParams.set("next", pathname);
@@ -46,7 +46,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (pathname === "/login" && user && isAdminEmail(user.email)) {
+  if (pathname === "/login" && user && isAdminUser(user)) {
     const adminUrl = request.nextUrl.clone();
     adminUrl.pathname = "/admin";
     adminUrl.search = "";

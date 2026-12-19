@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { type WeddingTemplate } from "@/data/landing-data";
+import { getAdminSessionAction } from "@/app/actions/auth";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { isAdminEmail } from "@/lib/supabase/config";
 import { fetchSiteContentBrowser } from "@/lib/supabase/queries";
 import {
   DEFAULT_PRICING_PACKAGES,
@@ -76,29 +76,28 @@ export function LandingPageClient() {
     const supabase = createBrowserSupabaseClient();
     if (!supabase) return () => { active = false; };
 
-    void supabase.auth.getUser().then(({ data }) => {
+    void getAdminSessionAction().then((session) => {
       if (!active) return;
-      const email = data.user?.email ?? null;
-      setAdminEmail(email && isAdminEmail(email) ? email : null);
+      setAdminEmail(session.isAdmin ? session.email : null);
+      if (
+        session.isAdmin &&
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("edit") === "1"
+      ) {
+        setEditMode(true);
+      }
     });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange(() => {
       if (!active) return;
-      const email = session?.user?.email ?? null;
-      const isValidAdmin = Boolean(email && isAdminEmail(email));
-      setAdminEmail(isValidAdmin ? email : null);
-      if (!isValidAdmin) setEditMode(false);
+      void getAdminSessionAction().then((session) => {
+        if (!active) return;
+        setAdminEmail(session.isAdmin ? session.email : null);
+        if (!session.isAdmin) setEditMode(false);
+      });
     });
-
-    // Allow launching directly into Edit Mode from /admin via ?edit=1
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("edit") === "1") {
-        setEditMode(true);
-      }
-    }
 
     return () => {
       active = false;

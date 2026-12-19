@@ -378,9 +378,9 @@ export function PhoneMockup() {
                     Send blessings directly to Sokha &amp; Virak
                   </p>
 
-                  {/* Stylized Vector QR Pattern */}
-                  <div className="mx-auto mt-3.5 w-36 h-36 rounded-2xl border-2 border-gold/40 bg-white p-3 flex items-center justify-center shadow-inner">
-                    <div className="grid grid-cols-5 gap-1.5 w-full h-full">
+                  {/* Demo-only QR Preview — Clearly labelled non-scannable */}
+                  <div className="mx-auto mt-3.5 w-36 h-36 rounded-2xl border-2 border-dashed border-[#C8102E]/45 bg-white p-3 relative flex items-center justify-center shadow-inner">
+                    <div className="grid grid-cols-5 gap-1.5 w-full h-full opacity-25">
                       {[
                         1, 1, 1, 0, 1,
                         1, 0, 1, 1, 0,
@@ -396,11 +396,18 @@ export function PhoneMockup() {
                         />
                       ))}
                     </div>
+                    <span className="absolute rounded-md bg-[#C8102E] px-2 py-1 text-[9px] font-khmer font-bold text-white shadow-sm leading-tight text-center">
+                      គំរូ / DEMO
+                      <br />
+                      ស្កេនមិនបាន
+                    </span>
                   </div>
                   <p className="mt-3 text-[11px] font-semibold text-charcoal">
-                    SOKHA &amp; VIRAK (USD / KHR)
+                    DEMO PREVIEW (USD / KHR)
                   </p>
-                  <p className="text-[10px] text-muted">ABA Bank • 001 889 452</p>
+                  <p className="text-[10px] text-muted">
+                    Real KHQR provided on couple invites
+                  </p>
                 </motion.div>
               )}
             </AnimatePresence>

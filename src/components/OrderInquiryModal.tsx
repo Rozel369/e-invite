@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Send, Sparkles, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
-import { submitCustomerOrder } from "@/lib/supabase/queries";
+import { submitQuickOrderAction } from "@/app/actions/orders";
 import type { PricingPackageRow } from "@/lib/supabase/types";
 import { formatPackagePrice } from "@/lib/supabase/types";
 
@@ -14,8 +14,13 @@ interface OrderInquiryModalProps {
   telegramUsername: string;
 }
 
-export function OrderInquiryModal({
-  open,
+export function OrderInquiryModal(props: OrderInquiryModalProps) {
+  if (!props.open || !props.selectedPackage) return null;
+  const key = `${props.selectedPackage.id}-${props.selectedTemplateTitle}`;
+  return <OrderInquiryModalBody key={key} {...props} />;
+}
+
+function OrderInquiryModalBody({
   onClose,
   selectedPackage,
   selectedTemplateTitle,
@@ -28,14 +33,7 @@ export function OrderInquiryModal({
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setSubmitted(false);
-      setError(null);
-    }
-  }, [open]);
-
-  if (!open || !selectedPackage) return null;
+  if (!selectedPackage) return null;
 
   const packageLabel = `${selectedPackage.name_en} (${formatPackagePrice(
     selectedPackage.price,
@@ -57,12 +55,14 @@ export function OrderInquiryModal({
     setError(null);
     setSubmitting(true);
 
-    const result = await submitCustomerOrder({
-      customer_name: customerName,
+    const parts = customerName.split("&").map((s) => s.trim());
+    const result = await submitQuickOrderAction({
+      groomName: parts[0] || customerName,
+      brideName: parts[1] || parts[0] || customerName,
       phone,
-      selected_template: selectedTemplateTitle || "Custom Selection",
-      selected_package: selectedPackage.name_en,
-      wedding_date: weddingDate,
+      selectedTemplate: selectedTemplateTitle || "Decide later with concierge",
+      selectedPackage: selectedPackage.name_en,
+      weddingDate,
     });
 
     setSubmitting(false);

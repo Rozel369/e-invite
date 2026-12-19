@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sparkles, Lock, LayoutDashboard } from "lucide-react";
+import { Menu, X, Sparkles, LayoutDashboard } from "lucide-react";
 
 const NAV_LINKS = [
   { label: "Templates", href: "#templates" },
@@ -75,13 +75,13 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
               <span>Admin Dashboard</span>
             </Link>
           ) : (
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-2 rounded-full border border-charcoal/15 bg-ivory/90 px-5 py-2.5 text-sm font-medium text-charcoal shadow-xs transition-all duration-300 hover:border-gold hover:bg-charcoal hover:text-ivory"
+            <a
+              href="#pricing"
+              className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-sm font-medium text-ivory shadow-xs transition-all duration-300 hover:bg-charcoal-soft"
             >
-              <Lock className="h-3.5 w-3.5 text-gold" />
-              <span>Login / Admin</span>
-            </Link>
+              <Sparkles className="h-3.5 w-3.5 text-gold" />
+              <span>បញ្ជាទិញ / Order</span>
+            </a>
           )}
         </div>
 
@@ -118,18 +118,25 @@ export function Navbar({ isAdmin = false }: NavbarProps) {
                   {item.label}
                 </a>
               ))}
-              <Link
-                href={isAdmin ? "/admin" : "/login"}
-                onClick={() => setMobileOpen(false)}
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-5 py-3 text-sm font-medium text-ivory shadow-sm"
-              >
-                {isAdmin ? (
+              {isAdmin ? (
+                <Link
+                  href="/admin"
+                  onClick={() => setMobileOpen(false)}
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-5 py-3 text-sm font-medium text-ivory shadow-sm"
+                >
                   <LayoutDashboard className="h-3.5 w-3.5 text-gold" />
-                ) : (
-                  <Lock className="h-3.5 w-3.5 text-gold" />
-                )}
-                <span>{isAdmin ? "Admin Dashboard" : "Login / Admin"}</span>
-              </Link>
+                  <span>Admin Dashboard</span>
+                </Link>
+              ) : (
+                <a
+                  href="#pricing"
+                  onClick={() => setMobileOpen(false)}
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-5 py-3 text-sm font-medium text-ivory shadow-sm"
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-gold" />
+                  <span>បញ្ជាទិញ / Order Now</span>
+                </a>
+              )}
             </div>
           </motion.div>
         )}

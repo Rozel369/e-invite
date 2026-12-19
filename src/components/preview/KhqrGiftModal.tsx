@@ -103,12 +103,12 @@ export function KhqrGiftModal({ open, onClose, couple }: KhqrGiftModalProps) {
                 </p>
               </div>
 
-              {/* Stylized Mock KHQR Code */}
-              <div className="mx-auto mt-4 w-48 h-48 rounded-2xl border-2 border-charcoal/10 bg-white p-3.5 shadow-inner relative flex items-center justify-center">
+              {/* Demo-only KHQR Code clearly marked as non-scannable */}
+              <div className="mx-auto mt-4 w-48 h-48 rounded-2xl border-2 border-dashed border-[#C8102E]/45 bg-white p-3.5 shadow-inner relative flex items-center justify-center">
                 <svg
                   viewBox="0 0 100 100"
-                  className="w-full h-full text-charcoal"
-                  aria-label="Mock KHQR payment code"
+                  className="w-full h-full text-charcoal/25"
+                  aria-label="Demo KHQR placeholder — not scannable"
                 >
                   {/* Finder Patterns */}
                   <rect x="4" y="4" width="24" height="24" rx="3" fill="none" stroke="currentColor" strokeWidth="4" />
@@ -139,9 +139,14 @@ export function KhqrGiftModal({ open, onClose, couple }: KhqrGiftModalProps) {
                   <rect x="68" y="86" width="8" height="8" fill="currentColor" />
                   <rect x="84" y="84" width="12" height="10" fill="currentColor" />
                 </svg>
-                {/* Center Currency Emblem */}
-                <div className="absolute flex h-9 w-9 items-center justify-center rounded-full bg-[#C8102E] text-white text-xs font-bold ring-4 ring-white">
-                  {currency === "USD" ? "$" : "៛"}
+                {/* Demo Watermark Overlay */}
+                <div className="absolute inset-0 flex flex-col items-center justify-center p-2 pointer-events-none">
+                  <span className="rounded-lg bg-[#C8102E] px-2.5 py-1.5 text-[10px] font-khmer font-bold text-white shadow-md leading-snug text-center">
+                    គំរូ / DEMO — ស្កេនមិនបាន
+                  </span>
+                  <span className="mt-1.5 rounded bg-ivory/95 px-2 py-0.5 text-[9px] font-semibold text-charcoal border border-gold/40">
+                    Sample Only • Not Scannable
+                  </span>
                 </div>
               </div>
 
@@ -182,8 +187,8 @@ export function KhqrGiftModal({ open, onClose, couple }: KhqrGiftModalProps) {
                 <Download className="h-3.5 w-3.5" />
                 <span>
                   {savedToast
-                    ? "QR Saved to Preview!"
-                    : "Save KHQR Card • រក្សាទុក KHQR"}
+                    ? "Demo Preview Only (No Real QR)"
+                    : "Save KHQR Card (គំរូ / Demo)"}
                 </span>
               </button>
 

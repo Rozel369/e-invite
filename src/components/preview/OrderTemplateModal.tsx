@@ -7,7 +7,7 @@ import type {
   PreviewTemplateConfig,
   SampleCouple,
 } from "@/data/preview-templates";
-import { submitCustomerOrder } from "@/lib/supabase/queries";
+import { submitQuickOrderAction } from "@/app/actions/orders";
 
 interface OrderTemplateModalProps {
   open: boolean;
@@ -45,12 +45,13 @@ export function OrderTemplateModal({
   const handleSaveOrder = async () => {
     if (!coupleNames.trim() || !phone.trim()) return;
     setSubmitting(true);
-    const res = await submitCustomerOrder({
-      customer_name: coupleNames,
+    const res = await submitQuickOrderAction({
+      groomName: coupleNames.split("&")[0]?.trim() || coupleNames,
+      brideName: coupleNames.split("&")[1]?.trim() || coupleNames,
       phone,
-      selected_template: template.name,
-      selected_package: selectedPackage,
-      wedding_date: weddingDate,
+      selectedTemplate: template.name,
+      selectedPackage,
+      weddingDate,
     });
     setSubmitting(false);
     if (res.ok) {

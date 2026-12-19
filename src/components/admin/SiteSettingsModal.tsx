@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Loader2, Sparkles, AlertCircle } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
@@ -13,8 +13,17 @@ interface SiteSettingsModalProps {
   onSaved: (saved: SiteSettingsRow) => void;
 }
 
-export function SiteSettingsModal({
-  open,
+export function SiteSettingsModal(props: SiteSettingsModalProps) {
+  if (!props.open) return null;
+  return (
+    <SiteSettingsModalBody
+      key={`${props.settings.id}-${props.settings.khqr_image_url ?? ""}`}
+      {...props}
+    />
+  );
+}
+
+function SiteSettingsModalBody({
   settings,
   onClose,
   onSaved,
@@ -31,18 +40,6 @@ export function SiteSettingsModal({
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setError(null);
-    setHeroTitle(settings.hero_title);
-    setHeroSubtitle(settings.hero_subtitle);
-    setTelegramUsername(settings.telegram_username);
-    setContactPhone(settings.contact_phone);
-    setKhqrImageUrl(settings.khqr_image_url);
-  }, [open, settings]);
-
-  if (!open) return null;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

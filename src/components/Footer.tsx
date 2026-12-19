@@ -63,11 +63,6 @@ export function Footer({ siteSettings }: FooterProps) {
                   FAQ
                 </a>
               </li>
-              <li>
-                <Link href="/login" className="hover:text-gold-light transition-colors">
-                  Login / Admin Portal
-                </Link>
-              </li>
             </ul>
           </div>
 

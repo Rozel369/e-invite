@@ -159,6 +159,8 @@ function QuickOrderDrawerBody({
     resolveInitialPackage(pricingPackages, initialPackageName)
   );
   const [specialNotes, setSpecialNotes] = useState("");
+  // Honeypot anti-bot field (hidden from real visitors)
+  const [website, setWebsite] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -258,7 +260,16 @@ function QuickOrderDrawerBody({
     };
 
     try {
-      const result = await submitQuickOrderAction(payload);
+      const result = await submitQuickOrderAction({
+        groomName: payload.groomName,
+        brideName: payload.brideName,
+        weddingDate: payload.weddingDate,
+        phone: payload.phone,
+        selectedTemplate: payload.selectedTemplate,
+        selectedPackage: payload.selectedPackage,
+        specialNotes: payload.specialNotes,
+        website,
+      });
       setSubmitting(false);
 
       if (!result.ok) {
@@ -271,15 +282,19 @@ function QuickOrderDrawerBody({
       const orderRef = result.orderRef ?? "ORD-EINVITE";
       setConfirmedOrder({
         orderRef,
-        payload: { ...payload, orderRef },
+        payload: {
+          ...payload,
+          orderRef,
+          packagePriceLabel:
+            result.packagePriceLabel ?? payload.packagePriceLabel,
+          depositLabel: result.depositLabel ?? payload.depositLabel,
+        },
         telegramNotified: Boolean(result.telegramNotified),
       });
-    } catch (err) {
+    } catch {
       setSubmitting(false);
       setError(
-        err instanceof Error
-          ? err.message
-          : "Network error while saving your order. Please try again."
+        "Unable to submit your order right now. Please try again or contact us on Telegram."
       );
     }
   };
@@ -504,7 +519,7 @@ function QuickOrderDrawerBody({
                           upon final approval
                         </p>
 
-                        {/* Uploaded Admin KHQR Image OR Stylized KHQR Card */}
+                        {/* Uploaded Admin KHQR Image OR Honest Telegram Handoff (no fake QR code) */}
                         {siteSettings.khqr_image_url ? (
                           <div className="mx-auto mt-4 max-w-[220px] overflow-hidden rounded-2xl border-2 border-charcoal/10 bg-white p-2 shadow-inner">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -515,90 +530,18 @@ function QuickOrderDrawerBody({
                             />
                           </div>
                         ) : (
-                          <div className="mx-auto mt-4 w-44 h-44 rounded-2xl border-2 border-charcoal/10 bg-white p-3 shadow-inner relative flex items-center justify-center">
-                            <svg
-                              viewBox="0 0 100 100"
-                              className="w-full h-full text-charcoal"
-                              aria-label="KHQR deposit payment code"
-                            >
-                              <rect
-                                x="4"
-                                y="4"
-                                width="24"
-                                height="24"
-                                rx="3"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                              />
-                              <rect
-                                x="10"
-                                y="10"
-                                width="12"
-                                height="12"
-                                rx="1.5"
-                                fill="currentColor"
-                              />
-                              <rect
-                                x="72"
-                                y="4"
-                                width="24"
-                                height="24"
-                                rx="3"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                              />
-                              <rect
-                                x="78"
-                                y="10"
-                                width="12"
-                                height="12"
-                                rx="1.5"
-                                fill="currentColor"
-                              />
-                              <rect
-                                x="4"
-                                y="72"
-                                width="24"
-                                height="24"
-                                rx="3"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="4"
-                              />
-                              <rect
-                                x="10"
-                                y="78"
-                                width="12"
-                                height="12"
-                                rx="1.5"
-                                fill="currentColor"
-                              />
-                              <rect x="36" y="6" width="6" height="6" fill="currentColor" />
-                              <rect x="46" y="6" width="6" height="6" fill="currentColor" />
-                              <rect x="58" y="6" width="6" height="6" fill="currentColor" />
-                              <rect x="36" y="16" width="6" height="6" fill="currentColor" />
-                              <rect x="52" y="16" width="12" height="6" fill="currentColor" />
-                              <rect x="6" y="36" width="6" height="12" fill="currentColor" />
-                              <rect x="18" y="36" width="10" height="6" fill="currentColor" />
-                              <rect x="16" y="48" width="6" height="12" fill="currentColor" />
-                              <rect x="6" y="58" width="6" height="6" fill="currentColor" />
-                              <rect x="72" y="36" width="12" height="6" fill="currentColor" />
-                              <rect x="88" y="36" width="8" height="12" fill="currentColor" />
-                              <rect x="72" y="52" width="6" height="12" fill="currentColor" />
-                              <rect x="84" y="56" width="12" height="6" fill="currentColor" />
-                              <rect x="36" y="72" width="6" height="12" fill="currentColor" />
-                              <rect x="48" y="76" width="12" height="6" fill="currentColor" />
-                              <rect x="66" y="72" width="8" height="8" fill="currentColor" />
-                              <rect x="82" y="72" width="14" height="6" fill="currentColor" />
-                              <rect x="42" y="88" width="18" height="6" fill="currentColor" />
-                              <rect x="68" y="86" width="8" height="8" fill="currentColor" />
-                              <rect x="84" y="84" width="12" height="10" fill="currentColor" />
-                            </svg>
-                            <div className="absolute flex h-8 w-8 items-center justify-center rounded-full bg-[#C8102E] text-white text-xs font-bold ring-4 ring-white">
-                              {khqrCurrency === "USD" ? "$" : "៛"}
+                          <div className="mx-auto mt-4 rounded-2xl border border-dashed border-gold/50 bg-cream px-5 py-6 text-center">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
+                              <Send className="h-5 w-5" />
                             </div>
+                            <p className="mt-3 font-khmer text-sm font-semibold text-charcoal">
+                              KHQR ផ្លូវការនឹងផ្ញើជូនតាម Telegram
+                            </p>
+                            <p className="mt-1 text-xs text-muted leading-relaxed">
+                              Official KHQR will be sent via Telegram after you
+                              tap the button below so you always receive our
+                              verified payment code.
+                            </p>
                           </div>
                         )}
 
@@ -705,6 +648,20 @@ function QuickOrderDrawerBody({
                         <span>{error}</span>
                       </div>
                     )}
+
+                    {/* Honeypot field — hidden from humans, catches automated bots */}
+                    <div aria-hidden="true" className="hidden">
+                      <label htmlFor="quick-order-website">Website</label>
+                      <input
+                        id="quick-order-website"
+                        type="text"
+                        name="website"
+                        tabIndex={-1}
+                        autoComplete="off"
+                        value={website}
+                        onChange={(e) => setWebsite(e.target.value)}
+                      />
+                    </div>
 
                     {/* 1. Groom & Bride Names */}
                     <div>
@@ -928,7 +885,8 @@ function QuickOrderDrawerBody({
                     <>
                       <Sparkles className="h-4 w-4 text-gold" />
                       <span>
-                        Confirm Order &amp; View KHQR ({depositInfo.fullLabel})
+                        Confirm Order &amp; 50% Deposit (
+                        {depositInfo.depositUsd})
                       </span>
                     </>
                   )}

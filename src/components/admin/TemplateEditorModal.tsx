@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Loader2, Trash2, Sparkles, AlertCircle } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import {
@@ -35,70 +35,45 @@ function slugify(value: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export function TemplateEditorModal({
-  open,
+export function TemplateEditorModal(props: TemplateEditorModalProps) {
+  if (!props.open) return null;
+  return (
+    <TemplateEditorModalBody key={props.template?.id ?? "new"} {...props} />
+  );
+}
+
+function TemplateEditorModalBody({
   template,
   onClose,
   onSaved,
   onDeleted,
 }: TemplateEditorModalProps) {
   const isEditing = Boolean(template);
+  const cfg = template?.demo_config_json ?? {};
 
-  const [title, setTitle] = useState("");
-  const [slug, setSlug] = useState("");
-  const [category, setCategory] =
-    useState<TemplateCategoryValue>("Traditional Khmer");
-  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-  const [isFeatured, setIsFeatured] = useState(false);
-
-  const [khmerName, setKhmerName] = useState("");
-  const [tier, setTier] = useState<"Basic" | "Premium" | "VIP Custom">(
-    "Premium"
+  const [title, setTitle] = useState(template?.title ?? "");
+  const [slug, setSlug] = useState(template?.slug ?? "");
+  const [category, setCategory] = useState<TemplateCategoryValue>(
+    template?.category ?? "Traditional Khmer"
   );
-  const [coupleEn, setCoupleEn] = useState("Sovann & Bopha");
-  const [coupleKh, setCoupleKh] = useState("សុវណ្ណ & បុប្ផា");
-  const [date, setDate] = useState("14 February 2027");
-  const [venue, setVenue] = useState("Phnom Penh, Cambodia");
-  const [description, setDescription] = useState("");
+  const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(
+    template?.thumbnail_url ?? null
+  );
+  const [isFeatured, setIsFeatured] = useState(template?.is_featured ?? false);
+
+  const [khmerName, setKhmerName] = useState(cfg.khmerName ?? "");
+  const [tier, setTier] = useState<"Basic" | "Premium" | "VIP Custom">(
+    cfg.tier ?? "Premium"
+  );
+  const [coupleEn, setCoupleEn] = useState(cfg.coupleEn ?? "Sovann & Bopha");
+  const [coupleKh, setCoupleKh] = useState(cfg.coupleKh ?? "សុវណ្ណ & បុប្ផា");
+  const [date, setDate] = useState(cfg.date ?? "14 February 2027");
+  const [venue, setVenue] = useState(cfg.venue ?? "Phnom Penh, Cambodia");
+  const [description, setDescription] = useState(cfg.description ?? "");
 
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setError(null);
-    if (template) {
-      setTitle(template.title);
-      setSlug(template.slug);
-      setCategory(template.category);
-      setThumbnailUrl(template.thumbnail_url);
-      setIsFeatured(template.is_featured);
-      const cfg = template.demo_config_json ?? {};
-      setKhmerName(cfg.khmerName ?? "");
-      setTier(cfg.tier ?? "Premium");
-      setCoupleEn(cfg.coupleEn ?? "Sovann & Bopha");
-      setCoupleKh(cfg.coupleKh ?? "សុវណ្ណ & បុប្ផា");
-      setDate(cfg.date ?? "14 February 2027");
-      setVenue(cfg.venue ?? "Phnom Penh, Cambodia");
-      setDescription(cfg.description ?? "");
-    } else {
-      setTitle("");
-      setSlug("");
-      setCategory("Traditional Khmer");
-      setThumbnailUrl(null);
-      setIsFeatured(false);
-      setKhmerName("");
-      setTier("Premium");
-      setCoupleEn("Sovann & Bopha");
-      setCoupleKh("សុវណ្ណ & បុប្ផា");
-      setDate("14 February 2027");
-      setVenue("Phnom Penh, Cambodia");
-      setDescription("");
-    }
-  }, [open, template]);
-
-  if (!open) return null;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();

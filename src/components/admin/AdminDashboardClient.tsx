@@ -23,8 +23,9 @@ import {
   CheckCircle2,
   Save,
 } from "lucide-react";
+import { getAdminSessionAction } from "@/app/actions/auth";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
-import { isAdminEmail, isSupabaseConfigured } from "@/lib/supabase/config";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   DEFAULT_PRICING_PACKAGES,
   DEFAULT_SITE_SETTINGS,
@@ -71,12 +72,18 @@ const ORDER_STATUSES: { value: OrderStatus; label: string; style: string }[] = [
   },
 ];
 
-export function AdminDashboardClient() {
+export function AdminDashboardClient({
+  initialAdminEmail = null,
+}: {
+  initialAdminEmail?: string | null;
+}) {
   const router = useRouter();
   const configured = isSupabaseConfigured();
 
-  const [checkingAuth, setCheckingAuth] = useState(true);
-  const [adminEmail, setAdminEmail] = useState<string | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(
+    configured && !initialAdminEmail
+  );
+  const [adminEmail, setAdminEmail] = useState<string | null>(initialAdminEmail);
   const [activeTab, setActiveTab] = useState<AdminTab>("orders");
 
   // Data state
@@ -162,24 +169,21 @@ export function AdminDashboardClient() {
     let active = true;
 
     if (!configured) {
-      setCheckingAuth(false);
       return;
     }
 
     const supabase = createBrowserSupabaseClient();
     if (!supabase) {
-      setCheckingAuth(false);
       return;
     }
 
-    void supabase.auth.getUser().then(({ data }) => {
+    void getAdminSessionAction().then((session) => {
       if (!active) return;
-      const email = data.user?.email ?? null;
-      if (!email || !isAdminEmail(email)) {
+      if (!session.isAdmin) {
         router.replace("/login?next=/admin");
         return;
       }
-      setAdminEmail(email);
+      setAdminEmail(session.email);
       setCheckingAuth(false);
       void loadAllData();
     });
