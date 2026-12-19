@@ -257,7 +257,7 @@ export function InvitationsRsvpAdminPanel({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `e-invite-rsvps-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `anhcheunh-rsvps-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { BRAND } from "@/lib/brand";
 import { formatWeddingDateEn } from "@/lib/date/format";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -14,7 +15,7 @@ export default async function InvitationOpenGraphImage({
   const { slug } = await params;
 
   let coupleTitle = "Wedding Invitation";
-  let dateLine = "E-Invite Cambodia";
+  let dateLine = `${BRAND.name} • ${BRAND.taglineEn}`;
   let venueLine = "";
 
   const supabase = await createServerSupabaseClient();

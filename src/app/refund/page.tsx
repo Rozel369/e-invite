@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import { LegalPageLayout } from "@/components/legal/LegalPageLayout";
 
 export const metadata: Metadata = {
-  title: "គោលការណ៍បង្វិលប្រាក់ / Refund Policy | E-Invite",
-  description: "Deposit, cancellation, and refund terms for E-Invite Cambodia.",
+  title: "គោលការណ៍បង្វិលប្រាក់ / Refund Policy",
+  description: `Deposit, cancellation, and refund terms for ${BRAND.name} (${BRAND.khmerName}).`,
 };
 
 // TODO(owner): Confirm exact deposit refund cutoff policy (e.g., before draft starts vs after draft delivered)

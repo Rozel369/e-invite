@@ -28,7 +28,7 @@ export function ClosingCtaSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
           transition={{ duration: 0.6 }}
-          className="relative overflow-hidden rounded-[36px] border border-gold/35 bg-charcoal px-7 py-12 sm:px-14 sm:py-16 text-center text-ivory shadow-[0_28px_70px_rgba(28,27,26,0.22)]"
+          className="relative overflow-hidden rounded-[36px] border border-gold/40 bg-emerald px-7 py-12 sm:px-14 sm:py-16 text-center text-ivory shadow-[0_28px_70px_rgba(21,63,53,0.26)]"
         >
           <div
             aria-hidden="true"

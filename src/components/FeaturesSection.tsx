@@ -90,7 +90,7 @@ export function FeaturesSection({ lang = "kh" }: FeaturesSectionProps) {
                 className="group relative rounded-3xl border border-gold/20 bg-ivory p-7 shadow-[0_8px_28px_rgba(28,27,26,0.03)] transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:shadow-[0_18px_42px_rgba(198,161,91,0.14)]"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cream border border-gold/30 text-gold-dark transition-colors duration-300 group-hover:bg-charcoal group-hover:text-gold-light group-hover:border-charcoal">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-cream border border-gold/30 text-emerald transition-colors duration-300 group-hover:bg-emerald group-hover:text-gold-light group-hover:border-emerald">
                     <Icon className="h-5 w-5" />
                   </div>
                   <span

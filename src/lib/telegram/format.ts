@@ -1,3 +1,5 @@
+import { BRAND, BRAND_TELEGRAM_HANDLE } from "../brand";
+
 export interface OrderSummaryPayload {
   orderRef?: string;
   groomName: string;
@@ -16,8 +18,8 @@ export interface OrderSummaryPayload {
 }
 
 // Single consistent Telegram handle across the entire app
-// TODO(owner): Replace DEFAULT_TELEGRAM_HANDLE if your official business handle changes.
-export const DEFAULT_TELEGRAM_HANDLE = "roselpo";
+// TODO(owner): Confirm and replace BRAND_TELEGRAM_HANDLE in src/lib/brand.ts once @anhcheunh is secured.
+export const DEFAULT_TELEGRAM_HANDLE = BRAND_TELEGRAM_HANDLE;
 
 /**
  * Formats a clean, human-readable Telegram message for the customer
@@ -32,7 +34,8 @@ export function formatCustomerTelegramSummary(
     : payload.selectedPackage;
 
   const lines: string[] = [
-    "✨ New E-Invite Order Request ✨",
+    `Hello ${BRAND.name}! I would like to order a digital wedding invitation.`,
+    `✨ New ${BRAND.name} Order Request ✨`,
     ...(payload.orderRef ? [`🔖 Order Ref: ${payload.orderRef}`] : []),
     "",
     `💑 Groom & Bride: ${coupleNames}`,

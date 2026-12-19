@@ -1,5 +1,4 @@
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://e-invite-orcin.vercel.app"
-).replace(/\/+$/, "");
+import { BRAND } from "./brand";
 
-export const SITE_NAME = "E-Invite Cambodia";
+export const SITE_URL = BRAND.siteUrl;
+export const SITE_NAME = BRAND.name;

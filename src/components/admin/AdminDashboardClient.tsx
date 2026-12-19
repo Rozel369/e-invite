@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Sparkles,
   LogOut,
   ExternalLink,
   ClipboardList,
@@ -26,6 +25,7 @@ import {
   Save,
 } from "lucide-react";
 import { getAdminSessionAction } from "@/app/actions/auth";
+import { BRAND } from "@/lib/brand";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
@@ -370,13 +370,21 @@ export function AdminDashboardClient({
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal text-gold-light border border-gold/40"
+              aria-label={`${BRAND.name} Home`}
+              className="flex items-center justify-center shrink-0"
             >
-              <Sparkles className="h-4 w-4 text-gold" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={BRAND.assets.iconTransparent}
+                alt={BRAND.name}
+                width={38}
+                height={36}
+                className="h-8 w-auto object-contain"
+              />
             </Link>
             <div>
-              <h1 className="font-serif text-lg font-semibold leading-none text-charcoal">
-                E-Invite Admin Studio
+              <h1 className="font-serif text-lg font-semibold leading-none text-emerald">
+                {BRAND.name} Admin Studio
               </h1>
               <p className="text-[11px] text-muted mt-0.5">
                 {adminEmail ?? "Demo Preview (Connect Supabase)"}

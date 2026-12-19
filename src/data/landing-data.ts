@@ -390,7 +390,7 @@ export const PRICING_TIERS: PricingTier[] = [
       { label: "Personalized Guest Name URL (?to=)", included: false },
       { label: "Custom Domain & Bespoke Design", included: false },
     ],
-    telegramText: "Hello E-Invite! I would like to order the Basic Package ($29).",
+    telegramText: "Hello Anhcheunh! I would like to order the Basic Package ($29).",
   },
   {
     id: "premium",
@@ -415,7 +415,7 @@ export const PRICING_TIERS: PricingTier[] = [
       { label: "Custom Domain & Bespoke Design", included: false },
     ],
     telegramText:
-      "Hello E-Invite! I would like to order the Premium Package ($59).",
+      "Hello Anhcheunh! I would like to order the Premium Package ($59).",
   },
   {
     id: "vip",
@@ -440,7 +440,7 @@ export const PRICING_TIERS: PricingTier[] = [
       { label: "Custom Domain (.com) — Year 1 Included", included: true },
     ],
     telegramText:
-      "Hello E-Invite! I would like to inquire about the VIP Custom Package ($119).",
+      "Hello Anhcheunh! I would like to inquire about the VIP Custom Package ($119).",
   },
 ];
 

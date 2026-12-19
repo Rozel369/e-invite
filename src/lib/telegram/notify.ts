@@ -1,3 +1,4 @@
+import { BRAND } from "../brand";
 import { formatCoupleNames, type OrderSummaryPayload } from "./format";
 
 export interface TelegramNotifyResult {
@@ -27,7 +28,7 @@ function formatAdminTelegramHtml(payload: OrderSummaryPayload): string {
   }).format(new Date());
 
   const lines: string[] = [
-    "💍 <b>New E-Invite Order Received!</b>",
+    `💍 <b>New ${BRAND.name} Order Received!</b>`,
     ...(payload.orderRef
       ? [`🔖 <b>Ref:</b> <code>${escapeHtml(payload.orderRef)}</code>`]
       : []),

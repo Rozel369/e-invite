@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Sparkles, Send, Heart, Phone } from "lucide-react";
+import { Send, Heart, Phone } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
 import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 
@@ -29,26 +30,26 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
     : null;
 
   return (
-    <footer className="bg-charcoal text-ivory border-t border-gold/25">
+    <footer className="bg-emerald text-ivory border-t border-gold/30">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-gold/15">
-          {/* Brand Column */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-gold/20">
+          {/* Brand Column — on-dark logo variant on emerald surface */}
           <div className="md:col-span-5">
-            <Link href="/" className="inline-flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gold/15 border border-gold/40">
-                <Sparkles className="h-4 w-4 text-gold-light" />
-              </div>
-              <div>
-                <span className="font-serif text-xl font-semibold tracking-wide text-ivory block leading-none">
-                  E-Invite
-                </span>
-                <span className="font-khmer text-[11px] text-gold-light mt-1 block">
-                  ធៀបការឌីជីថលប្រណីត
-                </span>
-              </div>
+            <Link href="/" className="inline-flex flex-col items-start gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={BRAND.assets.logoOnDark}
+                alt={`${BRAND.name} (${BRAND.khmerName}) — ${BRAND.taglineEn}`}
+                width={150}
+                height={168}
+                className="h-28 w-auto object-contain"
+              />
+              <span className="font-khmer text-xs text-gold-light">
+                {BRAND.khmerName} • {BRAND.taglineKh}
+              </span>
             </Link>
             <p
-              className={`mt-4 max-w-sm text-sm text-ivory/70 leading-relaxed ${
+              className={`mt-4 max-w-sm text-sm text-ivory/80 leading-relaxed ${
                 isKh ? "font-khmer" : ""
               }`}
             >
@@ -164,11 +165,13 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
         </div>
 
         {/* Bottom Copyright */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/55">
-          <p>© 2026 E-Invite Cambodia. All rights reserved.</p>
+        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ivory/70">
+          <p>
+            {BRAND.copyright} ({BRAND.khmerName}) — {BRAND.taglineEn}. All rights reserved.
+          </p>
           <p className="inline-flex items-center gap-1.5">
             <span>Crafted with</span>
-            <Heart className="h-3.5 w-3.5 text-gold fill-gold/50" />
+            <Heart className="h-3.5 w-3.5 text-gold-light fill-gold/60" />
             <span>in Phnom Penh</span>
           </p>
         </div>

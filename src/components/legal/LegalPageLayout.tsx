@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Sparkles, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 
 interface LegalPageLayoutProps {
   titleKh: string;
@@ -19,11 +20,16 @@ export function LegalPageLayout({
       <header className="sticky top-0 z-40 glass-nav border-b border-gold/20 py-4">
         <div className="max-w-4xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-charcoal text-gold-light border border-gold/40">
-              <Sparkles className="h-4 w-4 text-gold" />
-            </span>
-            <span className="font-serif text-lg font-semibold text-charcoal">
-              E-Invite
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={BRAND.assets.iconTransparent}
+              alt={BRAND.name}
+              width={36}
+              height={34}
+              className="h-8 w-auto object-contain"
+            />
+            <span className="font-serif text-lg font-semibold text-emerald">
+              {BRAND.name}
             </span>
           </Link>
           <Link

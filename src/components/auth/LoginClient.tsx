@@ -6,13 +6,13 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Lock,
-  Sparkles,
   AlertCircle,
   Loader2,
   Eye,
   EyeOff,
   ShieldCheck,
 } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import { verifyAndKeepAdminSessionAction } from "@/app/actions/auth";
 import { sanitizeRedirectPath } from "@/lib/security/validation";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
@@ -85,14 +85,19 @@ function LoginForm() {
   return (
     <div className="rounded-[32px] border border-gold/30 bg-ivory p-8 sm:p-10 shadow-[0_24px_60px_rgba(28,27,26,0.08)]">
       <div className="flex flex-col items-center text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-charcoal text-gold-light border border-gold/40">
-          <Sparkles className="h-5 w-5 text-gold" />
-        </div>
-        <h1 className="mt-4 font-serif text-2xl font-semibold text-charcoal">
-          Studio Admin Portal
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={BRAND.assets.iconTransparent}
+          alt={BRAND.name}
+          width={56}
+          height={53}
+          className="h-12 w-auto object-contain"
+        />
+        <h1 className="mt-4 font-serif text-2xl font-semibold text-emerald">
+          {BRAND.name} Admin
         </h1>
         <p className="font-khmer text-xs text-gold-dark mt-1">
-          ចូលគ្រប់គ្រងធៀបការ តម្លៃ និងបញ្ជីការបញ្ជាទិញ
+          {BRAND.khmerName} • ចូលគ្រប់គ្រងធៀបការ តម្លៃ និងបញ្ជីការបញ្ជាទិញ
         </p>
       </div>
 
@@ -174,16 +179,16 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-charcoal py-3.5 text-sm font-semibold text-ivory shadow-md hover:bg-charcoal-soft transition-colors disabled:opacity-60"
+          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald py-3.5 text-sm font-semibold text-ivory shadow-md hover:bg-emerald-soft transition-colors disabled:opacity-60"
         >
           {loading ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin text-gold" />
+              <Loader2 className="h-4 w-4 animate-spin text-gold-light" />
               <span>Signing In...</span>
             </>
           ) : (
             <>
-              <Lock className="h-4 w-4 text-gold" />
+              <Lock className="h-4 w-4 text-gold-light" />
               <span>Sign In</span>
             </>
           )}
@@ -212,7 +217,7 @@ export function LoginClient() {
           className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-charcoal transition-colors mb-8"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to E-Invite</span>
+          <span>Back to {BRAND.name}</span>
         </Link>
 
         <Suspense

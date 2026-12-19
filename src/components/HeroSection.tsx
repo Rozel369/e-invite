@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, Sparkles, Check, Heart, Pencil } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import type { SiteLang } from "@/lib/i18n/translations";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
 import { PhoneMockup } from "./PhoneMockup";
@@ -47,14 +48,14 @@ export function HeroSection({
             className="lg:col-span-7 text-center lg:text-left"
           >
             {/* Bilingual Luxury Eyebrow Pill */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-gold/35 bg-ivory/90 px-4 py-1.5 shadow-xs">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald/25 bg-ivory/90 px-4 py-1.5 shadow-xs">
               <Sparkles className="h-3.5 w-3.5 text-gold-dark" />
-              <span className="font-khmer text-xs font-medium text-charcoal/85">
-                សិរីមង្គលអាពាហ៍ពិពាហ៍
+              <span className="font-khmer text-xs font-medium text-emerald">
+                {BRAND.khmerName} • សិរីមង្គលអាពាហ៍ពិពាហ៍
               </span>
               <span className="h-1 w-1 rounded-full bg-gold" />
-              <span className="text-xs font-medium tracking-wide text-gold-dark">
-                Cambodia&apos;s Luxury E-Invite
+              <span className="text-xs font-semibold tracking-wide text-emerald">
+                {BRAND.name} • {BRAND.taglineEn}
               </span>
             </div>
 
@@ -77,7 +78,7 @@ export function HeroSection({
                 <button
                   type="button"
                   onClick={onEditHero}
-                  className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1 text-[11px] font-semibold text-gold-light shadow-sm hover:bg-charcoal-soft"
+                  className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald px-3 py-1 text-[11px] font-semibold text-gold-light shadow-sm hover:bg-emerald-soft"
                 >
                   <Pencil className="h-3 w-3 text-gold" />
                   <span>Edit Hero Text</span>
@@ -135,12 +136,12 @@ export function HeroSection({
             <div className="mt-9 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
               <a
                 href="#templates"
-                className="group inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-charcoal px-8 py-4 text-sm font-semibold text-ivory shadow-[0_14px_32px_rgba(28,27,26,0.18)] transition-all duration-300 hover:bg-charcoal-soft hover:-translate-y-0.5"
+                className="group inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full bg-emerald px-8 py-4 text-sm font-semibold text-ivory shadow-[0_14px_32px_rgba(21,63,53,0.22)] transition-all duration-300 hover:bg-emerald-soft hover:-translate-y-0.5"
               >
                 <span className={isKh ? "font-khmer" : ""}>
                   {isKh ? "មើលគំរូធៀបការ" : "Explore Templates"}
                 </span>
-                <ArrowRight className="h-4 w-4 text-gold transition-transform duration-300 group-hover:translate-x-1" />
+                <ArrowRight className="h-4 w-4 text-gold-light transition-transform duration-300 group-hover:translate-x-1" />
               </a>
               <Link
                 href="/preview/angkor-heritage"

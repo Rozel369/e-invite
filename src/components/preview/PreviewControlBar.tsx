@@ -13,6 +13,7 @@ import {
   Globe,
 } from "lucide-react";
 import type { SiteLang } from "@/lib/i18n/translations";
+import { BRAND } from "@/lib/brand";
 import {
   PREVIEW_SLUGS,
   PREVIEW_TEMPLATES,
@@ -51,8 +52,22 @@ export function PreviewControlBar({
   return (
     <header className="sticky top-3 z-40 mx-auto max-w-7xl px-3 sm:px-6 w-full">
       <div className="glass-nav rounded-2xl lg:rounded-full border border-gold/30 shadow-[0_14px_40px_rgba(28,27,26,0.10)] px-3 py-2 sm:px-4 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
-        {/* Left: Back + Template Selector */}
+        {/* Left: Brand Icon + Back + Template Selector */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <Link
+            href="/"
+            aria-label={`${BRAND.name} Home`}
+            className="hidden sm:inline-flex shrink-0 items-center gap-1.5 pr-1 focus:outline-none"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={BRAND.assets.iconTransparent}
+              alt={BRAND.name}
+              width={28}
+              height={26}
+              className="h-6 w-auto object-contain"
+            />
+          </Link>
           <Link
             href="/#templates"
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-charcoal/15 bg-ivory px-3 py-1.5 text-xs font-semibold text-charcoal hover:border-gold transition-colors"
@@ -99,7 +114,7 @@ export function PreviewControlBar({
               aria-pressed={viewportMode === "mobile"}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
                 viewportMode === "mobile"
-                  ? "bg-charcoal text-gold-light shadow-xs"
+                  ? "bg-emerald text-gold-light shadow-xs"
                   : "text-charcoal/75 hover:text-charcoal"
               }`}
             >
@@ -112,7 +127,7 @@ export function PreviewControlBar({
               aria-pressed={viewportMode === "desktop"}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
                 viewportMode === "desktop"
-                  ? "bg-charcoal text-gold-light shadow-xs"
+                  ? "bg-emerald text-gold-light shadow-xs"
                   : "text-charcoal/75 hover:text-charcoal"
               }`}
             >

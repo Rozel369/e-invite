@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Send, Sparkles, CheckCircle2, Loader2, AlertCircle } from "lucide-react";
 import { submitQuickOrderAction } from "@/app/actions/orders";
+import { BRAND } from "@/lib/brand";
 import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 import type { PricingPackageRow } from "@/lib/supabase/types";
 import { formatPackagePrice } from "@/lib/supabase/types";
@@ -41,7 +42,7 @@ function OrderInquiryModalBody({
     selectedPackage.currency
   )})`;
 
-  const telegramMessage = `Hello E-Invite! I would like to order the ${packageLabel} package.\nTemplate: ${
+  const telegramMessage = `Hello ${BRAND.name}! I would like to order the ${packageLabel} package.\nTemplate: ${
     selectedTemplateTitle || "Undecided"
   }\nName: ${customerName || "Couple"}\nPhone: ${phone || "-"}\nWedding Date: ${
     weddingDate || "TBD"
@@ -103,7 +104,7 @@ function OrderInquiryModalBody({
         </div>
 
         <h3 className="mt-3 font-serif text-2xl font-semibold text-charcoal">
-          Request Your E-Invite
+          Request Your {BRAND.name}
         </h3>
         <p className="font-khmer text-xs text-gold-dark mt-0.5">
           {selectedPackage.name_kh} • ទទួលបានក្នុងរយៈពេល ២៤ ម៉ោង
@@ -200,12 +201,12 @@ function OrderInquiryModalBody({
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-charcoal py-3.5 text-sm font-semibold text-ivory shadow-md hover:bg-charcoal-soft disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald py-3.5 text-sm font-semibold text-ivory shadow-md hover:bg-emerald-soft disabled:opacity-60"
               >
                 {submitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-gold" />
+                  <Loader2 className="h-4 w-4 animate-spin text-gold-light" />
                 ) : (
-                  <Sparkles className="h-4 w-4 text-gold" />
+                  <Sparkles className="h-4 w-4 text-gold-light" />
                 )}
                 <span>Submit Order Request</span>
               </button>

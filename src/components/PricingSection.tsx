@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Check, Minus, Send, Sparkles, Crown, Pencil, Plus, ShieldCheck } from "lucide-react";
 import type { WeddingTemplate } from "@/data/landing-data";
+import { BRAND } from "@/lib/brand";
 import {
   translateFeatureLabel,
   translatePackageKh,
@@ -49,7 +50,7 @@ export function PricingSection({
       ? ` Selected template: ${selectedTemplate.name} (${selectedTemplate.khmerName}).`
       : "";
     return `https://t.me/${telegramHandle}?text=${encodeURIComponent(
-      `Hello E-Invite! I would like to order the ${pkg.name_en} Package (${priceLabel}).${templateNote}`
+      `Hello ${BRAND.name}! I would like to order the ${pkg.name_en} Package (${priceLabel}).${templateNote}`
     )}`;
   };
 
@@ -117,7 +118,7 @@ export function PricingSection({
               <button
                 type="button"
                 onClick={onAddPackage}
-                className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-xs font-semibold text-gold-light border border-gold/40 shadow-md hover:bg-charcoal-soft"
+                className="inline-flex items-center gap-2 rounded-full bg-emerald px-5 py-2.5 text-xs font-semibold text-gold-light border border-gold/40 shadow-md hover:bg-emerald-soft"
               >
                 <Plus className="h-3.5 w-3.5 text-gold" />
                 <span>Add Pricing Package</span>
@@ -149,7 +150,7 @@ export function PricingSection({
                   editMode ? "border-2 border-dashed border-gold" : ""
                 } ${
                   isFeatured
-                    ? "bg-charcoal text-ivory border-2 border-gold shadow-[0_26px_60px_rgba(28,27,26,0.24)] lg:-translate-y-3"
+                    ? "bg-emerald text-ivory border-2 border-gold shadow-[0_26px_60px_rgba(21,63,53,0.28)] lg:-translate-y-3"
                     : "bg-ivory text-charcoal border border-gold/25 shadow-[0_10px_30px_rgba(28,27,26,0.04)] hover:border-gold/55"
                 }`}
               >
@@ -273,7 +274,7 @@ export function PricingSection({
                       className={`inline-flex w-full items-center justify-center gap-2.5 rounded-full px-6 py-4 text-sm font-semibold transition-all duration-300 ${
                         isFeatured
                           ? "bg-gradient-to-r from-gold-dark via-gold to-gold-light text-charcoal shadow-[0_12px_28px_rgba(198,161,91,0.32)] hover:brightness-105 hover:-translate-y-0.5"
-                          : "bg-charcoal text-ivory hover:bg-charcoal-soft hover:-translate-y-0.5"
+                          : "bg-emerald text-ivory hover:bg-emerald-soft hover:-translate-y-0.5"
                       }`}
                     >
                       <Sparkles className="h-4 w-4" />

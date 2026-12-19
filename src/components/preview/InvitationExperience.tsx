@@ -20,6 +20,7 @@ import {
   Type,
 } from "lucide-react";
 import type { SiteLang } from "@/lib/i18n/translations";
+import { BRAND } from "@/lib/brand";
 import { submitRsvpAction } from "@/app/actions/rsvps";
 import {
   DEMO_GALLERY_PHOTOS,
@@ -81,7 +82,7 @@ function downloadIcsEvent(event: ScheduleEvent, couple: SampleCouple) {
   const icsLines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//E-Invite Cambodia//Wedding//EN",
+    "PRODID:-//Anhcheunh//Wedding//EN",
     "BEGIN:VEVENT",
     `DTSTART:${startUtc}`,
     `DTEND:${endUtc}`,
@@ -1276,9 +1277,9 @@ export function InvitationExperience({
           </p>
           <p
             style={{ color: theme.muted }}
-            className="mt-3 text-[10px] uppercase tracking-widest"
+            className="mt-3 font-khmer text-[11px] tracking-wide"
           >
-            Crafted with E-Invite Cambodia
+            {BRAND.footerCreditKh}
           </p>
         </footer>
 

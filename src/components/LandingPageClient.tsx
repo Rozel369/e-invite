@@ -262,7 +262,7 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
         </div>
       )}
 
-      {/* Interactive Quick Order / Customize E-Invite Drawer */}
+      {/* Interactive Quick Order / Customize Anhcheunh Drawer */}
       <QuickOrderDrawer
         open={orderDrawerOpen}
         onClose={() => setOrderDrawerOpen(false)}

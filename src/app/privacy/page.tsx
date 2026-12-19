@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import { LegalPageLayout } from "@/components/legal/LegalPageLayout";
 
 export const metadata: Metadata = {
-  title: "គោលការណ៍ឯកជនភាព / Privacy Policy | E-Invite",
-  description: "How E-Invite Cambodia handles couple orders and guest RSVP data.",
+  title: "គោលការណ៍ឯកជនភាព / Privacy Policy",
+  description: `How ${BRAND.name} (${BRAND.khmerName}) handles couple orders and guest RSVP data.`,
 };
 
 // TODO(owner): Confirm data retention timeline (e.g., auto-deletion period after hosting expires)

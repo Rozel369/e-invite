@@ -6,7 +6,7 @@ import {
   Plus_Jakarta_Sans,
 } from "next/font/google";
 import { MotionProvider } from "@/components/MotionProvider";
-import { SITE_NAME, SITE_URL } from "@/lib/seo";
+import { BRAND } from "@/lib/brand";
 import "./globals.css";
 
 // Trimmed font weights to only what is rendered on screen
@@ -40,21 +40,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(BRAND.siteUrl),
   title: {
-    default:
-      "E-Invite | ធៀបការឌីជីថលប្រណីត — Luxury Digital Wedding Invitations Cambodia",
-    template: "%s | E-Invite",
+    default: BRAND.seoTitle,
+    template: `%s | ${BRAND.name}`,
   },
-  description:
-    "ធៀបការឌីជីថលពីរភាសា (ខ្មែរ & អង់គ្លេស) ភ្ជាប់មកជាមួយ RSVP, Google Maps, កម្រងរូបភាព, នាឡិការាប់ថយក្រោយ, តន្ត្រី និង KHQR ចំណងដៃ។",
-  keywords: [
-    "ធៀបការឌីជីថល",
-    "Khmer Wedding E-Invitation",
-    "Cambodia Wedding",
-    "KHQR Wedding Gift",
-    "Digital RSVP Cambodia",
-  ],
+  description: `${BRAND.seoDescriptionKh} ${BRAND.seoDescriptionEn}`,
+  keywords: [...BRAND.keywords],
   alternates: {
     canonical: "/",
   },
@@ -62,18 +54,37 @@ export const metadata: Metadata = {
     type: "website",
     locale: "km_KH",
     alternateLocale: ["en_US"],
-    url: SITE_URL,
-    siteName: SITE_NAME,
-    title: "E-Invite | ធៀបការឌីជីថលប្រណីត",
-    description:
-      "ធៀបការឌីជីថលពីរភាសា (ខ្មែរ & អង់គ្លេស) — RSVP, Google Maps, តន្ត្រី និង KHQR (Premium+)។",
+    url: BRAND.siteUrl,
+    siteName: BRAND.name,
+    title: BRAND.seoTitle,
+    description: `${BRAND.taglineKh} — Bilingual Khmer & English digital wedding invitations with RSVP, Google Maps, music, and KHQR.`,
+    images: [
+      {
+        url: BRAND.assets.ogImage,
+        width: 1200,
+        height: 630,
+        alt: `${BRAND.name} (${BRAND.khmerName}) — ${BRAND.taglineEn}`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "E-Invite | ធៀបការឌីជីថលប្រណីត",
-    description:
-      "Bilingual Khmer & English digital wedding invitations crafted for modern celebrations in Cambodia.",
+    title: BRAND.seoTitle,
+    description: BRAND.seoDescriptionEn,
+    images: [BRAND.assets.ogImage],
   },
+};
+
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: BRAND.name,
+  alternateName: BRAND.khmerName,
+  url: BRAND.siteUrl,
+  logo: `${BRAND.siteUrl}${BRAND.assets.icon512}`,
+  description: BRAND.seoDescriptionEn,
+  // TODO(owner): Add Facebook / Instagram / TikTok URLs to sameAs once official pages are live.
+  sameAs: [BRAND.socials.telegramUrl],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -82,10 +93,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="km"
       className={`${kantumruyPro.variable} ${moul.variable} ${playfairDisplay.variable} ${plusJakartaSans.variable} scroll-smooth antialiased`}
     >
-      <body className="min-h-screen bg-cream text-charcoal font-sans selection:bg-gold/25 selection:text-charcoal overflow-x-hidden">
+      <body className="min-h-screen bg-cream text-charcoal font-sans selection:bg-gold/30 selection:text-charcoal overflow-x-hidden">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
+          }}
+        />
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-charcoal focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-ivory focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-full focus:bg-emerald focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-ivory focus:shadow-lg"
         >
           រំលងទៅមាតិកាសំខាន់ / Skip to content
         </a>

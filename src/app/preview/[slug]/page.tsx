@@ -7,6 +7,7 @@ import {
   PREVIEW_SLUGS,
   PREVIEW_TEMPLATES,
 } from "@/data/preview-templates";
+import { BRAND } from "@/lib/brand";
 import { TemplatePreviewShell } from "@/components/preview/TemplatePreviewShell";
 
 export function generateStaticParams() {
@@ -26,7 +27,7 @@ export async function generateMetadata({
 
   if (!resolved) {
     return {
-      title: "Template Not Found | E-Invite",
+      title: "Template Not Found",
     };
   }
 
@@ -38,15 +39,24 @@ export async function generateMetadata({
       canonical: `/preview/${resolved}`,
     },
     openGraph: {
-      title: `${template.name} (${template.khmerName}) — E-Invite Preview`,
+      title: `${template.name} (${template.khmerName}) — ${BRAND.name} Preview`,
       description: template.tagline,
       url: `/preview/${resolved}`,
       type: "website",
+      images: [
+        {
+          url: `/preview/${resolved}/opengraph-image`,
+          width: 1200,
+          height: 630,
+          alt: `${template.name} — ${BRAND.name} Preview`,
+        },
+      ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${template.name} (${template.khmerName})`,
+      title: `${template.name} (${template.khmerName}) | ${BRAND.name}`,
       description: template.tagline,
+      images: [`/preview/${resolved}/opengraph-image`],
     },
   };
 }

@@ -4,6 +4,7 @@ import {
   type TemplateCategory,
   type WeddingTemplate,
 } from "@/data/landing-data";
+import { BRAND } from "@/lib/brand";
 import { formatShortDateEn } from "@/lib/date/format";
 import type {
   DemoGalleryPhoto,
@@ -146,10 +147,11 @@ export interface SiteContentData {
 
 export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
   id: 1,
-  hero_title: "Timeless Digital Wedding Invitations, Crafted for Forever",
+  hero_title: "Timeless Digital Wedding Invitations, Crafted by Anhcheunh",
   hero_subtitle:
-    "Elevate your celebration with bilingual Khmer & English e-invitations featuring live RSVP tracking, Google Maps navigation, and — on Premium & VIP plans — romantic music, personalized guest links, and KHQR Angpao integration.",
-  telegram_username: "roselpo",
+    "Anhcheunh (អញ្ជើញ) crafts luxury bilingual Khmer & English digital wedding invitations featuring live RSVP tracking, Google Maps navigation, and — on Premium & VIP plans — romantic music, personalized guest links, and KHQR Angpao integration.",
+  // TODO(owner): Update telegram_username once @anhcheunh is secured.
+  telegram_username: BRAND.socials.telegramHandle,
   // TODO(owner): Set your real contact phone number in Admin -> Site Settings (or leave blank to hide tel: link).
   contact_phone: "",
   khqr_image_url: null,

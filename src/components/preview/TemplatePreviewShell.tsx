@@ -151,7 +151,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         </p>
       </main>
 
-      {/* Interactive Quick Order / Customize E-Invite Drawer */}
+      {/* Interactive Quick Order / Customize Anhcheunh Drawer */}
       <QuickOrderDrawer
         open={orderModalOpen}
         onClose={() => setOrderModalOpen(false)}

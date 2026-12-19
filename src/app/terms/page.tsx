@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import { LegalPageLayout } from "@/components/legal/LegalPageLayout";
 
 export const metadata: Metadata = {
-  title: "លក្ខខណ្ឌសេវាកម្ម / Terms of Service | E-Invite",
-  description: "Terms of service for E-Invite Cambodia digital wedding invitations.",
+  title: "លក្ខខណ្ឌសេវាកម្ម / Terms of Service",
+  description: `Terms of service for ${BRAND.name} (${BRAND.khmerName}) digital wedding invitations.`,
 };
 
 // TODO(owner): Review and finalize business entity name, governing law, revision count limit,
@@ -20,11 +21,11 @@ export default function TermsPage() {
           1. វិសាលភាពសេវាកម្ម / Scope of Service
         </h2>
         <p className="font-khmer">
-          សេវាកម្ម E-Invite ផ្តល់ជូនការរចនា និងបង្ហោះធៀបការឌីជីថលពីរភាសា (ខ្មែរ និងអង់គ្លេស)
+          សេវាកម្ម {BRAND.name} ({BRAND.khmerName}) ផ្តល់ជូនការរចនា និងបង្ហោះធៀបការឌីជីថលពីរភាសា (ខ្មែរ និងអង់គ្លេស)
           ស្របតាមកញ្ចប់សេវាកម្មដែលអតិថិជនបានជ្រើសរើស។
         </p>
         <p>
-          E-Invite provides bilingual Khmer and English digital wedding invitation design
+          {BRAND.name} provides bilingual Khmer and English digital wedding invitation design
           and hosting according to the selected package (Basic, Premium, or VIP Custom).
         </p>
       </section>

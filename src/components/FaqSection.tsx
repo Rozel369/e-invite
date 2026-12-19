@@ -90,8 +90,8 @@ export function FaqSection({ lang = "kh" }: FaqSectionProps) {
                     </p>
                   </div>
                   <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/30 text-gold-dark transition-transform duration-300 ${
-                      isOpen ? "rotate-180 bg-charcoal text-gold-light border-charcoal" : "bg-cream"
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gold/35 text-emerald transition-transform duration-300 ${
+                      isOpen ? "rotate-180 bg-emerald text-gold-light border-emerald" : "bg-cream"
                     }`}
                   >
                     <ChevronDown className="h-4 w-4" />

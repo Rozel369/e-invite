@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
 import { LoginClient } from "@/components/auth/LoginClient";
 
 export const metadata: Metadata = {
-  title: "Studio Portal | E-Invite",
-  description: "Authorized studio sign-in.",
+  title: {
+    absolute: `${BRAND.name} Admin`,
+  },
+  description: `Authorized ${BRAND.name} studio sign-in.`,
   robots: {
     index: false,
     follow: false,

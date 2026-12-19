@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Sparkles, LayoutDashboard, Globe } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 
 const NAV_LINKS = [
   { labelKh: "មុខងារ", labelEn: "Features", href: "#features" },
@@ -55,17 +56,22 @@ export function Navbar({
       }`}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-3">
-        {/* Brand Logo */}
-        <Link href="/" className="group flex items-center gap-3 focus:outline-none shrink-0">
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-charcoal text-gold-light border border-gold/40 shadow-sm transition-transform duration-300 group-hover:scale-105">
-            <Sparkles className="h-4 w-4 text-gold" />
-          </div>
+        {/* Brand Logo — transparent icon mark on ivory surface */}
+        <Link href="/" className="group flex items-center gap-2.5 focus:outline-none shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={BRAND.assets.iconTransparent}
+            alt={BRAND.name}
+            width={40}
+            height={38}
+            className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+          />
           <div className="flex flex-col leading-none">
-            <span className="font-serif text-xl font-semibold tracking-wide text-charcoal">
-              E-Invite
+            <span className="font-serif text-xl font-semibold tracking-wide text-emerald">
+              {BRAND.name}
             </span>
-            <span className="font-khmer text-[10px] tracking-wider text-gold-dark mt-0.5">
-              ធៀបការឌីជីថល
+            <span className="font-khmer text-[10px] font-medium tracking-wider text-gold-dark mt-0.5">
+              {BRAND.khmerName} • {isKh ? "ធៀបការឌីជីថល" : BRAND.taglineEn}
             </span>
           </div>
         </Link>
@@ -104,18 +110,18 @@ export function Navbar({
           {isAdmin ? (
             <Link
               href="/admin"
-              className="inline-flex items-center gap-2 rounded-full bg-charcoal px-4 py-2.5 text-xs font-semibold text-gold-light border border-gold/40 shadow-xs transition-all duration-300 hover:bg-charcoal-soft whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald px-4 py-2.5 text-xs font-semibold text-ivory border border-gold/40 shadow-xs transition-all duration-300 hover:bg-emerald-soft whitespace-nowrap"
             >
-              <LayoutDashboard className="h-3.5 w-3.5 text-gold" />
+              <LayoutDashboard className="h-3.5 w-3.5 text-gold-light" />
               <span>Admin</span>
             </Link>
           ) : (
             <button
               type="button"
               onClick={handleOrderClick}
-              className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-xs sm:text-sm font-semibold text-ivory shadow-xs transition-all duration-300 hover:bg-charcoal-soft hover:-translate-y-0.5 whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-full bg-emerald px-5 py-2.5 text-xs sm:text-sm font-semibold text-ivory shadow-xs transition-all duration-300 hover:bg-emerald-soft hover:-translate-y-0.5 whitespace-nowrap"
             >
-              <Sparkles className="h-3.5 w-3.5 text-gold" />
+              <Sparkles className="h-3.5 w-3.5 text-gold-light" />
               <span className={isKh ? "font-khmer" : ""}>
                 {isKh ? "បញ្ជាទិញឥឡូវ" : "Order Now"}
               </span>
@@ -175,18 +181,18 @@ export function Navbar({
                 <Link
                   href="/admin"
                   onClick={() => setMobileOpen(false)}
-                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-5 py-3 text-sm font-medium text-ivory shadow-sm"
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-5 py-3 text-sm font-medium text-ivory shadow-sm"
                 >
-                  <LayoutDashboard className="h-3.5 w-3.5 text-gold" />
+                  <LayoutDashboard className="h-3.5 w-3.5 text-gold-light" />
                   <span>Admin Dashboard</span>
                 </Link>
               ) : (
                 <button
                   type="button"
                   onClick={handleOrderClick}
-                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-charcoal px-5 py-3 text-sm font-medium text-ivory shadow-sm"
+                  className="mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-emerald px-5 py-3 text-sm font-medium text-ivory shadow-sm"
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-gold" />
+                  <Sparkles className="h-3.5 w-3.5 text-gold-light" />
                   <span className={isKh ? "font-khmer" : ""}>
                     {isKh ? "បញ្ជាទិញឥឡូវនេះ" : "Order Now"}
                   </span>

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf7f2;
+  --background: #f5efdd;
   --foreground: #1c1b1a;
 }
 
@@ -9,18 +9,22 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Luxury Wedding Palette */
-  --color-cream: #faf7f2;
-  --color-cream-dark: #f2ebe0;
-  --color-ivory: #fffdf9;
-  --color-gold: #c6a15b;
-  --color-gold-light: #e2cb9b;
-  /* Darkened antique gold for >= 4.5:1 WCAG AA contrast on cream/ivory */
+  /* Anhcheunh Brand Palette */
+  --color-emerald: #153f35;
+  --color-emerald-soft: #1f5246;
+  --color-emerald-dark: #0f2e27;
+  --color-gold: #c8a35c;
+  --color-gold-light: #e2c686;
+  /* Darkened antique gold for >= 4.5:1 WCAG AA contrast on ivory/cream (5.46:1 on #F5EFDD) */
   --color-gold-dark: #7a5b1f;
+  --color-ivory: #fffdf7;
+  --color-cream: #f5efdd;
+  --color-cream-dark: #ebe2c8;
+  /* Charcoal body text retained as-is for crisp readability (14.96:1 on #F5EFDD) */
   --color-charcoal: #1c1b1a;
   --color-charcoal-soft: #2e2c2a;
-  --color-muted: #59544d;
-  --color-blush: #ecdcd3;
+  --color-muted: #535048;
+  --color-blush: #eadfd1;
 
   /* Typography */
   --font-sans: var(--font-jakarta), var(--font-kantumruy), system-ui, sans-serif;
@@ -45,7 +49,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-gold-dark);
+    outline: 2px solid var(--color-emerald);
     outline-offset: 2px;
   }
 }
@@ -65,20 +69,20 @@
 
 /* Luxury glassmorphism */
 .glass-nav {
-  background: rgba(250, 247, 242, 0.78);
+  background: rgba(245, 239, 221, 0.86);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
 }
 
 .glass-card {
-  background: rgba(255, 253, 249, 0.76);
+  background: rgba(255, 253, 247, 0.82);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-/* Subtle gold gradient text */
+/* Subtle emerald-to-gold display headline gradient (high contrast on ivory) */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #9a7735 0%, #c6a15b 48%, #dfc389 75%, #9a7735 100%);
+  background: linear-gradient(135deg, #153f35 0%, #1f5246 42%, #7a5b1f 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -86,7 +90,7 @@
 
 /* Ornate hairlines */
 .gold-divider {
-  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(200, 163, 92, 0.6), transparent);
 }
 
 /* Custom thin scrollbar */
@@ -95,14 +99,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #f2ebe0;
+  background: #ebe2c8;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbb07a;
+  background: #c8a35c;
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #9a7735;
+  background: #153f35;
 }
