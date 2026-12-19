@@ -27,11 +27,13 @@ create table if not exists public.templates (
   thumbnail_url text,
   demo_config_json jsonb not null default '{}'::jsonb,
   is_featured boolean not null default false,
+  sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );
 
 create index if not exists idx_templates_category on public.templates (category);
 create index if not exists idx_templates_featured on public.templates (is_featured);
+create index if not exists idx_templates_sort_order on public.templates (sort_order asc, slug asc);
 create index if not exists idx_templates_created_at on public.templates (created_at desc);
 
 -- ----------------------------------------------------------------------------
@@ -82,6 +84,60 @@ create table if not exists public.orders_rsvps (
 create index if not exists idx_orders_rsvps_status on public.orders_rsvps (status);
 create index if not exists idx_orders_rsvps_created_at on public.orders_rsvps (created_at desc);
 
+-- ----------------------------------------------------------------------------
+-- 5. LIVE INVITATIONS TABLE (/i/[slug])
+-- ----------------------------------------------------------------------------
+create table if not exists public.invitations (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,79}$'),
+  template_slug text not null default 'angkor-heritage',
+  package_tier text not null default 'Premium' check (
+    package_tier in ('Basic', 'Premium', 'VIP Custom')
+  ),
+  groom_en text not null check (char_length(groom_en) between 1 and 80),
+  bride_en text not null check (char_length(bride_en) between 1 and 80),
+  groom_kh text not null default '',
+  bride_kh text not null default '',
+  parents_groom text,
+  parents_bride text,
+  event_date date not null,
+  venue_name text not null,
+  venue_address text not null,
+  map_embed_url text,
+  map_direct_url text,
+  story_json jsonb not null default '[]'::jsonb,
+  schedule_json jsonb not null default '[]'::jsonb,
+  gallery_urls jsonb not null default '[]'::jsonb,
+  music_url text,
+  music_title text,
+  khqr_usd_url text,
+  khqr_khr_url text,
+  bank_account_usd text,
+  bank_account_khr text,
+  is_published boolean not null default false,
+  expires_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_invitations_slug on public.invitations (slug);
+create index if not exists idx_invitations_published on public.invitations (is_published);
+
+-- ----------------------------------------------------------------------------
+-- 6. SEPARATE RSVPS TABLE (Public INSERT-only, private to studio admins)
+-- ----------------------------------------------------------------------------
+create table if not exists public.rsvps (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null references public.invitations(id) on delete cascade,
+  guest_name text not null check (char_length(guest_name) between 1 and 100),
+  status text not null check (status in ('attending', 'declined')),
+  guest_count integer not null default 1 check (guest_count between 0 and 10),
+  wish_message text check (wish_message is null or char_length(wish_message) <= 500),
+  invited_guest_label text check (invited_guest_label is null or char_length(invited_guest_label) <= 120),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_rsvps_invitation_id on public.rsvps (invitation_id, created_at desc);
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ============================================================================
@@ -101,6 +157,8 @@ alter table public.templates enable row level security;
 alter table public.pricing_packages enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.orders_rsvps enable row level security;
+alter table public.invitations enable row level security;
+alter table public.rsvps enable row level security;
 
 -- Explicit least-privilege table grants (required alongside RLS policies)
 grant usage on schema public to anon, authenticated;
@@ -108,6 +166,10 @@ grant select on public.templates, public.pricing_packages, public.site_settings 
 grant insert, update, delete on public.templates, public.pricing_packages, public.site_settings to authenticated;
 grant insert on public.orders_rsvps to anon, authenticated;
 grant select, update, delete on public.orders_rsvps to authenticated;
+grant select on public.invitations to anon, authenticated;
+grant insert, update, delete on public.invitations to authenticated;
+grant insert on public.rsvps to anon, authenticated;
+grant select, update, delete on public.rsvps to authenticated;
 
 -- Helper: Drop existing policies before recreating for idempotent runs
 drop policy if exists "Public can view templates" on public.templates;
@@ -241,6 +303,90 @@ create policy "Admins can delete orders"
   to authenticated
   using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
+-- Invitations Policies
+drop policy if exists "Public can view published invitations" on public.invitations;
+drop policy if exists "Admins can view all invitations" on public.invitations;
+drop policy if exists "Admins can insert invitations" on public.invitations;
+drop policy if exists "Admins can update invitations" on public.invitations;
+drop policy if exists "Admins can delete invitations" on public.invitations;
+
+create policy "Public can view published invitations"
+  on public.invitations
+  for select
+  to anon, authenticated
+  using (is_published = true);
+
+create policy "Admins can view all invitations"
+  on public.invitations
+  for select
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can insert invitations"
+  on public.invitations
+  for insert
+  to authenticated
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can update invitations"
+  on public.invitations
+  for update
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can delete invitations"
+  on public.invitations
+  for delete
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+-- RSVPs Policies (public INSERT-only; guest lists stay private)
+drop policy if exists "Public can submit rsvps for published invitations" on public.rsvps;
+drop policy if exists "Admins can view rsvps" on public.rsvps;
+drop policy if exists "Admins can update rsvps" on public.rsvps;
+drop policy if exists "Admins can delete rsvps" on public.rsvps;
+
+create policy "Public can submit rsvps for published invitations"
+  on public.rsvps
+  for insert
+  to anon, authenticated
+  with check (
+    exists (
+      select 1
+      from public.invitations i
+      where i.id = invitation_id
+        and i.is_published = true
+        and (i.expires_at is null or i.expires_at > now())
+    )
+    and char_length(guest_name) between 1 and 100
+    and status in ('attending', 'declined')
+    and (
+      (status = 'attending' and guest_count between 1 and 10)
+      or (status = 'declined' and guest_count = 0)
+    )
+    and (wish_message is null or char_length(wish_message) <= 500)
+  );
+
+create policy "Admins can view rsvps"
+  on public.rsvps
+  for select
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can update rsvps"
+  on public.rsvps
+  for update
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can delete rsvps"
+  on public.rsvps
+  for delete
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
 -- ============================================================================
 -- SUPABASE STORAGE BUCKET & POLICIES ("e-invite-media")
 -- ============================================================================
@@ -355,7 +501,7 @@ select * from (
       59::numeric,
       'USD',
       '[
-        {"label": "Access to All Luxury Templates", "included": true},
+        {"label": "Access to Basic & Premium Templates (excludes VIP)", "included": true},
         {"label": "Bilingual Khmer & English + Guest Name URL", "included": true},
         {"label": "Google Maps for Ceremony & Reception", "included": true},
         {"label": "Live Countdown + Add to Calendar", "included": true},
@@ -396,143 +542,160 @@ insert into public.templates (
   category,
   thumbnail_url,
   demo_config_json,
-  is_featured
+  is_featured,
+  sort_order
 )
 values
   (
     'Angkor Heritage',
     'angkor-heritage',
     'Traditional Khmer',
-    null,
+    '/images/templates/angkor-heritage.jpg',
     '{
       "khmerName": "មរតកអង្គរ",
       "tier": "Premium",
       "coupleEn": "Sovann & Bopha",
       "coupleKh": "សុវណ្ណ & បុប្ផា",
+      "isoDate": "2027-02-14",
       "date": "14 February 2027",
       "venue": "Chroy Changvar Grand Hall, Phnom Penh",
       "description": "Intricate Khmer Kbach corner frames paired with classical Moul calligraphy and warm temple-gold tones.",
       "palette": {"bg": "#231B15", "surface": "#2E231B", "accent": "#D9B36C", "text": "#F9F3E7", "border": "#A68243"}
     }'::jsonb,
-    true
+    true,
+    1
   ),
   (
     'Romduol Silk',
     'romduol-silk',
     'Traditional Khmer',
-    null,
+    '/images/templates/romduol-silk.jpg',
     '{
       "khmerName": "សូត្ររំដួល",
       "tier": "Basic",
       "coupleEn": "Vichea & Kanha",
       "coupleKh": "វិជ្ជា & កញ្ញា",
+      "isoDate": "2027-03-22",
       "date": "22 March 2027",
       "venue": "Koh Pich Convention Center, Phnom Penh",
       "description": "Soft ivory Khmer silk backdrop adorned with delicate golden Romduol motifs and ceremonial bilingual layout.",
       "palette": {"bg": "#FBF6EC", "surface": "#FFFFFF", "accent": "#B88E44", "text": "#2A2118", "border": "#DFC48C"}
     }'::jsonb,
-    false
+    false,
+    2
   ),
   (
     'Atelier Ivory',
     'atelier-ivory',
     'Modern Minimalist',
-    null,
+    '/images/templates/atelier-ivory.jpg',
     '{
       "khmerName": "សាមញ្ញទំនើប",
       "tier": "Basic",
       "coupleEn": "David & Sreynich",
       "coupleKh": "ដេវីដ & ស្រីនិច្ច",
+      "isoDate": "2027-05-08",
       "date": "08 May 2027",
       "venue": "Rosewood Phnom Penh",
       "description": "Editorial magazine typography with generous whitespace, fine architectural hairlines, and serene balance.",
       "palette": {"bg": "#FAF8F5", "surface": "#FFFFFF", "accent": "#8C7355", "text": "#1C1B1A", "border": "#E3DCD2"}
     }'::jsonb,
-    true
+    false,
+    3
   ),
   (
     'Monochrome Vows',
     'monochrome-vows',
     'Modern Minimalist',
-    null,
+    '/images/templates/monochrome-vows.jpg',
     '{
       "khmerName": "សន្យាស្នេហ៍",
       "tier": "Premium",
       "coupleEn": "Rithy & Maly",
       "coupleKh": "ឫទ្ធី & ម៉ាលី",
+      "isoDate": "2027-06-19",
       "date": "19 June 2027",
       "venue": "Hyatt Regency Phnom Penh",
       "description": "Ultra-chic deep charcoal canvas with crisp serif contrast and minimalist interactive timeline cards.",
       "palette": {"bg": "#181818", "surface": "#232221", "accent": "#D6B77B", "text": "#F5F2EC", "border": "#3D3934"}
     }'::jsonb,
-    false
+    false,
+    4
   ),
   (
     'Jardin de Rose',
     'jardin-de-rose',
     'Floral Luxury',
-    null,
+    '/images/templates/jardin-de-rose.jpg',
     '{
       "khmerName": "សួនផ្កាកុលាប",
       "tier": "Premium",
       "coupleEn": "Piseth & Leakhena",
       "coupleKh": "ពិសិដ្ឋ & លក្ខិណា",
+      "isoDate": "2027-11-11",
       "date": "11 November 2027",
       "venue": "Sofitel Phnom Penh Phokeethra",
       "description": "Romantic blush botanicals, soft watercolor petals, and flowing italic scripts designed for garden receptions.",
       "palette": {"bg": "#FDF5F2", "surface": "#FFFFFF", "accent": "#B9836E", "text": "#342724", "border": "#E8CEC3"}
     }'::jsonb,
-    true
+    true,
+    5
   ),
   (
     'Blossom Peony',
     'blossom-peony',
     'Floral Luxury',
-    null,
+    '/images/templates/blossom-peony.jpg',
     '{
       "khmerName": "ផ្កាព្យូនីប្រណីត",
       "tier": "VIP Custom",
       "coupleEn": "Narith & Socheata",
       "coupleKh": "ណារិទ្ធ & សុជាតា",
+      "isoDate": "2027-12-05",
       "date": "05 December 2027",
       "venue": "Raffles Hotel Le Royal",
       "description": "Layered ivory parchment framed with champagne foliage, animated petal drift, and bespoke crest monogram.",
       "palette": {"bg": "#F8F3EC", "surface": "#FFFDF9", "accent": "#C09359", "text": "#2C241E", "border": "#E3CFB4"}
     }'::jsonb,
-    false
+    false,
+    6
   ),
   (
     'Imperial Champagne',
     'imperial-champagne',
     'Royal Gold',
-    null,
+    '/images/templates/imperial-champagne.jpg',
     '{
       "khmerName": "មាសរាជវង្ស",
       "tier": "VIP Custom",
       "coupleEn": "Channara & Mealea",
       "coupleKh": "ចាន់ណារ៉ា & មាលា",
+      "isoDate": "2027-12-27",
       "date": "27 December 2027",
       "venue": "The Premier Centre Sen Sok",
       "description": "Opulent champagne-gold foil embossing on rich obsidian silk with grand monogram seal and VIP concierge flow.",
       "palette": {"bg": "#171411", "surface": "#231E18", "accent": "#E1BE75", "text": "#FBF5E8", "border": "#B89246"}
     }'::jsonb,
-    true
+    false,
+    7
   ),
   (
     'Golden Palace',
     'golden-palace',
     'Royal Gold',
-    null,
+    '/images/templates/golden-palace.jpg',
     '{
       "khmerName": "វិមានមាស",
       "tier": "Premium",
       "coupleEn": "Kosal & Dalis",
       "coupleKh": "កុសល & ដាលីស",
+      "isoDate": "2028-01-16",
       "date": "16 January 2028",
       "venue": "Garden City Hotel, Phnom Penh",
       "description": "Luminous warm-gold archways, regal double borders, and dignified Khmer-English ceremony program layout.",
       "palette": {"bg": "#F6EFE1", "surface": "#FFFDF8", "accent": "#A88135", "text": "#241D14", "border": "#D4B370"}
     }'::jsonb,
-    false
+    false,
+    8
   )
 on conflict (slug) do nothing;

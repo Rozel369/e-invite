@@ -75,8 +75,11 @@ export function FaqSection() {
                       transition={{ duration: 0.28, ease: "easeOut" }}
                       className="overflow-hidden"
                     >
-                      <div className="px-6 pb-5 pt-0 text-sm text-muted leading-relaxed border-t border-gold/15">
-                        <p className="pt-4">{item.answer}</p>
+                      <div className="px-6 pb-5 pt-0 text-sm text-muted leading-relaxed border-t border-gold/15 space-y-2">
+                        <p className="pt-4 font-khmer text-charcoal/85 text-[13px] leading-relaxed">
+                          {item.khmerAnswer}
+                        </p>
+                        <p>{item.answer}</p>
                       </div>
                     </motion.div>
                   )}

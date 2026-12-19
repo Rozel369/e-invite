@@ -9,6 +9,7 @@ interface MusicPlayerToggleProps {
   onToggle: () => void;
   accentColor: string;
   isDark: boolean;
+  audioUrl?: string | null;
 }
 
 const MELODY_NOTES = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0];
@@ -19,12 +20,25 @@ export function MusicPlayerToggle({
   onToggle,
   accentColor,
   isDark,
+  audioUrl = null,
 }: MusicPlayerToggleProps) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const stepRef = useRef(0);
 
   useEffect(() => {
+    if (audioUrl) {
+      const el = audioRef.current;
+      if (!el) return;
+      if (isPlaying) {
+        el.play().catch(() => {});
+      } else {
+        el.pause();
+      }
+      return;
+    }
+
     const stopAudio = () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
@@ -85,7 +99,7 @@ export function MusicPlayerToggle({
     return () => {
       stopAudio();
     };
-  }, [isPlaying]);
+  }, [isPlaying, audioUrl]);
 
   useEffect(() => {
     return () => {
@@ -97,39 +111,44 @@ export function MusicPlayerToggle({
   }, []);
 
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={isPlaying ? "Pause background music" : "Play background music"}
-      style={{
-        borderColor: accentColor,
-      }}
-      className={`sticky bottom-4 float-right mr-4 z-20 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2 shadow-lg backdrop-blur-md transition-transform hover:scale-105 ${
-        isDark
-          ? "bg-[#1C1611]/90 text-[#FAF4E8]"
-          : "bg-[#FFFDF9]/92 text-[#1C1B1A]"
-      }`}
-    >
-      <span
-        style={{ backgroundColor: accentColor }}
-        className={`flex h-7 w-7 items-center justify-center rounded-full text-charcoal ${
-          isPlaying ? "animate-spin [animation-duration:6s]" : ""
+    <>
+      {audioUrl && (
+        <audio ref={audioRef} src={audioUrl} loop preload="none" />
+      )}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-label={isPlaying ? "Pause background music" : "Play background music"}
+        style={{
+          borderColor: accentColor,
+        }}
+        className={`sticky bottom-4 float-right mr-4 z-20 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2 shadow-lg backdrop-blur-md transition-transform hover:scale-105 ${
+          isDark
+            ? "bg-[#1C1611]/90 text-[#FAF4E8]"
+            : "bg-[#FFFDF9]/92 text-[#1C1B1A]"
         }`}
       >
-        {isPlaying ? (
-          <Music className="h-3.5 w-3.5" />
-        ) : (
-          <VolumeX className="h-3.5 w-3.5" />
-        )}
-      </span>
-      <span className="text-left leading-tight pr-1">
-        <span className="block text-[10px] font-semibold max-w-[130px] truncate">
-          {trackName}
+        <span
+          style={{ backgroundColor: accentColor }}
+          className={`flex h-7 w-7 items-center justify-center rounded-full text-charcoal ${
+            isPlaying ? "animate-spin [animation-duration:6s]" : ""
+          }`}
+        >
+          {isPlaying ? (
+            <Music className="h-3.5 w-3.5" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5" />
+          )}
         </span>
-        <span className="block text-[9px] opacity-70">
-          {isPlaying ? "Playing melody" : "Music paused"}
+        <span className="text-left leading-tight pr-1">
+          <span className="block text-[10px] font-semibold max-w-[130px] truncate">
+            {trackName}
+          </span>
+          <span className="block text-[9px] opacity-70">
+            {isPlaying ? "Playing melody" : "Music paused"}
+          </span>
         </span>
-      </span>
-    </button>
+      </button>
+    </>
   );
 }

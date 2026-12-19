@@ -21,8 +21,10 @@ import {
   type TemplateCategory,
   type WeddingTemplate,
 } from "@/data/landing-data";
-import { mapLandingCategoryToPreviewSlug } from "@/data/preview-templates";
+import { resolvePreviewSlug } from "@/data/preview-templates";
 import {
+  getTemplateCoverUrl,
+  sortTemplatesDeterministically,
   templateRowToWeddingTemplate,
   type TemplateRow,
 } from "@/lib/supabase/types";
@@ -55,9 +57,23 @@ export function TemplateGallery({
 }: TemplateGalleryProps) {
   const [activeCategory, setActiveCategory] = useState<TemplateCategory>("All");
 
-  const mappedTemplates = templates.map((row) => ({
+  const orderedTemplates = sortTemplatesDeterministically(templates);
+
+  // Enforce max 2 "Popular" badges across the entire catalog
+  const popularIds = new Set(
+    orderedTemplates
+      .filter((t) => t.is_featured)
+      .slice(0, 2)
+      .map((t) => t.id)
+  );
+
+  const mappedTemplates = orderedTemplates.map((row) => ({
     row,
-    card: templateRowToWeddingTemplate(row),
+    card: {
+      ...templateRowToWeddingTemplate(row),
+      popular: popularIds.has(row.id),
+    },
+    coverUrl: getTemplateCoverUrl(row),
   }));
 
   const filteredTemplates =
@@ -182,8 +198,9 @@ export function TemplateGallery({
           className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
         >
           <AnimatePresence mode="popLayout">
-            {filteredTemplates.map(({ row, card: template }) => {
+            {filteredTemplates.map(({ row, card: template, coverUrl }) => {
               const isSelected = selectedTemplate?.id === template.id;
+              const previewSlug = resolvePreviewSlug(row.slug || template.category);
               return (
                 <motion.article
                   key={row.id}
@@ -200,30 +217,47 @@ export function TemplateGallery({
                       : "border-gold/20 shadow-[0_8px_24px_rgba(28,27,26,0.04)]"
                   }`}
                 >
-                  {/* Visual Preview Area */}
-                  <div className="relative overflow-hidden">
-                    <div className="transition-transform duration-500 group-hover:scale-[1.03]">
-                      {row.thumbnail_url ? (
-                        <div className="h-64 w-full bg-cream-dark overflow-hidden">
+                  {/* Visual Preview Area — real cover image with clean bottom scrim */}
+                  <div className="relative h-60 w-full overflow-hidden bg-cream-dark">
+                    <div className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]">
+                      {coverUrl ? (
+                        <>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={row.thumbnail_url}
-                            alt={template.name}
+                            src={coverUrl}
+                            alt={`${template.name} — ${template.khmerName} sample cover`}
+                            loading="lazy"
                             className="h-full w-full object-cover"
                           />
-                        </div>
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-t from-charcoal/80 via-charcoal/20 to-charcoal/35"
+                          />
+                          {/* Subtle couple & date sample overlay anchored cleanly at bottom */}
+                          <div className="absolute inset-x-4 bottom-3 text-center text-ivory pointer-events-none">
+                            <p className="font-serif text-base font-medium tracking-wide drop-shadow-sm truncate">
+                              {template.coupleEn}
+                            </p>
+                            <p
+                              title={template.venue}
+                              className="text-[10px] text-ivory/85 mt-0.5 truncate"
+                            >
+                              {template.date} • {template.venue}
+                            </p>
+                          </div>
+                        </>
                       ) : (
                         <TemplateArtwork template={template} compact />
                       )}
                     </div>
 
-                    {/* Top Floating Badges */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                      <span className="rounded-full bg-charcoal/80 backdrop-blur-md px-2.5 py-1 text-[10px] font-medium text-ivory border border-white/10">
+                    {/* Top Floating Badges — separated cleanly above the card body */}
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+                      <span className="rounded-full bg-charcoal/85 backdrop-blur-md px-2.5 py-1 text-[10px] font-medium text-ivory border border-white/15 truncate">
                         {template.category}
                       </span>
                       {template.popular && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold text-charcoal shadow-xs">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold text-charcoal shadow-xs">
                           <Sparkles className="h-2.5 w-2.5" />
                           Popular
                         </span>
@@ -260,15 +294,15 @@ export function TemplateGallery({
                   {/* Card Info + Actions */}
                   <div className="flex flex-1 flex-col p-5">
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h3 className="font-serif text-lg font-semibold text-charcoal leading-snug">
+                      <div className="min-w-0">
+                        <h3 className="font-serif text-lg font-semibold text-charcoal leading-snug truncate">
                           {template.name}
                         </h3>
-                        <p className="font-khmer text-xs text-gold-dark mt-0.5">
+                        <p className="font-khmer text-xs text-gold-dark mt-0.5 truncate">
                           {template.khmerName}
                         </p>
                       </div>
-                      <span className="rounded-full border border-gold/30 bg-cream px-2.5 py-0.5 text-[10px] font-semibold text-charcoal/80 shrink-0">
+                      <span className="rounded-full border border-gold/30 bg-cream px-2.5 py-0.5 text-[10px] font-semibold text-charcoal/85 shrink-0 whitespace-nowrap">
                         {template.tier}
                       </span>
                     </div>
@@ -277,26 +311,24 @@ export function TemplateGallery({
                       {template.description}
                     </p>
 
-                    <div className="mt-5 grid grid-cols-2 gap-2.5">
+                    <div className="mt-5 grid grid-cols-2 gap-2">
                       <Link
-                        href={`/preview/${mapLandingCategoryToPreviewSlug(
-                          template.category
-                        )}`}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-full border border-charcoal/15 bg-cream px-3 py-2.5 text-xs font-semibold text-charcoal transition-colors hover:border-gold hover:bg-cream-dark"
+                        href={`/preview/${previewSlug}`}
+                        className="inline-flex items-center justify-center gap-1 rounded-full border border-charcoal/15 bg-cream px-2.5 py-2.5 text-[11px] font-semibold text-charcoal whitespace-nowrap transition-colors hover:border-gold hover:bg-cream-dark"
                       >
-                        <Eye className="h-3.5 w-3.5 text-gold-dark" />
+                        <Eye className="h-3.5 w-3.5 text-gold-dark shrink-0" />
                         <span>Live Preview</span>
                       </Link>
                       <button
                         type="button"
                         onClick={() => handleOrderNow(template)}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-2.5 text-xs font-semibold transition-all ${
+                        className={`inline-flex items-center justify-center gap-1 rounded-full px-2.5 py-2.5 text-[11px] font-semibold whitespace-nowrap transition-all ${
                           isSelected
                             ? "bg-gold text-charcoal shadow-xs"
                             : "bg-charcoal text-ivory hover:bg-charcoal-soft"
                         }`}
                       >
-                        <Sparkles className="h-3.5 w-3.5" />
+                        <Sparkles className="h-3.5 w-3.5 shrink-0" />
                         <span>Order Now</span>
                       </button>
                     </div>
@@ -391,8 +423,8 @@ export function TemplateGallery({
 
                 <div className="mt-7 flex flex-col gap-2.5">
                   <Link
-                    href={`/preview/${mapLandingCategoryToPreviewSlug(
-                      previewTemplate.category
+                    href={`/preview/${resolvePreviewSlug(
+                      previewTemplate.slug || previewTemplate.category
                     )}`}
                     className="w-full text-center rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light py-3.5 text-sm font-semibold text-charcoal shadow-md hover:brightness-105 transition-all"
                   >

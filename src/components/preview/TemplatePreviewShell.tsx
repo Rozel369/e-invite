@@ -142,8 +142,8 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         </motion.div>
 
         <p className="mt-4 text-center text-xs text-muted">
-          Interactive live demo • Try opening the cover, toggling music,
-          submitting RSVP, or viewing the KHQR gift card
+          គំរូសាកល្បង / Interactive Demo — Open the cover, browse the photo
+          gallery, test demo RSVP, and preview the KHQR card (demo only)
         </p>
       </main>
 
@@ -158,7 +158,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         initialPackageName={template.tier}
         initialGroomName={selectedCouple.groomEn}
         initialBrideName={selectedCouple.brideEn}
-        initialWeddingDate={selectedCouple.isoStart.slice(0, 10)}
+        initialWeddingDate={selectedCouple.isoDate}
       />
     </div>
   );

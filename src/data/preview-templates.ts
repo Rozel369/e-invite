@@ -1,4 +1,35 @@
-export type PreviewSlug = "royal-khmer" | "modern-minimal" | "floral-romance";
+import {
+  buildGoogleMapsDirectUrl,
+  buildGoogleMapsEmbedUrl,
+  formatWeddingDateEn,
+  formatWeddingDateKh,
+  toCompactIsoDate,
+} from "@/lib/date/format";
+
+export type PreviewSlug =
+  | "angkor-heritage"
+  | "romduol-silk"
+  | "atelier-ivory"
+  | "monochrome-vows"
+  | "jardin-de-rose"
+  | "blossom-peony"
+  | "imperial-champagne"
+  | "golden-palace";
+
+export const LEGACY_PREVIEW_REDIRECTS: Record<string, PreviewSlug> = {
+  "royal-khmer": "angkor-heritage",
+  "modern-minimal": "atelier-ivory",
+  "floral-romance": "jardin-de-rose",
+};
+
+export interface DemoGalleryPhoto {
+  id: string;
+  src: string;
+  alt: string;
+  captionKh: string;
+  captionEn: string;
+  aspect: "portrait" | "landscape" | "square";
+}
 
 export interface SampleCouple {
   id: string;
@@ -7,6 +38,7 @@ export interface SampleCouple {
   groomKh: string;
   brideKh: string;
   monogram: string;
+  isoDate: string;
   dateDisplay: string;
   isoStart: string;
   isoEnd: string;
@@ -39,15 +71,22 @@ export interface PreviewTemplateConfig {
   slug: PreviewSlug;
   name: string;
   khmerName: string;
+  category:
+    | "Traditional Khmer"
+    | "Modern Minimalist"
+    | "Floral Luxury"
+    | "Royal Gold";
   tagline: string;
   coverStyle: "curtain" | "envelope" | "arch";
   tier: "Basic" | "Premium" | "VIP Custom";
   defaultCoupleId: string;
+  coverImage: string;
   venueName: string;
   venueAddress: string;
   mapEmbedUrl: string;
   mapDirectUrl: string;
   musicTrack: string;
+  gallery: DemoGalleryPhoto[];
   theme: {
     pageBg: string;
     surfaceBg: string;
@@ -74,103 +113,262 @@ export interface GuestWish {
   timestamp: string;
 }
 
+// Clearly labelled editorial still-life demo gallery visuals (zero fake client photos)
+export const DEMO_GALLERY_PHOTOS: DemoGalleryPhoto[] = [
+  {
+    id: "g-rings",
+    src: "/images/gallery/demo-rings.jpg",
+    alt: "Demo editorial photo of gold wedding bands on ivory silk",
+    captionKh: "រូបភាពគំរូ • ចិញ្ចៀនអាពាហ៍ពិពាហ៍",
+    captionEn: "Demo Photo • Wedding Bands on Silk",
+    aspect: "portrait",
+  },
+  {
+    id: "g-banquet",
+    src: "/images/gallery/demo-banquet.jpg",
+    alt: "Demo editorial photo of candlelit wedding banquet table",
+    captionKh: "រូបភាពគំរូ • តុភោជនាហារពេលល្ងាច",
+    captionEn: "Demo Photo • Candlelit Banquet Table",
+    aspect: "landscape",
+  },
+  {
+    id: "g-bouquet",
+    src: "/images/gallery/demo-bouquet.jpg",
+    alt: "Demo editorial photo of bridal bouquet with white roses",
+    captionKh: "រូបភាពគំរូ • បាច់ផ្កាកូនក្រមុំ",
+    captionEn: "Demo Photo • Bridal Garden Bouquet",
+    aspect: "portrait",
+  },
+  {
+    id: "g-garland",
+    src: "/images/gallery/demo-garland.jpg",
+    alt: "Demo editorial photo of traditional Khmer jasmine and marigold garlands",
+    captionKh: "រូបភាពគំរូ • ផ្កាកម្រងមង្គលខ្មែរ",
+    captionEn: "Demo Photo • Traditional Floral Garland",
+    aspect: "square",
+  },
+  {
+    id: "g-toast",
+    src: "/images/gallery/demo-toast.jpg",
+    alt: "Demo editorial photo of champagne coupes beside golden lanterns",
+    captionKh: "រូបភាពគំរូ • ពិធីអបអរពេលល្ងាច",
+    captionEn: "Demo Photo • Evening Lantern Toast",
+    aspect: "portrait",
+  },
+];
+
+function makeSampleCouple(params: {
+  id: string;
+  groomEn: string;
+  brideEn: string;
+  groomKh: string;
+  brideKh: string;
+  isoDate: string;
+  parentsGroom: string;
+  parentsBride: string;
+}): SampleCouple {
+  const compact = toCompactIsoDate(params.isoDate);
+  const monogram = `${params.groomEn[0]} & ${params.brideEn[0]}`;
+  return {
+    id: params.id,
+    groomEn: params.groomEn,
+    brideEn: params.brideEn,
+    groomKh: params.groomKh,
+    brideKh: params.brideKh,
+    monogram,
+    isoDate: params.isoDate,
+    dateDisplay: formatWeddingDateEn(params.isoDate),
+    isoStart: `${compact}T000000Z`,
+    isoEnd: `${compact}T140000Z`,
+    khmerDate: formatWeddingDateKh(params.isoDate),
+    parentsGroom: params.parentsGroom,
+    parentsBride: params.parentsBride,
+    bankAccountUsd: "DEMO • 000 000 000",
+    bankAccountKhr: "DEMO • 000 000 000",
+  };
+}
+
+// One exact-match demo couple per template card (weekdays ALWAYS computed from isoDate!)
 export const SAMPLE_COUPLES: SampleCouple[] = [
-  {
-    id: "sokha-virak",
-    groomEn: "Virak",
-    brideEn: "Sokha",
-    groomKh: "វិរៈ",
-    brideKh: "សុខា",
-    monogram: "V & S",
-    dateDisplay: "Sunday, 14 February 2027",
-    isoStart: "20270214T000000Z",
-    isoEnd: "20270214T140000Z",
-    khmerDate: "ថ្ងៃអាទិត្យ ទី១៤ ខែកុម្ភៈ ឆ្នាំ២០២៧",
-    parentsGroom: "Mr. Chan Sovann & Mrs. Keo Malis",
-    parentsBride: "Mr. Lim Dara & Mrs. Meas Sreyneang",
-    bankAccountUsd: "001 889 452",
-    bankAccountKhr: "001 889 453",
-  },
-  {
-    id: "dara-bopha",
-    groomEn: "Dara",
+  makeSampleCouple({
+    id: "sovann-bopha",
+    groomEn: "Sovann",
     brideEn: "Bopha",
-    groomKh: "ដារ៉ា",
+    groomKh: "សុវណ្ណ",
     brideKh: "បុប្ផា",
-    monogram: "D & B",
-    dateDisplay: "Saturday, 20 March 2027",
-    isoStart: "20270320T000000Z",
-    isoEnd: "20270320T140000Z",
-    khmerDate: "ថ្ងៃសៅរ៍ ទី២០ ខែមីនា ឆ្នាំ២០២៧",
-    parentsGroom: "Mr. Heng Piseth & Mrs. Nhem Leakhena",
-    parentsBride: "Mr. Sok Vichea & Mrs. Tan Kanha",
-    bankAccountUsd: "002 514 908",
-    bankAccountKhr: "002 514 909",
-  },
-  {
+    isoDate: "2027-02-14",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
+    id: "vichea-kanha",
+    groomEn: "Vichea",
+    brideEn: "Kanha",
+    groomKh: "វិជ្ជា",
+    brideKh: "កញ្ញា",
+    isoDate: "2027-03-22",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
     id: "david-sreynich",
     groomEn: "David",
     brideEn: "Sreynich",
     groomKh: "ដេវីដ",
     brideKh: "ស្រីនិច្ច",
-    monogram: "D & S",
-    dateDisplay: "Sunday, 08 May 2027",
-    isoStart: "20270508T000000Z",
-    isoEnd: "20270508T140000Z",
-    khmerDate: "ថ្ងៃអាទិត្យ ទី០៨ ខែឧសភា ឆ្នាំ២០២៧",
-    parentsGroom: "Mr. Thomas Chen & Mrs. Elena Chen",
-    parentsBride: "Mr. Ouk Narith & Mrs. Chhim Socheata",
-    bankAccountUsd: "003 772 190",
-    bankAccountKhr: "003 772 191",
-  },
+    isoDate: "2027-05-08", // Computed -> Saturday, 08 May 2027
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
+    id: "rithy-maly",
+    groomEn: "Rithy",
+    brideEn: "Maly",
+    groomKh: "ឫទ្ធី",
+    brideKh: "ម៉ាលី",
+    isoDate: "2027-06-19",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
+    id: "piseth-leakhena",
+    groomEn: "Piseth",
+    brideEn: "Leakhena",
+    groomKh: "ពិសិដ្ឋ",
+    brideKh: "លក្ខិណា",
+    isoDate: "2027-11-11",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
+    id: "narith-socheata",
+    groomEn: "Narith",
+    brideEn: "Socheata",
+    groomKh: "ណារិទ្ធ",
+    brideKh: "សុជាតា",
+    isoDate: "2027-12-05",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
+    id: "channara-mealea",
+    groomEn: "Channara",
+    brideEn: "Mealea",
+    groomKh: "ចាន់ណារ៉ា",
+    brideKh: "មាលា",
+    isoDate: "2027-12-27",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
+  makeSampleCouple({
+    id: "kosal-dalis",
+    groomEn: "Kosal",
+    brideEn: "Dalis",
+    groomKh: "កុសល",
+    brideKh: "ដាលីស",
+    isoDate: "2028-01-16",
+    parentsGroom: "Demo Groom Parents (Sample)",
+    parentsBride: "Demo Bride Parents (Sample)",
+  }),
 ];
 
-export const INITIAL_WISHES: GuestWish[] = [
+export const INITIAL_DEMO_WISHES: GuestWish[] = [
   {
-    id: "w-1",
-    name: "Sophea & Ratanak",
+    id: "demo-1",
+    name: "Sample Guest A (Demo)",
     status: "attending",
     guests: 2,
     message:
-      "សូមជូនពរគូស្វាមីភរិយាថ្មី ជួបតែសេចក្តីសុខ សុភមង្គល និងស្រឡាញ់គ្នាជារៀងរហូត! Can't wait to celebrate with you both.",
-    timestamp: "2 hours ago",
+      "សូមជូនពរគូស្វាមីភរិយាថ្មី ជួបតែសេចក្តីសុខ និងសុភមង្គលជារៀងរហូត! (Sample wish)",
+    timestamp: "Demo entry",
   },
   {
-    id: "w-2",
-    name: "Dr. Vanna Pich",
-    status: "attending",
-    guests: 3,
-    message:
-      "Wishing you a lifetime of love, harmony, and cherished memories together.",
-    timestamp: "Yesterday",
-  },
-  {
-    id: "w-3",
-    name: "Maly & Family",
+    id: "demo-2",
+    name: "Sample Guest B (Demo)",
     status: "declined",
-    guests: 1,
+    guests: 0,
     message:
-      "So sorry we are overseas that week, sending our warmest blessings via KHQR!",
-    timestamp: "2 days ago",
+      "Sending our warmest blessings from abroad! (Sample wish)",
+    timestamp: "Demo entry",
+  },
+];
+
+function makeSchedule(
+  prefix: string,
+  isoDate: string,
+  venueName: string,
+  morningTitle: string,
+  eveningTitle: string
+): ScheduleEvent[] {
+  const c = toCompactIsoDate(isoDate);
+  return [
+    {
+      id: `${prefix}-morning`,
+      time: "07:00 AM",
+      title: morningTitle,
+      khmerTitle: "ពិធីហែជំនូន និងសូត្រមន្តចម្រើនព្រះបរិត្ត",
+      location: `Family Pavilion • ${venueName}`,
+      description:
+        "Traditional Hae Chamnoun procession, ancestral homage, sacred hair-cutting blessing, and wrist-tying ceremony.",
+      startUtc: `${c}T000000Z`,
+      endUtc: `${c}T043000Z`,
+    },
+    {
+      id: `${prefix}-evening`,
+      time: "05:30 PM",
+      title: eveningTitle,
+      khmerTitle: "ពិសាភោជនាហារពេលល្ងាច",
+      location: `Grand Ballroom • ${venueName}`,
+      description:
+        "Welcome reception, couple grand entrance, dinner banquet, and evening celebration.",
+      startUtc: `${c}T103000Z`,
+      endUtc: `${c}T150000Z`,
+    },
+  ];
+}
+
+const DEFAULT_STORY: StoryMilestone[] = [
+  {
+    year: "2022",
+    title: "First Encounter",
+    khmerTitle: "ជួបគ្នាដំបូង",
+    description:
+      "Sample story milestone — customize with how the couple first met.",
+  },
+  {
+    year: "2024",
+    title: "Journey Together",
+    khmerTitle: "ដំណើរស្នេហា",
+    description:
+      "Sample story milestone — highlight favorite travels and memories shared.",
+  },
+  {
+    year: "2026",
+    title: "The Proposal",
+    khmerTitle: "ពិធីសុំរៀបការ",
+    description:
+      "Sample story milestone — share the moment you promised forever.",
   },
 ];
 
 export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
-  "royal-khmer": {
-    slug: "royal-khmer",
-    name: "Royal Khmer",
-    khmerName: "មរតករាជវង្សខ្មែរ",
-    tagline: "Opulent temple gold & obsidian silk with Khmer Kbach frames",
+  "angkor-heritage": {
+    slug: "angkor-heritage",
+    name: "Angkor Heritage",
+    khmerName: "មរតកអង្គរ",
+    category: "Traditional Khmer",
+    tagline:
+      "Intricate Khmer Kbach corner frames paired with classical Moul calligraphy and warm temple-gold tones.",
     coverStyle: "curtain",
-    tier: "VIP Custom",
-    defaultCoupleId: "sokha-virak",
-    venueName: "Sofitel Phnom Penh Phokeethra",
-    venueAddress: "26 Old August Site, Sothearos Blvd, Phnom Penh",
-    mapEmbedUrl:
-      "https://www.openstreetmap.org/export/embed.html?bbox=104.926%2C11.546%2C104.940%2C11.557&layer=mapnik&marker=11.5517%2C104.9331",
-    mapDirectUrl:
-      "https://www.google.com/maps/search/?api=1&query=Sofitel+Phnom+Penh+Phokeethra",
-    musicTrack: "Phnom Penh Golden Serenade",
+    tier: "Premium",
+    defaultCoupleId: "sovann-bopha",
+    coverImage: "/images/templates/angkor-heritage.jpg",
+    venueName: "Chroy Changvar Grand Hall, Phnom Penh",
+    venueAddress: "Chroy Changvar Peninsula, Phnom Penh, Cambodia",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl("Chroy Changvar Phnom Penh"),
+    mapDirectUrl: buildGoogleMapsDirectUrl("Chroy Changvar Phnom Penh"),
+    musicTrack: "Golden Serenade (Demo Melody)",
+    gallery: DEMO_GALLERY_PHOTOS,
     theme: {
       pageBg: "#17120E",
       surfaceBg: "#211A14",
@@ -184,70 +382,77 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
       buttonText: "#17120E",
       isDark: true,
     },
-    story: [
-      {
-        year: "2022",
-        title: "First Encounter",
-        khmerTitle: "ជួបគ្នាដំបូង",
-        description:
-          "A chance meeting over evening tea along the riverside in Phnom Penh sparked a conversation that lasted until midnight.",
-      },
-      {
-        year: "2024",
-        title: "Journey Together",
-        khmerTitle: "ដំណើរស្នេហា",
-        description:
-          "From sunrise at Angkor Wat to quiet weekends in Kampot, every chapter deepened our promise to walk side by side.",
-      },
-      {
-        year: "2026",
-        title: "The Proposal",
-        khmerTitle: "ពិធីសុំរៀបការ",
-        description:
-          "Surrounded by family blessings and warm candlelight, a simple 'Yes' began our forever.",
-      },
-    ],
-    schedule: [
-      {
-        id: "rk-morning",
-        time: "07:00 AM",
-        title: "Traditional Khmer Procession & Blessing",
-        khmerTitle: "ពិធីហែជំនូន និងសូត្រមន្តចម្រើនព្រះបរិត្ត",
-        location: "Bride's Family Residence, Bassac Lane",
-        description:
-          "Hae Chamnoun procession, ancestral homage, sacred hair-cutting blessing, and red-thread knot tying.",
-        startUtc: "20270214T000000Z",
-        endUtc: "20270214T043000Z",
-      },
-      {
-        id: "rk-evening",
-        time: "05:30 PM",
-        title: "Grand Royal Banquet",
-        khmerTitle: "ពិសាភោជនាហារពេលល្ងាច",
-        location: "Grand Ballroom, Sofitel Phnom Penh Phokeethra",
-        description:
-          "Champagne reception, couple grand entrance, dinner banquet, and traditional Romvong celebration.",
-        startUtc: "20270214T103000Z",
-        endUtc: "20270214T150000Z",
-      },
-    ],
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "ah",
+      "2027-02-14",
+      "Chroy Changvar Grand Hall",
+      "Traditional Khmer Procession & Blessing",
+      "Grand Khmer Banquet"
+    ),
   },
 
-  "modern-minimal": {
-    slug: "modern-minimal",
-    name: "Modern Minimal",
-    khmerName: "សាមញ្ញទំនើបប្រណីត",
-    tagline: "Editorial alabaster typography with refined architectural poise",
+  "romduol-silk": {
+    slug: "romduol-silk",
+    name: "Romduol Silk",
+    khmerName: "សូត្ររំដួល",
+    category: "Traditional Khmer",
+    tagline:
+      "Soft ivory Khmer silk backdrop adorned with delicate golden Romduol motifs and ceremonial bilingual layout.",
+    coverStyle: "curtain",
+    tier: "Basic",
+    defaultCoupleId: "vichea-kanha",
+    coverImage: "/images/templates/romduol-silk.jpg",
+    venueName: "Koh Pich Convention Center, Phnom Penh",
+    venueAddress: "Koh Pich (Diamond Island), Sangkat Tonle Bassac, Phnom Penh",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl(
+      "Koh Pich Convention and Exhibition Center Phnom Penh"
+    ),
+    mapDirectUrl: buildGoogleMapsDirectUrl(
+      "Koh Pich Convention and Exhibition Center Phnom Penh"
+    ),
+    musicTrack: "No music in Basic tier",
+    gallery: DEMO_GALLERY_PHOTOS.slice(0, 4),
+    theme: {
+      pageBg: "#FBF6EC",
+      surfaceBg: "#F4ECDC",
+      cardBg: "#FFFFFF",
+      accent: "#9E7730",
+      accentSoft: "rgba(184, 142, 68, 0.12)",
+      text: "#2A2118",
+      muted: "#6E5E49",
+      border: "rgba(184, 142, 68, 0.32)",
+      buttonBg: "#2A2118",
+      buttonText: "#FBF6EC",
+      isDark: false,
+    },
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "rs",
+      "2027-03-22",
+      "Koh Pich Convention Center",
+      "Morning Khmer Ceremony",
+      "Evening Wedding Reception"
+    ),
+  },
+
+  "atelier-ivory": {
+    slug: "atelier-ivory",
+    name: "Atelier Ivory",
+    khmerName: "សាមញ្ញទំនើប",
+    category: "Modern Minimalist",
+    tagline:
+      "Editorial magazine typography with generous whitespace, fine architectural hairlines, and serene balance.",
     coverStyle: "envelope",
     tier: "Basic",
     defaultCoupleId: "david-sreynich",
+    coverImage: "/images/templates/atelier-ivory.jpg",
     venueName: "Rosewood Phnom Penh",
     venueAddress: "Vattanac Capital Tower, 66 Monivong Blvd, Phnom Penh",
-    mapEmbedUrl:
-      "https://www.openstreetmap.org/export/embed.html?bbox=104.912%2C11.568%2C104.925%2C11.578&layer=mapnik&marker=11.5730%2C104.9189",
-    mapDirectUrl:
-      "https://www.google.com/maps/search/?api=1&query=Rosewood+Phnom+Penh",
-    musicTrack: "Nocturne in Ivory (Solo Piano)",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl("Rosewood Phnom Penh"),
+    mapDirectUrl: buildGoogleMapsDirectUrl("Rosewood Phnom Penh"),
+    musicTrack: "No music in Basic tier",
+    gallery: DEMO_GALLERY_PHOTOS.slice(0, 4),
     theme: {
       pageBg: "#FAF8F5",
       surfaceBg: "#F3EFE9",
@@ -256,75 +461,78 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
       accentSoft: "rgba(140, 115, 85, 0.10)",
       text: "#1C1B1A",
       muted: "#6B655E",
-      border: "rgba(28, 27, 26, 0.12)",
+      border: "rgba(28, 27, 26, 0.14)",
       buttonBg: "#1C1B1A",
       buttonText: "#FAF8F5",
       isDark: false,
     },
-    story: [
-      {
-        year: "01 • 2023",
-        title: "Coffee & Architecture",
-        khmerTitle: "ការជួបគ្នាដោយចៃដន្យ",
-        description:
-          "Two creative minds sharing a quiet table at a BKK1 café, discovering a shared love for timeless design.",
-      },
-      {
-        year: "02 • 2025",
-        title: "Building a Home",
-        khmerTitle: "សាងសង់អនាគត",
-        description:
-          "Countless flights, late-night sketches, and Sunday mornings taught us that home is wherever we are together.",
-      },
-      {
-        year: "03 • 2026",
-        title: "Forever Begins",
-        khmerTitle: "ការចាប់ផ្តើមជីវិតគូ",
-        description:
-          "An intimate rooftop sunset above the Mekong where we promised each other a lifetime of calm and joy.",
-      },
-    ],
-    schedule: [
-      {
-        id: "mm-morning",
-        time: "07:30 AM",
-        title: "Morning Tea & Khmer Ceremony",
-        khmerTitle: "ពិធីមង្គលការពេលព្រឹក",
-        location: "The Pavilion, Rosewood Phnom Penh",
-        description:
-          "Intimate family ceremony, tea tribute to elders, and traditional Khmer blessing.",
-        startUtc: "20270508T003000Z",
-        endUtc: "20270508T043000Z",
-      },
-      {
-        id: "mm-evening",
-        time: "06:00 PM",
-        title: "Skyline Cocktail & Dinner",
-        khmerTitle: "ពិធីជប់លៀងអាហារពេលល្ងាច",
-        location: "Sora Skybar & Salon, Level 37",
-        description:
-          "Sunset cocktails overlooking Phnom Penh followed by a curated five-course wedding dinner.",
-        startUtc: "20270508T110000Z",
-        endUtc: "20270508T153000Z",
-      },
-    ],
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "ai",
+      "2027-05-08",
+      "Rosewood Phnom Penh",
+      "Morning Tea & Khmer Ceremony",
+      "Skyline Cocktail & Dinner"
+    ),
   },
 
-  "floral-romance": {
-    slug: "floral-romance",
-    name: "Floral Romance",
-    khmerName: "សួនផ្ការ៉ូមែនទិក",
-    tagline: "Soft rose-blush botanicals, arched frames & romantic warmth",
+  "monochrome-vows": {
+    slug: "monochrome-vows",
+    name: "Monochrome Vows",
+    khmerName: "សន្យាស្នេហ៍",
+    category: "Modern Minimalist",
+    tagline:
+      "Ultra-chic deep charcoal canvas with crisp serif contrast and minimalist interactive timeline cards.",
+    coverStyle: "envelope",
+    tier: "Premium",
+    defaultCoupleId: "rithy-maly",
+    coverImage: "/images/templates/monochrome-vows.jpg",
+    venueName: "Hyatt Regency Phnom Penh",
+    venueAddress: "55 Street 178, Sangkat Chey Chumnas, Phnom Penh",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl("Hyatt Regency Phnom Penh"),
+    mapDirectUrl: buildGoogleMapsDirectUrl("Hyatt Regency Phnom Penh"),
+    musicTrack: "Nocturne in Charcoal (Demo Melody)",
+    gallery: DEMO_GALLERY_PHOTOS,
+    theme: {
+      pageBg: "#181818",
+      surfaceBg: "#222120",
+      cardBg: "#2A2826",
+      accent: "#D6B77B",
+      accentSoft: "rgba(214, 183, 123, 0.12)",
+      text: "#F5F2EC",
+      muted: "#B8B0A4",
+      border: "rgba(214, 183, 123, 0.28)",
+      buttonBg: "#D6B77B",
+      buttonText: "#181818",
+      isDark: true,
+    },
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "mv",
+      "2027-06-19",
+      "Hyatt Regency Phnom Penh",
+      "Minimalist Morning Ceremony",
+      "Black-Tie Evening Reception"
+    ),
+  },
+
+  "jardin-de-rose": {
+    slug: "jardin-de-rose",
+    name: "Jardin de Rose",
+    khmerName: "សួនផ្កាកុលាប",
+    category: "Floral Luxury",
+    tagline:
+      "Romantic blush botanicals, soft watercolor petals, and flowing italic scripts designed for garden receptions.",
     coverStyle: "arch",
     tier: "Premium",
-    defaultCoupleId: "dara-bopha",
-    venueName: "Raffles Hotel Le Royal",
-    venueAddress: "92 Rukhak Vithei Daun Penh, Sangkat Wat Phnom",
-    mapEmbedUrl:
-      "https://www.openstreetmap.org/export/embed.html?bbox=104.912%2C11.571%2C104.924%2C11.581&layer=mapnik&marker=11.5761%2C104.9182",
-    mapDirectUrl:
-      "https://www.google.com/maps/search/?api=1&query=Raffles+Hotel+Le+Royal+Phnom+Penh",
-    musicTrack: "Jardin de Rose (Acoustic Strings)",
+    defaultCoupleId: "piseth-leakhena",
+    coverImage: "/images/templates/jardin-de-rose.jpg",
+    venueName: "Sofitel Phnom Penh Phokeethra",
+    venueAddress: "26 Old August Site, Sothearos Blvd, Phnom Penh",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl("Sofitel Phnom Penh Phokeethra"),
+    mapDirectUrl: buildGoogleMapsDirectUrl("Sofitel Phnom Penh Phokeethra"),
+    musicTrack: "Jardin de Rose (Demo Melody)",
+    gallery: DEMO_GALLERY_PHOTOS,
     theme: {
       pageBg: "#FDF6F3",
       surfaceBg: "#F7EAE4",
@@ -338,78 +546,171 @@ export const PREVIEW_TEMPLATES: Record<PreviewSlug, PreviewTemplateConfig> = {
       buttonText: "#FFFDFB",
       isDark: false,
     },
-    story: [
-      {
-        year: "2021",
-        title: "Blooming Friendship",
-        khmerTitle: "មិត្តភាពដ៏ផ្អែមល្ហែម",
-        description:
-          "We met under the frangipani trees at a friend's garden celebration and immediately felt a kindred warmth.",
-      },
-      {
-        year: "2023",
-        title: "Falling in Love",
-        khmerTitle: "ចំណងស្នេហ៍រឹងមាំ",
-        description:
-          "Through rainy season walks and handwritten notes, our friendship blossomed into a love full of grace.",
-      },
-      {
-        year: "2026",
-        title: "Under the Garden Arch",
-        khmerTitle: "ពាក្យសន្យាដ៏ស្មោះត្រង់",
-        description:
-          "Beneath a canopy of white peonies and golden fairy lights, we chose each other for every season ahead.",
-      },
-    ],
-    schedule: [
-      {
-        id: "fr-morning",
-        time: "07:00 AM",
-        title: "Garden Blessing & Khmer Rituals",
-        khmerTitle: "ពិធីសែនព្រេន និងចងដៃ",
-        location: "Royal Courtyard, Raffles Hotel Le Royal",
-        description:
-          "Traditional procession through the colonial gardens, floral blessing, and sacred wrist-tying ceremony.",
-        startUtc: "20270320T000000Z",
-        endUtc: "20270320T043000Z",
-      },
-      {
-        id: "fr-evening",
-        time: "05:30 PM",
-        title: "Candlelit Botanical Reception",
-        khmerTitle: "ភោជនាហារពេលល្ងាចក្រោមពន្លឺទៀន",
-        location: "Le Grand Ballroom, Raffles Hotel Le Royal",
-        description:
-          "String quartet welcome, floral banquet dinner, cake cutting, and evening dancing under the stars.",
-        startUtc: "20270320T103000Z",
-        endUtc: "20270320T150000Z",
-      },
-    ],
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "jr",
+      "2027-11-11",
+      "Sofitel Phnom Penh Phokeethra",
+      "Garden Blessing & Khmer Rituals",
+      "Candlelit Botanical Reception"
+    ),
+  },
+
+  "blossom-peony": {
+    slug: "blossom-peony",
+    name: "Blossom Peony",
+    khmerName: "ផ្កាព្យូនីប្រណីត",
+    category: "Floral Luxury",
+    tagline:
+      "Layered ivory parchment framed with champagne foliage, romantic arch framing, and bespoke crest monogram.",
+    coverStyle: "arch",
+    tier: "VIP Custom",
+    defaultCoupleId: "narith-socheata",
+    coverImage: "/images/templates/blossom-peony.jpg",
+    venueName: "Raffles Hotel Le Royal",
+    venueAddress: "92 Rukhak Vithei Daun Penh, Sangkat Wat Phnom",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl(
+      "Raffles Hotel Le Royal Phnom Penh"
+    ),
+    mapDirectUrl: buildGoogleMapsDirectUrl(
+      "Raffles Hotel Le Royal Phnom Penh"
+    ),
+    musicTrack: "Champagne Peony Waltz (Demo Melody)",
+    gallery: DEMO_GALLERY_PHOTOS,
+    theme: {
+      pageBg: "#F8F3EC",
+      surfaceBg: "#F1E8DC",
+      cardBg: "#FFFDF9",
+      accent: "#A67B43",
+      accentSoft: "rgba(192, 147, 89, 0.14)",
+      text: "#2C241E",
+      muted: "#746558",
+      border: "rgba(192, 147, 89, 0.34)",
+      buttonBg: "#2C241E",
+      buttonText: "#FFFDF9",
+      isDark: false,
+    },
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "bp",
+      "2027-12-05",
+      "Raffles Hotel Le Royal",
+      "Royal Courtyard Ceremony",
+      "Champagne Garden Banquet"
+    ),
+  },
+
+  "imperial-champagne": {
+    slug: "imperial-champagne",
+    name: "Imperial Champagne",
+    khmerName: "មាសរាជវង្ស",
+    category: "Royal Gold",
+    tagline:
+      "Opulent champagne-gold foil embossing on rich obsidian silk with grand monogram seal and VIP concierge flow.",
+    coverStyle: "curtain",
+    tier: "VIP Custom",
+    defaultCoupleId: "channara-mealea",
+    coverImage: "/images/templates/imperial-champagne.jpg",
+    venueName: "The Premier Centre Sen Sok",
+    venueAddress: "Sen Sok District, Phnom Penh, Cambodia",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl("The Premier Centre Sen Sok Phnom Penh"),
+    mapDirectUrl: buildGoogleMapsDirectUrl("The Premier Centre Sen Sok Phnom Penh"),
+    musicTrack: "Imperial Gold Prelude (Demo Melody)",
+    gallery: DEMO_GALLERY_PHOTOS,
+    theme: {
+      pageBg: "#14110E",
+      surfaceBg: "#1E1914",
+      cardBg: "#262018",
+      accent: "#E1BE75",
+      accentSoft: "rgba(225, 190, 117, 0.14)",
+      text: "#FBF5E8",
+      muted: "#C4B49A",
+      border: "rgba(225, 190, 117, 0.36)",
+      buttonBg: "#E1BE75",
+      buttonText: "#14110E",
+      isDark: true,
+    },
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "ic",
+      "2027-12-27",
+      "The Premier Centre Sen Sok",
+      "Royal Morning Procession",
+      "Imperial Champagne Gala Dinner"
+    ),
+  },
+
+  "golden-palace": {
+    slug: "golden-palace",
+    name: "Golden Palace",
+    khmerName: "វិមានមាស",
+    category: "Royal Gold",
+    tagline:
+      "Luminous warm-gold archways, regal double borders, and dignified Khmer-English ceremony program layout.",
+    coverStyle: "arch",
+    tier: "Premium",
+    defaultCoupleId: "kosal-dalis",
+    coverImage: "/images/templates/golden-palace.jpg",
+    venueName: "Garden City Hotel, Phnom Penh",
+    venueAddress: "Prek Pnov, Phnom Penh, Cambodia",
+    mapEmbedUrl: buildGoogleMapsEmbedUrl("Garden City Hotel Phnom Penh"),
+    mapDirectUrl: buildGoogleMapsDirectUrl("Garden City Hotel Phnom Penh"),
+    musicTrack: "Palace Morning Suite (Demo Melody)",
+    gallery: DEMO_GALLERY_PHOTOS,
+    theme: {
+      pageBg: "#F6EFE1",
+      surfaceBg: "#EDE3CE",
+      cardBg: "#FFFDF8",
+      accent: "#967029",
+      accentSoft: "rgba(168, 129, 53, 0.14)",
+      text: "#241D14",
+      muted: "#6B5D47",
+      border: "rgba(168, 129, 53, 0.34)",
+      buttonBg: "#241D14",
+      buttonText: "#F6EFE1",
+      isDark: false,
+    },
+    story: DEFAULT_STORY,
+    schedule: makeSchedule(
+      "gp",
+      "2028-01-16",
+      "Garden City Hotel",
+      "Golden Archway Morning Rituals",
+      "Grand Palace Banquet"
+    ),
   },
 };
 
 export const PREVIEW_SLUGS: PreviewSlug[] = [
-  "royal-khmer",
-  "modern-minimal",
-  "floral-romance",
+  "angkor-heritage",
+  "romduol-silk",
+  "atelier-ivory",
+  "monochrome-vows",
+  "jardin-de-rose",
+  "blossom-peony",
+  "imperial-champagne",
+  "golden-palace",
 ];
 
 export function isValidPreviewSlug(slug: string): slug is PreviewSlug {
   return slug in PREVIEW_TEMPLATES;
 }
 
-export function mapLandingCategoryToPreviewSlug(
-  category: string
-): PreviewSlug {
-  switch (category) {
+export function resolvePreviewSlug(slugOrCategory: string): PreviewSlug {
+  if (isValidPreviewSlug(slugOrCategory)) return slugOrCategory;
+  if (slugOrCategory in LEGACY_PREVIEW_REDIRECTS) {
+    return LEGACY_PREVIEW_REDIRECTS[slugOrCategory];
+  }
+  switch (slugOrCategory) {
     case "Traditional Khmer":
-    case "Royal Gold":
-      return "royal-khmer";
+      return "angkor-heritage";
     case "Modern Minimalist":
-      return "modern-minimal";
+      return "atelier-ivory";
     case "Floral Luxury":
-      return "floral-romance";
+      return "jardin-de-rose";
+    case "Royal Gold":
+      return "imperial-champagne";
     default:
-      return "royal-khmer";
+      return "angkor-heritage";
   }
 }

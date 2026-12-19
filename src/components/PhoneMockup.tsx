@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   MapPin,
@@ -9,9 +9,10 @@ import {
   Heart,
   QrCode,
   Calendar,
-  CheckCircle2,
   Sparkles,
+  ExternalLink,
 } from "lucide-react";
+import { buildGoogleMapsDirectUrl, formatWeddingDateEn } from "@/lib/date/format";
 
 type PhoneTab = "cover" | "details" | "rsvp" | "khqr";
 
@@ -22,7 +23,10 @@ interface CountdownState {
   seconds: number;
 }
 
-const TARGET_DATE = new Date("2027-02-14T08:00:00+07:00").getTime();
+const DEMO_ISO_DATE = "2027-02-14";
+const TARGET_DATE = new Date(`${DEMO_ISO_DATE}T08:00:00+07:00`).getTime();
+const DEMO_VENUE_QUERY = "Sofitel Phnom Penh Phokeethra";
+const DEMO_MELODY_NOTES = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63];
 
 function computeCountdown(): CountdownState {
   const diff = Math.max(0, TARGET_DATE - Date.now());
@@ -36,15 +40,20 @@ function computeCountdown(): CountdownState {
 
 export function PhoneMockup() {
   const [activeTab, setActiveTab] = useState<PhoneTab>("cover");
-  const [musicOn, setMusicOn] = useState(true);
+  // Starts silent so label honestly says "Play demo music" until tapped
+  const [musicOn, setMusicOn] = useState(false);
   const [rsvpSent, setRsvpSent] = useState(false);
   const [guestCount, setGuestCount] = useState(2);
   const [countdown, setCountdown] = useState<CountdownState>({
-    days: 62,
-    hours: 14,
-    minutes: 28,
-    seconds: 45,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
   });
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const noteStepRef = useRef(0);
 
   useEffect(() => {
     const update = () => setCountdown(computeCountdown());
@@ -53,63 +62,88 @@ export function PhoneMockup() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    const stopAudio = () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (audioCtxRef.current && audioCtxRef.current.state === "running") {
+        audioCtxRef.current.suspend().catch(() => {});
+      }
+    };
+
+    if (!musicOn) {
+      stopAudio();
+      return;
+    }
+
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      const ctx = audioCtxRef.current;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+
+      const playChime = () => {
+        if (!ctx || ctx.state !== "running") return;
+        const now = ctx.currentTime;
+        const freq =
+          DEMO_MELODY_NOTES[noteStepRef.current % DEMO_MELODY_NOTES.length];
+        noteStepRef.current += 1;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.025, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.0);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.05);
+      };
+
+      playChime();
+      timerRef.current = setInterval(playChime, 1100);
+    } catch {
+      // Ignore Web Audio blocks cleanly
+    }
+
+    return stopAudio;
+  }, [musicOn]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+      }
+    };
+  }, []);
+
   return (
-    <div className="relative mx-auto flex items-center justify-center py-6 sm:py-8">
+    <div className="relative mx-auto flex flex-col items-center justify-center py-4 sm:py-6">
       {/* Ambient Champagne Glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-6 rounded-full bg-radial from-gold/25 via-blush/30 to-transparent blur-3xl"
+        className="pointer-events-none absolute inset-0 rounded-full bg-radial from-gold/25 via-blush/25 to-transparent blur-3xl"
       />
-
-      {/* Floating Glass Badge: Live RSVP */}
-      <motion.div
-        initial={{ opacity: 0, x: -24 }}
-        animate={{ opacity: 1, x: 0, y: [0, -7, 0] }}
-        transition={{
-          opacity: { duration: 0.6, delay: 0.4 },
-          x: { duration: 0.6, delay: 0.4 },
-          y: { duration: 4.5, repeat: Infinity, ease: "easeInOut" },
-        }}
-        className="hidden sm:flex absolute left-0 xl:-left-8 top-16 z-20 items-center gap-3 rounded-2xl glass-card border border-gold/30 px-4 py-3 shadow-[0_14px_34px_rgba(28,27,26,0.10)]"
-      >
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 text-gold-dark">
-          <CheckCircle2 className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="text-[11px] font-semibold text-charcoal leading-tight">
-            Sophea &amp; Dara RSVP&apos;d
-          </p>
-          <p className="text-[10px] text-muted mt-0.5">
-            Attending • 2 Guests • Just now
-          </p>
-        </div>
-      </motion.div>
-
-      {/* Floating Glass Badge: KHQR */}
-      <motion.div
-        initial={{ opacity: 0, x: 24 }}
-        animate={{ opacity: 1, x: 0, y: [0, 8, 0] }}
-        transition={{
-          opacity: { duration: 0.6, delay: 0.55 },
-          x: { duration: 0.6, delay: 0.55 },
-          y: { duration: 5.2, repeat: Infinity, ease: "easeInOut" },
-        }}
-        className="hidden sm:flex absolute right-0 xl:-right-6 bottom-20 z-20 items-center gap-2.5 rounded-2xl bg-charcoal text-ivory border border-gold/40 px-4 py-3 shadow-[0_16px_38px_rgba(28,27,26,0.22)]"
-      >
-        <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gold/20 text-gold-light">
-          <QrCode className="h-4 w-4" />
-        </div>
-        <div>
-          <p className="font-khmer text-[11px] font-medium text-gold-light leading-tight">
-            ចងដៃតាម KHQR
-          </p>
-          <p className="text-[10px] text-ivory/75 mt-0.5">ABA &amp; Bakong Ready</p>
-        </div>
-      </motion.div>
 
       {/* Main Floating Smartphone */}
       <motion.div
-        animate={{ y: [0, -10, 0] }}
+        animate={{ y: [0, -8, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
         className="relative z-10 w-[296px] sm:w-[320px] rounded-[46px] bg-charcoal p-[11px] shadow-[0_32px_70px_rgba(28,27,26,0.28)] ring-1 ring-gold/40"
       >
@@ -120,12 +154,16 @@ export function PhoneMockup() {
         <div className="relative h-[590px] sm:h-[612px] w-full overflow-hidden rounded-[36px] bg-[#FAF6EE] flex flex-col">
           {/* Dynamic Island + Top Bar */}
           <div className="relative z-20 flex items-center justify-between px-5 pt-3 pb-2 bg-[#FAF6EE]/90 backdrop-blur-sm">
-            <span className="text-[10px] font-semibold text-charcoal/70">9:41</span>
+            <span className="text-[10px] font-semibold text-gold-dark uppercase tracking-wider">
+              Demo
+            </span>
             <div className="h-5 w-24 rounded-full bg-charcoal" />
             <button
               type="button"
               onClick={() => setMusicOn((prev) => !prev)}
-              aria-label={musicOn ? "Mute invitation music" : "Play invitation music"}
+              aria-label={musicOn ? "Pause demo music" : "Play demo music"}
+              aria-pressed={musicOn}
+              title={musicOn ? "Pause demo music" : "Play demo music"}
               className="flex h-6 w-6 items-center justify-center rounded-full bg-gold/15 text-gold-dark hover:bg-gold/25 transition-colors"
             >
               {musicOn ? (
@@ -175,7 +213,7 @@ export function PhoneMockup() {
                     </p>
                     <div className="my-3 h-px w-20 gold-divider" />
                     <p className="text-[11px] text-ivory/80">
-                      Sunday, 14 February 2027
+                      {formatWeddingDateEn(DEMO_ISO_DATE)}
                     </p>
                     <p className="text-[10px] text-ivory/60 mt-0.5">
                       Sofitel Phnom Penh Phokeethra
@@ -270,13 +308,19 @@ export function PhoneMockup() {
                         <MapPin className="h-4 w-4" />
                       </div>
                     </div>
-                    <div className="mt-3 h-24 rounded-xl bg-gradient-to-br from-cream-dark via-cream to-blush/50 border border-gold/20 relative overflow-hidden flex items-center justify-center">
+                    <a
+                      href={buildGoogleMapsDirectUrl(DEMO_VENUE_QUERY)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 h-24 rounded-xl bg-gradient-to-br from-cream-dark via-cream to-blush/50 border border-gold/25 relative overflow-hidden flex items-center justify-center group"
+                    >
                       <div className="absolute inset-0 opacity-30 bg-[radial-gradient(#c6a15b_1px,transparent_1px)] [background-size:12px_12px]" />
-                      <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-[10px] font-medium text-ivory shadow-sm">
+                      <span className="relative z-10 inline-flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-[10px] font-medium text-ivory shadow-sm group-hover:bg-charcoal-soft transition-colors">
                         <MapPin className="h-3 w-3 text-gold" />
-                        Open in Google Maps
+                        <span>Open in Google Maps</span>
+                        <ExternalLink className="h-2.5 w-2.5 text-gold-light" />
                       </span>
-                    </div>
+                    </a>
                   </div>
                 </motion.div>
               )}
@@ -444,6 +488,19 @@ export function PhoneMockup() {
           </div>
         </div>
       </motion.div>
+
+      {/* Non-overlapping feature badges cleanly below phone at all breakpoints */}
+      <div className="relative z-10 mt-5 flex flex-wrap items-center justify-center gap-2.5 max-w-sm">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-medium text-charcoal shadow-xs">
+          <Sparkles className="h-3 w-3 text-gold-dark" />
+          <span className="font-khmer">ទម្រង់សាកល្បង</span>
+          <span>• Interactive Demo</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-charcoal border border-gold/35 px-3 py-1.5 text-[11px] font-medium text-ivory shadow-xs">
+          <QrCode className="h-3 w-3 text-gold-light" />
+          <span>KHQR (Premium+)</span>
+        </span>
+      </div>
     </div>
   );
 }

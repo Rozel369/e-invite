@@ -12,6 +12,7 @@ import {
   MAX_PHONE_LENGTH,
   normalizePhone,
 } from "@/lib/security/validation";
+import { isTemplateAllowedForPackage } from "@/lib/pricing/tiers";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import {
   formatPackagePrice,
@@ -257,6 +258,15 @@ export async function submitQuickOrderAction(
         ok: false,
         error:
           "គំរូធៀបការដែលអ្នកជ្រើសរើសមិនមានក្នុងប្រព័ន្ធទេ។ / Selected template was not found. Please refresh and try again.",
+      };
+    }
+
+    // Server-side tier enforcement: prevent ordering a higher-tier template on a lower package
+    const templateTier = matchedTpl.demo_config_json?.tier ?? "Premium";
+    if (!isTemplateAllowedForPackage(templateTier, matchedPkg.name_en)) {
+      return {
+        ok: false,
+        error: `គំរូ "${matchedTpl.title}" តម្រូវឱ្យប្រើកញ្ចប់ ${templateTier} ឡើងទៅ។ សូមដំឡើងកញ្ចប់តម្លៃ ឬជ្រើសរើសគំរូផ្សេង។ / "${matchedTpl.title}" requires the ${templateTier} package or higher.`,
       };
     }
 

@@ -4,6 +4,12 @@ import {
   type TemplateCategory,
   type WeddingTemplate,
 } from "@/data/landing-data";
+import { formatShortDateEn } from "@/lib/date/format";
+import type {
+  DemoGalleryPhoto,
+  ScheduleEvent,
+  StoryMilestone,
+} from "@/data/preview-templates";
 
 export type TemplateCategoryValue = Exclude<TemplateCategory, "All">;
 
@@ -12,6 +18,7 @@ export interface TemplateDemoConfig {
   tier?: "Basic" | "Premium" | "VIP Custom";
   coupleEn?: string;
   coupleKh?: string;
+  isoDate?: string;
   date?: string;
   venue?: string;
   description?: string;
@@ -32,6 +39,7 @@ export interface TemplateRow {
   thumbnail_url: string | null;
   demo_config_json: TemplateDemoConfig;
   is_featured: boolean;
+  sort_order?: number;
   created_at: string;
 }
 
@@ -79,6 +87,47 @@ export interface OrderRsvpRow {
   created_at?: string;
 }
 
+export interface InvitationRow {
+  id: string;
+  slug: string;
+  template_slug: string;
+  package_tier: "Basic" | "Premium" | "VIP Custom";
+  groom_en: string;
+  bride_en: string;
+  groom_kh: string;
+  bride_kh: string;
+  parents_groom: string | null;
+  parents_bride: string | null;
+  event_date: string; // YYYY-MM-DD
+  venue_name: string;
+  venue_address: string;
+  map_embed_url: string | null;
+  map_direct_url: string | null;
+  story_json: StoryMilestone[];
+  schedule_json: ScheduleEvent[];
+  gallery_urls: (string | DemoGalleryPhoto)[];
+  music_url: string | null;
+  music_title: string | null;
+  khqr_usd_url: string | null;
+  khqr_khr_url: string | null;
+  bank_account_usd: string | null;
+  bank_account_khr: string | null;
+  is_published: boolean;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export interface RsvpRow {
+  id: string;
+  invitation_id: string;
+  guest_name: string;
+  status: "attending" | "declined";
+  guest_count: number;
+  wish_message: string | null;
+  invited_guest_label: string | null;
+  created_at: string;
+}
+
 export interface SiteContentData {
   templates: TemplateRow[];
   pricingPackages: PricingPackageRow[];
@@ -89,7 +138,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsRow = {
   id: 1,
   hero_title: "Timeless Digital Wedding Invitations, Crafted for Forever",
   hero_subtitle:
-    "Elevate your celebration with bilingual Khmer & English e-invitations featuring live RSVP tracking, Google Maps navigation, romantic music, and seamless KHQR Angpao blessing integration.",
+    "Elevate your celebration with bilingual Khmer & English e-invitations featuring live RSVP tracking, Google Maps navigation, and — on Premium & VIP plans — romantic music, personalized guest links, and KHQR Angpao integration.",
   telegram_username: "roselpo",
   contact_phone: "+855 12 888 999",
   khqr_image_url: null,
@@ -99,20 +148,22 @@ export const DEFAULT_TEMPLATE_ROWS: TemplateRow[] = WEDDING_TEMPLATES.map(
   (tpl, idx) => ({
     id: tpl.id,
     title: tpl.name,
-    slug: tpl.id,
+    slug: tpl.slug ?? tpl.id,
     category: tpl.category,
-    thumbnail_url: null,
+    thumbnail_url: tpl.coverImage ?? `/images/templates/${tpl.slug ?? tpl.id}.jpg`,
     demo_config_json: {
       khmerName: tpl.khmerName,
       tier: tpl.tier,
       coupleEn: tpl.coupleEn,
       coupleKh: tpl.coupleKh,
+      isoDate: tpl.isoDate,
       date: tpl.date,
       venue: tpl.venue,
       description: tpl.description,
       palette: tpl.palette,
     },
     is_featured: Boolean(tpl.popular),
+    sort_order: tpl.sortOrder ?? idx + 1,
     created_at: new Date(Date.UTC(2026, 0, idx + 1)).toISOString(),
   })
 );
@@ -164,6 +215,32 @@ export const DEFAULT_PALETTES_BY_CATEGORY: Record<
   },
 };
 
+const KNOWN_TEMPLATE_COVERS = new Set(
+  WEDDING_TEMPLATES.map((t) => t.slug ?? t.id)
+);
+
+export function getTemplateCoverUrl(row: Pick<TemplateRow, "slug" | "thumbnail_url">): string | null {
+  if (row.thumbnail_url && row.thumbnail_url.trim()) {
+    return row.thumbnail_url.trim();
+  }
+  if (KNOWN_TEMPLATE_COVERS.has(row.slug)) {
+    return `/images/templates/${row.slug}.jpg`;
+  }
+  return null;
+}
+
+/**
+ * Deterministic ordering identical across landing grid, admin list, and order drawer.
+ */
+export function sortTemplatesDeterministically(rows: TemplateRow[]): TemplateRow[] {
+  return [...rows].sort((a, b) => {
+    const orderA = typeof a.sort_order === "number" && a.sort_order > 0 ? a.sort_order : 999;
+    const orderB = typeof b.sort_order === "number" && b.sort_order > 0 ? b.sort_order : 999;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.slug.localeCompare(b.slug);
+  });
+}
+
 export function templateRowToWeddingTemplate(
   row: TemplateRow
 ): WeddingTemplate & { thumbnailUrl?: string | null; slug: string } {
@@ -171,24 +248,32 @@ export function templateRowToWeddingTemplate(
   const fallbackPalette =
     DEFAULT_PALETTES_BY_CATEGORY[row.category] ??
     DEFAULT_PALETTES_BY_CATEGORY["Traditional Khmer"];
+  const isoDate = cfg.isoDate || "2027-02-14";
+  const computedDate = cfg.isoDate
+    ? formatShortDateEn(cfg.isoDate)
+    : cfg.date || "14 February 2027";
+  const coverUrl = getTemplateCoverUrl(row);
 
   return {
     id: row.id,
     slug: row.slug,
+    sortOrder: row.sort_order,
     name: row.title,
     khmerName: cfg.khmerName || "គំរូធៀបការប្រណីត",
     category: row.category,
     tier: cfg.tier || "Premium",
     coupleEn: cfg.coupleEn || "Sovann & Bopha",
     coupleKh: cfg.coupleKh || "សុវណ្ណ & បុប្ផា",
-    date: cfg.date || "14 February 2027",
+    isoDate,
+    date: computedDate,
     venue: cfg.venue || "Phnom Penh, Cambodia",
     description:
       cfg.description ||
       "Bilingual Khmer & English digital wedding invitation crafted for modern celebrations.",
+    coverImage: coverUrl ?? undefined,
     palette: cfg.palette || fallbackPalette,
     popular: row.is_featured,
-    thumbnailUrl: row.thumbnail_url,
+    thumbnailUrl: coverUrl,
   };
 }
 

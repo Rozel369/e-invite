@@ -6,6 +6,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   DEFAULT_TEMPLATE_ROWS,
   normalizeFeaturesArray,
+  sortTemplatesDeterministically,
   type PricingPackageRow,
   type SiteContentData,
   type SiteSettingsRow,
@@ -16,18 +17,14 @@ export async function fetchSiteContentBrowser(): Promise<SiteContentData> {
   const supabase = createBrowserSupabaseClient();
   if (!supabase) {
     return {
-      templates: DEFAULT_TEMPLATE_ROWS,
+      templates: sortTemplatesDeterministically(DEFAULT_TEMPLATE_ROWS),
       pricingPackages: DEFAULT_PRICING_PACKAGES,
       siteSettings: DEFAULT_SITE_SETTINGS,
     };
   }
 
   const [templatesRes, pricingRes, settingsRes] = await Promise.all([
-    supabase
-      .from("templates")
-      .select("*")
-      .order("is_featured", { ascending: false })
-      .order("created_at", { ascending: false }),
+    supabase.from("templates").select("*").order("slug", { ascending: true }),
     supabase
       .from("pricing_packages")
       .select("*")
@@ -35,10 +32,13 @@ export async function fetchSiteContentBrowser(): Promise<SiteContentData> {
     supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
   ]);
 
-  const templates: TemplateRow[] =
+  const rawTemplates: TemplateRow[] =
     !templatesRes.error && templatesRes.data && templatesRes.data.length > 0
       ? (templatesRes.data as TemplateRow[])
       : DEFAULT_TEMPLATE_ROWS;
+
+  // Deterministic order everywhere: sort_order asc, slug asc
+  const templates = sortTemplatesDeterministically(rawTemplates);
 
   const pricingPackages: PricingPackageRow[] =
     !pricingRes.error && pricingRes.data && pricingRes.data.length > 0

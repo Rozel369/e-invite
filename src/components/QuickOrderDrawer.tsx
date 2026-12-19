@@ -21,7 +21,12 @@ import {
 } from "lucide-react";
 import { submitQuickOrderAction } from "@/app/actions/orders";
 import {
+  isTemplateAllowedForPackage,
+  normalizeTierName,
+} from "@/lib/pricing/tiers";
+import {
   formatPackagePrice,
+  sortTemplatesDeterministically,
   type PricingPackageRow,
   type SiteSettingsRow,
   type TemplateRow,
@@ -188,15 +193,37 @@ function QuickOrderDrawerBody({
     [activePackageObj]
   );
 
+  const orderedTemplates = useMemo(
+    () => sortTemplatesDeterministically(templates),
+    [templates]
+  );
+
+  const selectedTemplateRow = useMemo(
+    () =>
+      orderedTemplates.find(
+        (t) =>
+          t.title.toLowerCase() === selectedTemplate.toLowerCase() ||
+          t.slug.toLowerCase() === selectedTemplate.toLowerCase()
+      ) ?? null,
+    [orderedTemplates, selectedTemplate]
+  );
+
+  const requiredTemplateTier =
+    selectedTemplateRow?.demo_config_json?.tier ?? null;
+
   const templateOptions = useMemo(() => {
-    const titles = templates.map((t) => ({
-      title: t.title,
-      label: `${t.title}${
-        t.demo_config_json?.khmerName
-          ? ` (${t.demo_config_json.khmerName})`
-          : ""
-      } — ${t.category}`,
-    }));
+    const titles = orderedTemplates.map((t) => {
+      const tier = t.demo_config_json?.tier ?? "Premium";
+      return {
+        title: t.title,
+        tier,
+        label: `${t.title}${
+          t.demo_config_json?.khmerName
+            ? ` (${t.demo_config_json.khmerName})`
+            : ""
+        } — ${tier}`,
+      };
+    });
     if (
       selectedTemplate &&
       selectedTemplate !== "Decide later with concierge" &&
@@ -204,11 +231,25 @@ function QuickOrderDrawerBody({
     ) {
       titles.unshift({
         title: selectedTemplate,
+        tier: "Premium",
         label: selectedTemplate,
       });
     }
     return titles;
-  }, [templates, selectedTemplate]);
+  }, [orderedTemplates, selectedTemplate]);
+
+  // If user switches to a template requiring a higher tier, auto-upgrade package selection
+  const handleTemplateChange = (nextTitle: string) => {
+    setSelectedTemplate(nextTitle);
+    const tpl = orderedTemplates.find((t) => t.title === nextTitle);
+    const reqTier = tpl?.demo_config_json?.tier;
+    if (reqTier && !isTemplateAllowedForPackage(reqTier, selectedPackage)) {
+      const matchingPkg = pricingPackages.find(
+        (p) => normalizeTierName(p.name_en) === normalizeTierName(reqTier)
+      );
+      if (matchingPkg) setSelectedPackage(matchingPkg.name_en);
+    }
+  };
 
   const telegramHandle =
     (siteSettings.telegram_username || DEFAULT_TELEGRAM_HANDLE)
@@ -242,6 +283,16 @@ function QuickOrderDrawerBody({
     }
     if (!phone.trim()) {
       setError("Please enter your Phone or Telegram number.");
+      return;
+    }
+
+    if (
+      requiredTemplateTier &&
+      !isTemplateAllowedForPackage(requiredTemplateTier, selectedPackage)
+    ) {
+      setError(
+        `គំរូ "${selectedTemplate}" តម្រូវឱ្យប្រើកញ្ចប់ ${requiredTemplateTier} ឡើងទៅ។ / "${selectedTemplate}" requires the ${requiredTemplateTier} package or higher.`
+      );
       return;
     }
 
@@ -750,7 +801,7 @@ function QuickOrderDrawerBody({
                       <select
                         id="quick-order-template"
                         value={selectedTemplate}
-                        onChange={(e) => setSelectedTemplate(e.target.value)}
+                        onChange={(e) => handleTemplateChange(e.target.value)}
                         className="w-full rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-sm text-charcoal focus:border-gold focus:bg-ivory focus:outline-none transition-colors"
                       >
                         {templateOptions.map((opt) => (
@@ -780,6 +831,12 @@ function QuickOrderDrawerBody({
                           const active =
                             pkg.name_en.toLowerCase() ===
                             selectedPackage.toLowerCase();
+                          const allowed = requiredTemplateTier
+                            ? isTemplateAllowedForPackage(
+                                requiredTemplateTier,
+                                pkg.name_en
+                              )
+                            : true;
                           const priceLabel = formatPackagePrice(
                             pkg.price,
                             pkg.currency
@@ -788,9 +845,12 @@ function QuickOrderDrawerBody({
                             <button
                               key={pkg.id}
                               type="button"
+                              disabled={!allowed}
                               onClick={() => setSelectedPackage(pkg.name_en)}
                               className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all ${
-                                active
+                                !allowed
+                                  ? "border-gold/15 bg-cream/40 text-muted opacity-55 cursor-not-allowed"
+                                  : active
                                   ? "border-gold bg-charcoal text-ivory shadow-sm"
                                   : "border-gold/25 bg-cream text-charcoal hover:border-gold/60"
                               }`}
@@ -806,7 +866,7 @@ function QuickOrderDrawerBody({
                                   {active && <Check className="h-3 w-3" />}
                                 </span>
                                 <div>
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2 flex-wrap">
                                     <span className="text-sm font-semibold">
                                       {pkg.name_en}
                                     </span>
@@ -819,6 +879,11 @@ function QuickOrderDrawerBody({
                                         }`}
                                       >
                                         Popular
+                                      </span>
+                                    )}
+                                    {!allowed && requiredTemplateTier && (
+                                      <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[9px] font-semibold text-stone-700">
+                                        Requires {requiredTemplateTier}+
                                       </span>
                                     )}
                                   </div>

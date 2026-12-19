@@ -14,16 +14,21 @@ import {
   Users,
   MessageSquareHeart,
 } from "lucide-react";
+import { submitRsvpAction } from "@/app/actions/rsvps";
 import {
-  INITIAL_WISHES,
+  DEMO_GALLERY_PHOTOS,
+  INITIAL_DEMO_WISHES,
+  type DemoGalleryPhoto,
   type GuestWish,
   type PreviewTemplateConfig,
   type SampleCouple,
   type ScheduleEvent,
 } from "@/data/preview-templates";
+import { getTierPolicy } from "@/lib/pricing/tiers";
 import { CoverOverlay } from "./CoverOverlay";
 import { MusicPlayerToggle } from "./MusicPlayerToggle";
 import { KhqrGiftModal } from "./KhqrGiftModal";
+import { PhotoGalleryMasonry } from "./PhotoGalleryMasonry";
 
 interface InvitationExperienceProps {
   template: PreviewTemplateConfig;
@@ -33,6 +38,13 @@ interface InvitationExperienceProps {
   onOpenCover: () => void;
   musicPlaying: boolean;
   onToggleMusic: () => void;
+  isDemo?: boolean;
+  liveInvitationId?: string;
+  invitedGuestName?: string | null;
+  galleryPhotos?: DemoGalleryPhoto[];
+  khqrUsdUrl?: string | null;
+  khqrKhrUrl?: string | null;
+  musicUrl?: string | null;
 }
 
 interface CountdownState {
@@ -104,27 +116,50 @@ export function InvitationExperience({
   onOpenCover,
   musicPlaying,
   onToggleMusic,
+  isDemo = true,
+  liveInvitationId,
+  invitedGuestName = null,
+  galleryPhotos,
+  khqrUsdUrl = null,
+  khqrKhrUrl = null,
+  musicUrl = null,
 }: InvitationExperienceProps) {
   const { theme } = template;
   const isCompact = viewportMode === "mobile";
+  const tierPolicy = getTierPolicy(template.tier);
+  const effectiveInvitedGuest =
+    tierPolicy.includesPersonalizedGuestUrl && invitedGuestName
+      ? invitedGuestName.trim().slice(0, 100)
+      : null;
+  const activeGallery =
+    galleryPhotos && galleryPhotos.length > 0
+      ? galleryPhotos
+      : isDemo
+      ? template.gallery || DEMO_GALLERY_PHOTOS
+      : [];
 
   // Live countdown
   const [countdown, setCountdown] = useState<CountdownState>({
-    days: 62,
-    hours: 11,
-    minutes: 34,
-    seconds: 18,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
   });
 
   // RSVP Form State
-  const [guestName, setGuestName] = useState("");
+  const [guestName, setGuestName] = useState(effectiveInvitedGuest ?? "");
   const [attendance, setAttendance] = useState<"attending" | "declined">(
     "attending"
   );
   const [guestCount, setGuestCount] = useState(2);
   const [wishesText, setWishesText] = useState("");
+  const [honeypot, setHoneypot] = useState("");
+  const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
+  const [rsvpError, setRsvpError] = useState<string | null>(null);
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
-  const [wishesList, setWishesList] = useState<GuestWish[]>(INITIAL_WISHES);
+  const [wishesList, setWishesList] = useState<GuestWish[]>(
+    isDemo ? INITIAL_DEMO_WISHES : []
+  );
 
   // KHQR Gift Modal State
   const [khqrOpen, setKhqrOpen] = useState(false);
@@ -154,10 +189,38 @@ export function InvitationExperience({
     setTimeout(() => setAddedEventId(null), 2600);
   };
 
-  const handleRsvpSubmit = (e: React.FormEvent) => {
+  const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setRsvpError(null);
     if (!guestName.trim()) return;
 
+    if (!isDemo && liveInvitationId) {
+      setRsvpSubmitting(true);
+      const res = await submitRsvpAction({
+        invitationId: liveInvitationId,
+        guestName: guestName.trim(),
+        status: attendance,
+        guestCount: attendance === "attending" ? guestCount : 0,
+        wishMessage: wishesText.trim() || undefined,
+        invitedGuestLabel: effectiveInvitedGuest ?? undefined,
+        website: honeypot,
+      });
+      setRsvpSubmitting(false);
+
+      if (!res.ok) {
+        setRsvpError(
+          res.error ?? "Unable to save your RSVP right now. Please try again."
+        );
+        return;
+      }
+
+      setRsvpSubmitted(true);
+      setGuestName("");
+      setWishesText("");
+      return;
+    }
+
+    // Demo preview local-only submission (clearly labelled as demo)
     const newWish: GuestWish = {
       id: `w-${Date.now()}`,
       name: guestName.trim(),
@@ -166,7 +229,7 @@ export function InvitationExperience({
       message:
         wishesText.trim() ||
         "Wishing you a joyful and blessed wedding day together!",
-      timestamp: "Just now",
+      timestamp: "Demo entry (not saved)",
     };
 
     setWishesList((prev) => [newWish, ...prev]);
@@ -191,6 +254,7 @@ export function InvitationExperience({
         couple={couple}
         isOpen={coverOpen}
         onOpen={onOpenCover}
+        invitedGuestName={effectiveInvitedGuest}
       />
 
       {/* MAIN INVITATION CONTENT */}
@@ -202,17 +266,16 @@ export function InvitationExperience({
           }`}
         >
           {/* Theme-specific Ambient Background */}
-          {template.slug === "royal-khmer" && (
+          {theme.isDark && (
             <div
               aria-hidden="true"
               style={{
-                background:
-                  "radial-gradient(circle at 50% 18%, rgba(223,190,120,0.18), transparent 65%)",
+                background: `radial-gradient(circle at 50% 18%, ${theme.accent}2E, transparent 65%)`,
               }}
               className="pointer-events-none absolute inset-0"
             />
           )}
-          {template.slug === "floral-romance" && (
+          {template.coverStyle === "arch" && !theme.isDark && (
             <>
               <div
                 aria-hidden="true"
@@ -231,15 +294,15 @@ export function InvitationExperience({
               backgroundColor: theme.surfaceBg,
             }}
             className={`relative mx-auto max-w-2xl border p-7 sm:p-11 ${
-              template.slug === "floral-romance"
+              template.coverStyle === "arch"
                 ? "rounded-t-[160px] rounded-b-[28px]"
-                : template.slug === "modern-minimal"
+                : template.coverStyle === "envelope"
                 ? "rounded-none"
                 : "rounded-[28px]"
             }`}
           >
-            {/* Decorative Inner Border for Royal Khmer */}
-            {template.slug === "royal-khmer" && (
+            {/* Decorative Inner Border for Curtain/Traditional themes */}
+            {template.coverStyle === "curtain" && (
               <div
                 style={{ borderColor: theme.border }}
                 className="pointer-events-none absolute inset-3 rounded-[20px] border border-dashed opacity-70"
@@ -247,6 +310,21 @@ export function InvitationExperience({
             )}
 
             <div className="relative z-10">
+              {effectiveInvitedGuest && (
+                <div
+                  style={{
+                    backgroundColor: theme.accentSoft,
+                    borderColor: theme.border,
+                    color: theme.accent,
+                  }}
+                  className="mb-4 inline-flex flex-col rounded-2xl border px-4 py-2 text-xs"
+                >
+                  <span className="font-khmer text-[10px]">សូមគោរពអញ្ជើញ</span>
+                  <span className="font-serif text-sm font-semibold" style={{ color: theme.text }}>
+                    {effectiveInvitedGuest}
+                  </span>
+                </div>
+              )}
               <p
                 style={{ color: theme.accent }}
                 className="font-khmer-display text-xs sm:text-sm tracking-wide"
@@ -541,6 +619,38 @@ export function InvitationExperience({
           </div>
         </section>
 
+        {/* 3.5. EDITORIAL MASONRY PHOTO GALLERY + LIGHTBOX */}
+        {activeGallery.length > 0 && (
+          <section
+            style={{ borderColor: theme.border }}
+            className={`border-t ${sectionPad}`}
+          >
+            <div className="mx-auto max-w-2xl">
+              <div className="text-center mb-8">
+                <p
+                  style={{ color: theme.accent }}
+                  className="font-khmer text-xs font-semibold uppercase tracking-widest"
+                >
+                  កម្រងរូបភាពអនុស្សាវរីយ៍ • Photo Gallery
+                </p>
+                <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
+                  Cherished Moments
+                </h2>
+              </div>
+
+              <PhotoGalleryMasonry
+                photos={activeGallery}
+                isDemo={isDemo}
+                accentColor={theme.accent}
+                cardBg={theme.cardBg}
+                borderColor={theme.border}
+                textColor={theme.text}
+                mutedColor={theme.muted}
+              />
+            </div>
+          </section>
+        )}
+
         {/* 4. EMBEDDED MAP LOCATION */}
         <section
           style={{ borderColor: theme.border }}
@@ -680,6 +790,30 @@ export function InvitationExperience({
                 </div>
               ) : (
                 <form onSubmit={handleRsvpSubmit} className="space-y-4">
+                  {/* Honeypot field */}
+                  <div aria-hidden="true" className="hidden">
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                    />
+                  </div>
+                  {rsvpError && (
+                    <div className="rounded-xl border border-amber-400/50 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                      {rsvpError}
+                    </div>
+                  )}
+                  {isDemo && (
+                    <p
+                      style={{ color: theme.muted }}
+                      className="text-[11px] font-khmer text-center"
+                    >
+                      ទម្រង់សាកល្បង / Demo RSVP — ការឆ្លើយតបនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។
+                    </p>
+                  )}
                   {/* Guest Name */}
                   <div>
                     <label
@@ -797,146 +931,167 @@ export function InvitationExperience({
 
                   <button
                     type="submit"
+                    disabled={rsvpSubmitting}
                     style={{
                       backgroundColor: theme.buttonBg,
                       color: theme.buttonText,
                     }}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.01]"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.01] disabled:opacity-60"
                   >
                     <Heart className="h-4 w-4" />
-                    <span>Send RSVP &amp; Wish</span>
+                    <span>
+                      {rsvpSubmitting
+                        ? "Saving RSVP..."
+                        : isDemo
+                        ? "Test RSVP (Demo Only)"
+                        : "Send RSVP & Wish • បញ្ជាក់ការចូលរួម"}
+                    </span>
                   </button>
                 </form>
               )}
             </div>
 
-            {/* Live Guest Wishes Wall */}
-            <div className="mt-7 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold">
-                <MessageSquareHeart
-                  style={{ color: theme.accent }}
-                  className="h-4 w-4"
-                />
-                <span>Guest Wishes ({wishesList.length})</span>
-              </div>
-              {wishesList.map((wish) => (
-                <div
-                  key={wish.id}
-                  style={{
-                    backgroundColor: theme.cardBg,
-                    borderColor: theme.border,
-                  }}
-                  className="rounded-2xl border p-4"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-semibold">{wish.name}</p>
-                    <span
-                      style={{
-                        backgroundColor: theme.accentSoft,
-                        color: theme.accent,
-                      }}
-                      className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
-                    >
-                      {wish.status === "attending"
-                        ? `Attending • ${wish.guests}`
-                        : "Sending Wishes"}
-                    </span>
-                  </div>
-                  <p
-                    style={{ color: theme.muted }}
-                    className="mt-2 font-khmer text-xs leading-relaxed"
-                  >
-                    {wish.message}
-                  </p>
-                  <p
-                    style={{ color: theme.muted }}
-                    className="mt-1.5 text-[10px] opacity-70"
-                  >
-                    {wish.timestamp}
-                  </p>
+            {/* Demo Wishes Wall (only shown in preview mode so real guest lists remain private!) */}
+            {isDemo && wishesList.length > 0 && (
+              <div className="mt-7 space-y-3">
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  <MessageSquareHeart
+                    style={{ color: theme.accent }}
+                    className="h-4 w-4"
+                  />
+                  <span>Sample Guest Wishes — Demo ({wishesList.length})</span>
                 </div>
-              ))}
-            </div>
+                {wishesList.map((wish) => (
+                  <div
+                    key={wish.id}
+                    style={{
+                      backgroundColor: theme.cardBg,
+                      borderColor: theme.border,
+                    }}
+                    className="rounded-2xl border p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-semibold">{wish.name}</p>
+                      <span
+                        style={{
+                          backgroundColor: theme.accentSoft,
+                          color: theme.accent,
+                        }}
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                      >
+                        {wish.status === "attending"
+                          ? `Attending • ${wish.guests}`
+                          : "Sending Wishes"}
+                      </span>
+                    </div>
+                    <p
+                      style={{ color: theme.muted }}
+                      className="mt-2 font-khmer text-xs leading-relaxed"
+                    >
+                      {wish.message}
+                    </p>
+                    <p
+                      style={{ color: theme.muted }}
+                      className="mt-1.5 text-[10px] opacity-70"
+                    >
+                      {wish.timestamp}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* 6. KHQR WEDDING GIFT / ANGPAO SECTION */}
-        <section
-          style={{ borderColor: theme.border }}
-          className={`border-t text-center ${sectionPad}`}
-        >
-          <div
-            style={{
-              backgroundColor: theme.cardBg,
-              borderColor: theme.border,
-            }}
-            className="mx-auto max-w-lg rounded-3xl border p-7 sm:p-9"
+        {/* 6. KHQR WEDDING GIFT / ANGPAO SECTION (Premium & VIP only) */}
+        {tierPolicy.includesKhqr && (isDemo || khqrUsdUrl || khqrKhrUrl) && (
+          <section
+            style={{ borderColor: theme.border }}
+            className={`border-t text-center ${sectionPad}`}
           >
             <div
               style={{
-                backgroundColor: theme.accentSoft,
-                color: theme.accent,
+                backgroundColor: theme.cardBg,
+                borderColor: theme.border,
               }}
-              className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
+              className="mx-auto max-w-lg rounded-3xl border p-7 sm:p-9"
             >
-              <QrCode className="h-6 w-6" />
+              <div
+                style={{
+                  backgroundColor: theme.accentSoft,
+                  color: theme.accent,
+                }}
+                className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
+              >
+                <QrCode className="h-6 w-6" />
+              </div>
+              <p
+                style={{ color: theme.accent }}
+                className="mt-4 font-khmer text-xs font-semibold"
+              >
+                ចងដៃតាមរយៈ KHQR • Digital Angpao
+              </p>
+              <h2 className="mt-1.5 font-serif text-2xl font-medium">
+                Wedding Gift &amp; Blessings
+              </h2>
+              <p
+                style={{ color: theme.muted }}
+                className="mt-2.5 text-xs sm:text-sm leading-relaxed"
+              >
+                Your presence is our greatest gift. For loved ones who wish to
+                send a digital blessing or Angpao, you may view our KHQR card
+                below.
+              </p>
+              <button
+                type="button"
+                onClick={() => setKhqrOpen(true)}
+                style={{
+                  backgroundColor: theme.buttonBg,
+                  color: theme.buttonText,
+                }}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-xs sm:text-sm font-semibold shadow-md transition-transform hover:scale-[1.02]"
+              >
+                <QrCode className="h-4 w-4" />
+                <span>
+                  {isDemo
+                    ? "Preview KHQR Card (Demo)"
+                    : "Open KHQR Gift Card"}
+                </span>
+              </button>
             </div>
-            <p
-              style={{ color: theme.accent }}
-              className="mt-4 font-khmer text-xs font-semibold"
-            >
-              ចងដៃតាមរយៈ KHQR • Digital Angpao
-            </p>
-            <h2 className="mt-1.5 font-serif text-2xl font-medium">
-              Wedding Gift &amp; Blessings
-            </h2>
-            <p
-              style={{ color: theme.muted }}
-              className="mt-2.5 text-xs sm:text-sm leading-relaxed"
-            >
-              Your presence is our greatest gift. For loved ones who wish to
-              send a digital blessing or Angpao, you may scan our KHQR code
-              below.
-            </p>
-            <button
-              type="button"
-              onClick={() => setKhqrOpen(true)}
-              style={{
-                backgroundColor: theme.buttonBg,
-                color: theme.buttonText,
-              }}
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 text-xs sm:text-sm font-semibold shadow-md transition-transform hover:scale-[1.02]"
-            >
-              <QrCode className="h-4 w-4" />
-              <span>Open KHQR Gift Card</span>
-            </button>
-          </div>
+          </section>
+        )}
 
-          <div className="mt-10 pb-8 text-center">
-            <Sparkles
-              style={{ color: theme.accent }}
-              className="mx-auto h-4 w-4 opacity-75"
-            />
-            <p className="mt-2 font-serif text-base italic">
-              {couple.groomEn} &amp; {couple.brideEn}
-            </p>
-            <p
-              style={{ color: theme.muted }}
-              className="mt-1 text-[10px] uppercase tracking-widest"
-            >
-              Crafted with E-Invite Cambodia
-            </p>
-          </div>
-        </section>
+        <footer
+          style={{ borderColor: theme.border }}
+          className="border-t px-6 py-10 text-center"
+        >
+          <Sparkles
+            style={{ color: theme.accent }}
+            className="mx-auto h-4 w-4 opacity-75"
+          />
+          <p className="mt-2 font-serif text-base italic">
+            {couple.groomEn} &amp; {couple.brideEn}
+          </p>
+          <p
+            style={{ color: theme.muted }}
+            className="mt-1 text-[10px] uppercase tracking-widest"
+          >
+            Crafted with E-Invite Cambodia
+          </p>
+        </footer>
 
-        {/* FLOATING BACKGROUND MUSIC PLAYER TOGGLE */}
-        <MusicPlayerToggle
-          trackName={template.musicTrack}
-          isPlaying={musicPlaying}
-          onToggle={onToggleMusic}
-          accentColor={theme.accent}
-          isDark={theme.isDark}
-        />
+        {/* FLOATING BACKGROUND MUSIC PLAYER TOGGLE (Premium & VIP only) */}
+        {tierPolicy.includesMusic && (
+          <MusicPlayerToggle
+            trackName={template.musicTrack}
+            isPlaying={musicPlaying}
+            onToggle={onToggleMusic}
+            accentColor={theme.accent}
+            isDark={theme.isDark}
+            audioUrl={musicUrl}
+          />
+        )}
       </div>
 
       {/* KHQR WEDDING GIFT MODAL */}
@@ -944,6 +1099,9 @@ export function InvitationExperience({
         open={khqrOpen}
         onClose={() => setKhqrOpen(false)}
         couple={couple}
+        khqrUsdUrl={khqrUsdUrl}
+        khqrKhrUrl={khqrKhrUrl}
+        isDemo={isDemo}
       />
     </div>
   );

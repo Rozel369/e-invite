@@ -67,8 +67,8 @@ function TemplateEditorModalBody({
   );
   const [coupleEn, setCoupleEn] = useState(cfg.coupleEn ?? "Sovann & Bopha");
   const [coupleKh, setCoupleKh] = useState(cfg.coupleKh ?? "សុវណ្ណ & បុប្ផា");
-  const [date, setDate] = useState(cfg.date ?? "14 February 2027");
-  const [venue, setVenue] = useState(cfg.venue ?? "Phnom Penh, Cambodia");
+  const [date] = useState(cfg.date ?? "14 February 2027");
+  const [venue] = useState(cfg.venue ?? "Phnom Penh, Cambodia");
   const [description, setDescription] = useState(cfg.description ?? "");
 
   const [saving, setSaving] = useState(false);

@@ -12,6 +12,7 @@ interface CoverOverlayProps {
   couple: SampleCouple;
   isOpen: boolean;
   onOpen: () => void;
+  invitedGuestName?: string | null;
 }
 
 export function CoverOverlay({
@@ -19,6 +20,7 @@ export function CoverOverlay({
   couple,
   isOpen,
   onOpen,
+  invitedGuestName,
 }: CoverOverlayProps) {
   const { theme, coverStyle } = template;
 
@@ -184,10 +186,23 @@ export function CoverOverlay({
                 style={{ color: theme.muted }}
                 className="text-xs leading-relaxed"
               >
-                Dear Esteemed Guest
-                <span className="block font-khmer text-[11px] mt-0.5">
-                  សូមគោរពអញ្ជើញភ្ញៀវកិត្តិយស
-                </span>
+                {invitedGuestName ? (
+                  <>
+                    <span className="block font-khmer text-xs font-medium" style={{ color: theme.accent }}>
+                      សូមគោរពអញ្ជើញ
+                    </span>
+                    <span className="block mt-1 font-serif text-base font-semibold" style={{ color: theme.text }}>
+                      {invitedGuestName}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Dear Esteemed Guest
+                    <span className="block font-khmer text-[11px] mt-0.5">
+                      សូមគោរពអញ្ជើញភ្ញៀវកិត្តិយស
+                    </span>
+                  </>
+                )}
               </p>
 
               <p className="mt-3 text-xs font-semibold tracking-wider uppercase">

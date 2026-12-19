@@ -1,28 +1,36 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
   isValidPreviewSlug,
+  LEGACY_PREVIEW_REDIRECTS,
   PREVIEW_SLUGS,
   PREVIEW_TEMPLATES,
 } from "@/data/preview-templates";
 import { TemplatePreviewShell } from "@/components/preview/TemplatePreviewShell";
 
 export function generateStaticParams() {
-  return PREVIEW_SLUGS.map((slug) => ({ slug }));
+  return [
+    ...PREVIEW_SLUGS.map((slug) => ({ slug })),
+    ...Object.keys(LEGACY_PREVIEW_REDIRECTS).map((slug) => ({ slug })),
+  ];
 }
 
 export async function generateMetadata({
   params,
 }: PageProps<"/preview/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  if (!isValidPreviewSlug(slug)) {
+  const resolved = isValidPreviewSlug(slug)
+    ? slug
+    : LEGACY_PREVIEW_REDIRECTS[slug];
+
+  if (!resolved) {
     return {
       title: "Template Not Found | E-Invite",
     };
   }
 
-  const template = PREVIEW_TEMPLATES[slug];
+  const template = PREVIEW_TEMPLATES[resolved];
   return {
     title: `${template.name} (${template.khmerName}) — Live Preview | E-Invite`,
     description: template.tagline,
@@ -35,6 +43,10 @@ async function PreviewContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  if (slug in LEGACY_PREVIEW_REDIRECTS) {
+    redirect(`/preview/${LEGACY_PREVIEW_REDIRECTS[slug]}`);
+  }
 
   if (!isValidPreviewSlug(slug)) {
     notFound();

@@ -110,7 +110,7 @@ export function HeroSection({
                 <ArrowRight className="h-4 w-4 text-gold transition-transform duration-300 group-hover:translate-x-1" />
               </a>
               <Link
-                href="/preview/royal-khmer"
+                href="/preview/angkor-heritage"
                 className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-full border border-gold/45 bg-ivory/90 px-7 py-4 text-sm font-semibold text-charcoal transition-all duration-300 hover:border-gold hover:bg-cream-dark/70"
               >
                 <Heart className="h-4 w-4 text-gold-dark" />
@@ -123,7 +123,7 @@ export function HeroSection({
               {[
                 "Ready in 24 Hours",
                 "Khmer & English Fonts",
-                "Zero Commission KHQR",
+                "KHQR & Music (Premium+)",
               ].map((badge) => (
                 <div key={badge} className="flex items-center gap-2">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-gold/15 text-gold-dark">

@@ -1,8 +1,9 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Check, Minus, Send, Sparkles, Crown, Pencil, Plus } from "lucide-react";
+import { Check, Minus, Send, Sparkles, Crown, Pencil, Plus, ShieldCheck } from "lucide-react";
 import type { WeddingTemplate } from "@/data/landing-data";
+import { getTierPolicy } from "@/lib/pricing/tiers";
 import {
   formatPackagePrice,
   normalizeFeaturesArray,
@@ -102,6 +103,11 @@ export function PricingSection({
             const isFeatured = Boolean(pkg.is_popular);
             const features = normalizeFeaturesArray(pkg.features_array);
             const priceText = formatPackagePrice(pkg.price, pkg.currency);
+            const depositText = formatPackagePrice(
+              Number(pkg.price) / 2,
+              pkg.currency
+            );
+            const policy = getTierPolicy(pkg.name_en);
 
             return (
               <motion.div
@@ -168,6 +174,20 @@ export function PricingSection({
                   >
                     / one-time
                   </span>
+                </div>
+
+                {/* Transparent Payment & Hosting Summary */}
+                <div
+                  className={`mt-3 space-y-1 text-xs ${
+                    isFeatured ? "text-ivory/75" : "text-muted"
+                  }`}
+                >
+                  <p className="font-medium">
+                    50% deposit to start: <strong className={isFeatured ? "text-gold-light" : "text-charcoal"}>{depositText}</strong> • 50% on approval
+                  </p>
+                  <p className="font-khmer text-[11px]">
+                    កក់ ៥០% ដើម្បីចាប់ផ្តើម • {policy.hostingLabelKh}
+                  </p>
                 </div>
 
                 <div
@@ -247,6 +267,53 @@ export function PricingSection({
               </motion.div>
             );
           })}
+        </div>
+
+        {/* TODO(owner): Confirm exact hosting renewal price after 6/12 months & VIP custom domain ownership/renewal cost. */}
+        <div className="mt-10 rounded-3xl border border-gold/25 bg-cream/80 p-6 sm:p-7">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="h-5 w-5 text-gold-dark shrink-0 mt-0.5" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs text-muted leading-relaxed flex-1">
+              <div>
+                <p className="font-semibold text-charcoal">
+                  50/50 Milestone Payment
+                </p>
+                <p className="font-khmer text-[11px] text-gold-dark mt-0.5">
+                  បង់ប្រាក់ ៥០% / ៥០%
+                </p>
+                <p className="mt-1">
+                  Pay 50% deposit to begin design and the remaining 50% only
+                  after you review and approve your invitation.
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-charcoal">
+                  Hosting Duration &amp; Renewal
+                </p>
+                <p className="font-khmer text-[11px] text-gold-dark mt-0.5">
+                  រយៈពេលដំណើរការ &amp; បន្តសុពលភាព
+                </p>
+                <p className="mt-1">
+                  Basic stays live for 6 months after your wedding; Premium &amp;
+                  VIP Custom stay live for 12 months. Message us on Telegram for
+                  optional renewal pricing.
+                </p>
+              </div>
+              <div>
+                <p className="font-semibold text-charcoal">
+                  VIP Custom Domain Policy
+                </p>
+                <p className="font-khmer text-[11px] text-gold-dark mt-0.5">
+                  ដែនផ្ទាល់ខ្លួន (.com) សម្រាប់ VIP
+                </p>
+                <p className="mt-1">
+                  Year 1 registration is included in VIP Custom. Domain
+                  ownership transfer and annual renewal terms are confirmed on
+                  Telegram before you order.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

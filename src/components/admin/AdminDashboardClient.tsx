@@ -11,6 +11,8 @@ import {
   LayoutGrid,
   CreditCard,
   Settings,
+  MailOpen,
+  UserCheck,
   Plus,
   Pencil,
   Trash2,
@@ -32,17 +34,27 @@ import {
   DEFAULT_TEMPLATE_ROWS,
   formatPackagePrice,
   normalizeFeaturesArray,
+  sortTemplatesDeterministically,
+  type InvitationRow,
   type OrderRsvpRow,
   type OrderStatus,
   type PricingPackageRow,
+  type RsvpRow,
   type SiteSettingsRow,
   type TemplateRow,
 } from "@/lib/supabase/types";
 import { TemplateEditorModal } from "./TemplateEditorModal";
 import { PricingEditorModal } from "./PricingEditorModal";
 import { ImageDropzone } from "./ImageDropzone";
+import { InvitationsRsvpAdminPanel } from "./InvitationsRsvpAdminPanel";
 
-type AdminTab = "orders" | "templates" | "pricing" | "settings";
+type AdminTab =
+  | "orders"
+  | "invitations"
+  | "rsvps"
+  | "templates"
+  | "pricing"
+  | "settings";
 
 const ORDER_STATUSES: { value: OrderStatus; label: string; style: string }[] = [
   {
@@ -88,6 +100,8 @@ export function AdminDashboardClient({
 
   // Data state
   const [orders, setOrders] = useState<OrderRsvpRow[]>([]);
+  const [invitations, setInvitations] = useState<InvitationRow[]>([]);
+  const [rsvps, setRsvps] = useState<RsvpRow[]>([]);
   const [templates, setTemplates] = useState<TemplateRow[]>(
     DEFAULT_TEMPLATE_ROWS
   );
@@ -124,29 +138,50 @@ export function AdminDashboardClient({
 
     setLoadingData(true);
     try {
-      const [ordersRes, templatesRes, pricingRes, settingsRes] =
-        await Promise.all([
-          supabase
-            .from("orders_rsvps")
-            .select("*")
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("templates")
-            .select("*")
-            .order("is_featured", { ascending: false })
-            .order("created_at", { ascending: false }),
-          supabase
-            .from("pricing_packages")
-            .select("*")
-            .order("sort_order", { ascending: true }),
-          supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
-        ]);
+      const [
+        ordersRes,
+        invitationsRes,
+        rsvpsRes,
+        templatesRes,
+        pricingRes,
+        settingsRes,
+      ] = await Promise.all([
+        supabase
+          .from("orders_rsvps")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("invitations")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("rsvps")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("templates")
+          .select("*")
+          .order("slug", { ascending: true }),
+        supabase
+          .from("pricing_packages")
+          .select("*")
+          .order("sort_order", { ascending: true }),
+        supabase.from("site_settings").select("*").eq("id", 1).maybeSingle(),
+      ]);
 
       if (!ordersRes.error && ordersRes.data) {
         setOrders(ordersRes.data as OrderRsvpRow[]);
       }
+      if (!invitationsRes.error && invitationsRes.data) {
+        setInvitations(invitationsRes.data as InvitationRow[]);
+      }
+      if (!rsvpsRes.error && rsvpsRes.data) {
+        setRsvps(rsvpsRes.data as RsvpRow[]);
+      }
       if (!templatesRes.error && templatesRes.data) {
-        setTemplates(templatesRes.data as TemplateRow[]);
+        setTemplates(
+          sortTemplatesDeterministically(templatesRes.data as TemplateRow[])
+        );
       }
       if (!pricingRes.error && pricingRes.data) {
         setPricingPackages(
@@ -468,6 +503,18 @@ export function AdminDashboardClient({
               count: orders.length,
             },
             {
+              id: "invitations" as const,
+              label: "Live Invitations",
+              icon: MailOpen,
+              count: invitations.length,
+            },
+            {
+              id: "rsvps" as const,
+              label: "Guest RSVPs",
+              icon: UserCheck,
+              count: rsvps.length,
+            },
+            {
               id: "templates" as const,
               label: "Templates",
               icon: LayoutGrid,
@@ -666,6 +713,17 @@ export function AdminDashboardClient({
               </table>
             </div>
           </section>
+        )}
+
+        {/* TAB: LIVE INVITATIONS & GUEST RSVPS */}
+        {(activeTab === "invitations" || activeTab === "rsvps") && (
+          <InvitationsRsvpAdminPanel
+            mode={activeTab}
+            invitations={invitations}
+            rsvps={rsvps}
+            onInvitationsChange={setInvitations}
+            onRsvpsChange={setRsvps}
+          />
         )}
 
         {/* TAB 2: TEMPLATES MANAGER */}
