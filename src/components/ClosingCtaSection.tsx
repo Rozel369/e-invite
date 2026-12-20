@@ -46,9 +46,7 @@ export function ClosingCtaSection({
 
               <h2
                 className={`mt-4 font-semibold text-ivory text-balance ${
-                  isKh
-                    ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
-                    : "font-serif text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight"
+                  isKh ? "kh-section-title" : "en-section-title"
                 }`}
               >
                 {isKh
@@ -57,12 +55,12 @@ export function ClosingCtaSection({
               </h2>
 
               <p
-                className={`mt-3 text-[15px] sm:text-base text-ivory/85 max-w-[33rem] mx-auto text-pretty ${
-                  isKh ? "font-khmer leading-[1.82]" : "leading-relaxed"
+                className={`mt-3 text-[15px] sm:text-base text-ivory/90 max-w-[38rem] mx-auto text-balance ${
+                  isKh ? "font-khmer leading-[1.86]" : "leading-relaxed"
                 }`}
               >
                 {isKh
-                  ? "បំពេញទម្រង់បញ្ជាទិញរហ័ស ដើម្បីកត់ត្រាព័ត៌មាន ឬផ្ញើសារសួរព័ត៌មានផ្ទាល់តាម Telegram។"
+                  ? "បំពេញទម្រង់បញ្ជាទិញរហ័ស ឬផ្ញើសារសួរព័ត៌មានផ្ទាល់ តាម\u00A0Telegram។"
                   : "Submit the quick order form to reserve your design, or message our team directly on Telegram."}
               </p>
 

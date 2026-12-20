@@ -87,9 +87,7 @@ export function HowItWorksSection({
           </span>
           <h2
             className={`mt-2.5 font-semibold text-emerald text-balance ${
-              isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
-                : "font-serif text-3xl sm:text-4xl lg:text-[2.45rem] leading-tight"
+              isKh ? "kh-section-title" : "en-section-title"
             }`}
           >
             {isKh ? (
@@ -129,8 +127,8 @@ export function HowItWorksSection({
                   </div>
 
                   <h3
-                    className={`mt-4 text-[17px] font-semibold text-charcoal leading-snug ${
-                      isKh ? "font-khmer" : "font-serif text-xl"
+                    className={`mt-4 text-[17px] font-semibold text-charcoal ${
+                      isKh ? "font-khmer leading-[1.65]" : "font-serif text-xl leading-snug"
                     }`}
                   >
                     {isKh ? step.titleKh : step.titleEn}

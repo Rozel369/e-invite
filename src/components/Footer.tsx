@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
-import { Send, Heart, Phone } from "lucide-react";
+import { Send, Heart, Phone, Mail, Clock, MapPin, ArrowUp } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import { getCanonicalTemplateKhName } from "@/lib/i18n/translations";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
 import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
 
@@ -17,6 +20,12 @@ function getSafeContactPhone(raw?: string | null): string | null {
   return trimmed;
 }
 
+// TODO(owner): Supply official contact email (e.g. "hello@anhcheunh.com"). Hidden while null.
+const CONTACT_EMAIL: string | null = null;
+// TODO(owner): Confirm business working hours (e.g. "Daily 8:00 AM – 8:00 PM ICT"). Hidden while null.
+const WORKING_HOURS_KH: string | null = null;
+const WORKING_HOURS_EN: string | null = null;
+
 // TODO(owner): Add official Facebook / Instagram / TikTok URLs and branded @anhcheunh Telegram handle once live.
 const SOCIAL_LINKS: {
   id: "facebook" | "instagram" | "tiktok";
@@ -26,6 +35,13 @@ const SOCIAL_LINKS: {
   { id: "facebook", label: "Facebook", href: null },
   { id: "instagram", label: "Instagram", href: null },
   { id: "tiktok", label: "TikTok", href: null },
+];
+
+const POPULAR_TEMPLATE_LINKS = [
+  { slug: "angkor-heritage", en: "Angkor Heritage", tier: "Premium" },
+  { slug: "jardin-de-rose", en: "Jardin de Rose", tier: "Premium" },
+  { slug: "imperial-champagne", en: "Imperial Champagne", tier: "VIP" },
+  { slug: "blossom-peony", en: "Blossom Peony", tier: "VIP" },
 ];
 
 export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
@@ -39,13 +55,18 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
     ? `tel:${contactPhone.replace(/[^\d+]/g, "")}`
     : null;
   const activeSocials = SOCIAL_LINKS.filter((s) => Boolean(s.href));
+  const workingHours = isKh ? WORKING_HOURS_KH : WORKING_HOURS_EN;
+
+  const handleBackToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   return (
     <footer className="bg-emerald text-ivory border-t border-gold/30">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 sm:py-14">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-9 pb-10 border-b border-gold/20">
-          {/* Brand Column — duplicate tagline removed (already inside logo image) */}
-          <div className="md:col-span-5">
+          {/* Brand Column */}
+          <div className="md:col-span-4">
             <Link href="/" className="inline-flex items-start">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
@@ -58,7 +79,7 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
             </Link>
             <p
               className={`mt-3 max-w-sm text-[15px] text-ivory/85 ${
-                isKh ? "font-khmer leading-[1.8]" : "leading-relaxed text-sm"
+                isKh ? "font-khmer leading-[1.86]" : "leading-relaxed text-sm"
               }`}
             >
               {isKh
@@ -67,13 +88,13 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
             </p>
           </div>
 
-          {/* Navigation — matches exact page order */}
-          <div className="md:col-span-3">
+          {/* Explore & Policies Column */}
+          <div className="md:col-span-2">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold-light">
               {isKh ? "ស្វែងយល់" : "Explore"}
             </h3>
             <ul
-              className={`mt-3.5 space-y-2.5 text-sm text-ivory/80 ${
+              className={`mt-3.5 space-y-2.5 text-sm text-ivory/85 ${
                 isKh ? "font-khmer" : ""
               }`}
             >
@@ -103,54 +124,83 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
                 </a>
               </li>
             </ul>
+          </div>
+
+          {/* Middle Column: Popular Templates & Packages */}
+          <div className="md:col-span-3">
+            <h3 className="text-xs font-semibold uppercase tracking-widest text-gold-light">
+              {isKh ? "គំរូពេញនិយម" : "Popular Templates"}
+            </h3>
+            <ul className="mt-3.5 space-y-2 text-sm text-ivory/85">
+              {POPULAR_TEMPLATE_LINKS.map((item) => (
+                <li key={item.slug}>
+                  <Link
+                    href={`/preview/${item.slug}`}
+                    className="inline-flex items-center gap-2 hover:text-gold-light transition-colors"
+                  >
+                    <span className={isKh ? "font-khmer" : ""}>
+                      {isKh ? getCanonicalTemplateKhName(item.slug, item.en) : item.en}
+                    </span>
+                    <span className="text-[11px] rounded-full border border-gold/30 px-2 py-0.5 text-gold-light/90">
+                      {item.tier}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
 
             <h3 className="mt-6 text-xs font-semibold uppercase tracking-widest text-gold-light">
-              {isKh ? "គោលការណ៍" : "Policies"}
+              {isKh ? "កញ្ចប់តម្លៃ" : "Packages"}
             </h3>
-            <ul
-              className={`mt-3 space-y-2 text-xs text-ivory/75 ${
-                isKh ? "font-khmer" : ""
-              }`}
-            >
+            <ul className="mt-2.5 flex flex-wrap gap-2 text-xs text-ivory/90 tabular-nums">
               <li>
-                <Link href="/terms" className="hover:text-gold-light transition-colors">
-                  {isKh ? "លក្ខខណ្ឌសេវាកម្ម" : "Terms of Service"}
-                </Link>
+                <a
+                  href="#pricing"
+                  className="inline-block rounded-full border border-gold/30 bg-white/6 px-3 py-1 hover:border-gold hover:text-gold-light transition-colors"
+                >
+                  Basic • $29
+                </a>
               </li>
               <li>
-                <Link href="/privacy" className="hover:text-gold-light transition-colors">
-                  {isKh ? "គោលការណ៍ឯកជនភាព" : "Privacy Policy"}
-                </Link>
+                <a
+                  href="#pricing"
+                  className="inline-block rounded-full border border-gold/45 bg-gold/15 px-3 py-1 text-gold-light hover:bg-gold/25 transition-colors"
+                >
+                  Premium • $59
+                </a>
               </li>
               <li>
-                <Link href="/refund" className="hover:text-gold-light transition-colors">
-                  {isKh ? "គោលការណ៍បង្វិលប្រាក់" : "Refund Policy"}
-                </Link>
+                <a
+                  href="#pricing"
+                  className="inline-block rounded-full border border-gold/30 bg-white/6 px-3 py-1 hover:border-gold hover:text-gold-light transition-colors"
+                >
+                  VIP • $119
+                </a>
               </li>
             </ul>
           </div>
 
           {/* Concierge Contact Column */}
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <h3 className="text-xs font-semibold uppercase tracking-widest text-gold-light">
               {isKh ? "ទំនាក់ទំនងយើងខ្ញុំ" : "Contact Concierge"}
             </h3>
             <p
-              className={`mt-3.5 text-sm text-ivory/80 ${
-                isKh ? "font-khmer leading-[1.8]" : "leading-relaxed"
+              className={`mt-3.5 text-sm text-ivory/85 ${
+                isKh ? "font-khmer leading-[1.82]" : "leading-relaxed"
               }`}
             >
               {isKh
-                ? "មានសំណួរអំពីគំរូ ការរចនាផ្ទាល់ខ្លួន ឬការបញ្ជាទិញ? ផ្ញើសារមកកាន់ក្រុមការងារយើងខ្ញុំដោយផ្ទាល់។"
-                : "Need a bespoke wedding suite or have questions about custom Khmer calligraphy? Chat with our designers directly."}
+                ? "មានសំណួរអំពីគំរូ ការរចនាផ្ទាល់ខ្លួន ឬការបញ្ជាទិញ? ផ្ញើសារមកកាន់ក្រុមការងារយើងខ្ញុំផ្ទាល់។"
+                : "Questions about templates, bespoke designs, or orders? Chat directly with our studio team."}
             </p>
             <a
               href={`https://t.me/${telegramHandle}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light px-6 py-2.5 text-xs font-semibold text-charcoal transition-transform hover:-translate-y-0.5"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light px-5 py-2.5 text-xs font-semibold text-charcoal transition-transform hover:-translate-y-0.5"
             >
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-3.5 w-3.5 shrink-0" />
               <span>
                 {isKh
                   ? `ជជែកតាម Telegram (@${telegramHandle})`
@@ -158,17 +208,45 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
               </span>
             </a>
 
-            {telHref && contactPhone && (
-              <p className="mt-3.5">
-                <a
-                  href={telHref}
-                  className="inline-flex items-center gap-2 text-xs text-ivory/85 hover:text-gold-light transition-colors"
-                >
-                  <Phone className="h-3.5 w-3.5 text-gold-light" />
-                  <span className="tabular-nums">{contactPhone}</span>
-                </a>
+            <div className="mt-4 space-y-2 text-xs text-ivory/85">
+              <p className="inline-flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 text-gold-light shrink-0" />
+                <span className={isKh ? "font-khmer" : ""}>
+                  {isKh ? "ភ្នំពេញ ប្រទេសកម្ពុជា" : "Phnom Penh, Cambodia"}
+                </span>
               </p>
-            )}
+
+              {telHref && contactPhone && (
+                <p>
+                  <a
+                    href={telHref}
+                    className="inline-flex items-center gap-2 hover:text-gold-light transition-colors"
+                  >
+                    <Phone className="h-3.5 w-3.5 text-gold-light shrink-0" />
+                    <span className="tabular-nums">{contactPhone}</span>
+                  </a>
+                </p>
+              )}
+
+              {CONTACT_EMAIL && (
+                <p>
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}`}
+                    className="inline-flex items-center gap-2 hover:text-gold-light transition-colors"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-gold-light shrink-0" />
+                    <span>{CONTACT_EMAIL}</span>
+                  </a>
+                </p>
+              )}
+
+              {workingHours && (
+                <p className="inline-flex items-center gap-2">
+                  <Clock className="h-3.5 w-3.5 text-gold-light shrink-0" />
+                  <span className={isKh ? "font-khmer" : ""}>{workingHours}</span>
+                </p>
+              )}
+            </div>
 
             {/* Social icon slots — automatically shown once owner fills official URLs */}
             {activeSocials.length > 0 && (
@@ -180,7 +258,7 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.label}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-gold/35 bg-white/8 text-xs font-semibold text-gold-light hover:bg-gold hover:text-charcoal transition-colors"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gold/35 bg-white/8 text-xs font-semibold text-gold-light hover:bg-gold hover:text-charcoal transition-colors"
                   >
                     {social.id === "facebook" && "f"}
                     {social.id === "instagram" && "IG"}
@@ -192,10 +270,41 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
           </div>
         </div>
 
-        {/* Bottom Copyright — exact spacing fix */}
-        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ivory/75">
-          <p>
-            © 2026 {BRAND.name} ({BRAND.khmerName}) — {BRAND.taglineEn}. All rights reserved.
+        {/* Policies Row — larger accessible links */}
+        <div className="py-5 border-b border-gold/15 flex flex-wrap items-center justify-between gap-4">
+          <nav
+            aria-label={isKh ? "គោលការណ៍" : "Policies"}
+            className={`flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ivory/85 ${
+              isKh ? "font-khmer" : ""
+            }`}
+          >
+            <Link href="/terms" className="py-1 hover:text-gold-light transition-colors">
+              {isKh ? "លក្ខខណ្ឌសេវាកម្ម" : "Terms of Service"}
+            </Link>
+            <Link href="/privacy" className="py-1 hover:text-gold-light transition-colors">
+              {isKh ? "គោលការណ៍ឯកជនភាព" : "Privacy Policy"}
+            </Link>
+            <Link href="/refund" className="py-1 hover:text-gold-light transition-colors">
+              {isKh ? "គោលការណ៍បង្វិលប្រាក់" : "Refund Policy"}
+            </Link>
+          </nav>
+
+          <button
+            type="button"
+            onClick={handleBackToTop}
+            className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-gold/40 bg-white/8 px-4 py-1.5 text-xs font-semibold text-gold-light hover:bg-gold hover:text-charcoal transition-colors ${
+              isKh ? "font-khmer" : ""
+            }`}
+          >
+            <ArrowUp className="h-3.5 w-3.5" />
+            <span>{isKh ? "ឡើងលើ" : "Back to top"}</span>
+          </button>
+        </div>
+
+        {/* Bottom Copyright — explicit string spacing */}
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ivory/80">
+          <p className="text-center sm:text-left">
+            {`© 2026 ${BRAND.name} (${BRAND.khmerName}) — ${BRAND.taglineEn}. All rights reserved.`}
           </p>
           <p className="inline-flex items-center gap-1.5">
             <span>Crafted with</span>

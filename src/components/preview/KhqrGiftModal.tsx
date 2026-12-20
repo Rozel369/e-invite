@@ -12,6 +12,9 @@ interface KhqrGiftModalProps {
   khqrUsdUrl?: string | null;
   khqrKhrUrl?: string | null;
   isDemo?: boolean;
+  /** When true, constrains modal strictly inside the preview phone frame (absolute vs fixed). */
+  contained?: boolean;
+  isKh?: boolean;
 }
 
 export function KhqrGiftModal({
@@ -21,6 +24,8 @@ export function KhqrGiftModal({
   khqrUsdUrl = null,
   khqrKhrUrl = null,
   isDemo = true,
+  contained = false,
+  isKh = true,
 }: KhqrGiftModalProps) {
   const [currency, setCurrency] = useState<"USD" | "KHR">("USD");
   const [copied, setCopied] = useState(false);
@@ -53,26 +58,30 @@ export function KhqrGiftModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/70 backdrop-blur-md p-4"
+          className={`${
+            contained ? "absolute" : "fixed"
+          } inset-0 z-50 flex items-center justify-center bg-emerald-dark/72 backdrop-blur-sm p-3 overflow-y-auto`}
         >
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-label="KHQR Wedding Gift"
-            initial={{ opacity: 0, scale: 0.93, y: 16 }}
+            initial={{ opacity: 0, scale: 0.94, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.93, y: 16 }}
-            transition={{ duration: 0.25 }}
+            exit={{ opacity: 0, scale: 0.94, y: 14 }}
+            transition={{ duration: 0.22 }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-sm overflow-hidden rounded-[28px] bg-ivory border border-gold/35 shadow-2xl"
+            className={`relative w-full overflow-hidden rounded-[24px] bg-ivory border border-gold/40 shadow-2xl my-auto ${
+              contained ? "max-w-[330px]" : "max-w-sm"
+            }`}
           >
             {/* Authentic KHQR Red Header */}
-            <div className="relative bg-[#C8102E] px-6 py-4 text-white flex items-center justify-between">
+            <div className="relative bg-[#C8102E] px-4 py-3 text-white flex items-center justify-between">
               <div>
                 <span className="text-sm font-bold tracking-[0.22em]">
                   KHQR
                 </span>
-                <p className="font-khmer text-[11px] text-white/85">
+                <p className="font-khmer text-[11px] text-white/90">
                   ចំណងដៃសិរីមង្គល • Blessing Gift
                 </p>
               </div>
@@ -86,7 +95,7 @@ export function KhqrGiftModal({
               </button>
             </div>
 
-            <div className="p-6 text-center">
+            <div className="p-4 sm:p-5 text-center">
               {/* Currency Switcher */}
               <div className="inline-flex rounded-full bg-cream-dark p-1 border border-gold/25">
                 {(["USD", "KHR"] as const).map((curr) => (
@@ -96,8 +105,8 @@ export function KhqrGiftModal({
                     onClick={() => setCurrency(curr)}
                     className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                       currency === curr
-                        ? "bg-charcoal text-gold-light shadow-xs"
-                        : "text-muted hover:text-charcoal"
+                        ? "bg-emerald text-gold-light shadow-xs"
+                        : "text-muted hover:text-emerald"
                     }`}
                   >
                     {curr === "USD" ? "USD ($)" : "KHR (៛)"}
@@ -105,18 +114,18 @@ export function KhqrGiftModal({
                 ))}
               </div>
 
-              <div className="mt-4">
+              <div className="mt-3">
                 <p className="font-serif text-lg font-semibold text-charcoal">
-                  {couple.groomEn} &amp; {couple.brideEn}
+                  {`${couple.groomEn} & ${couple.brideEn}`}
                 </p>
-                <p className="font-khmer text-xs text-gold-dark">
-                  {couple.groomKh} &amp; {couple.brideKh} • ABA / Bakong
+                <p className="font-khmer text-xs text-bronze font-medium">
+                  {`${couple.groomKh} & ${couple.brideKh}  •  Bakong KHQR`}
                 </p>
               </div>
 
               {/* Real couple KHQR image OR clearly labelled non-scannable demo placeholder */}
               {activeQrUrl && !isDemo ? (
-                <div className="mx-auto mt-4 max-w-[220px] overflow-hidden rounded-2xl border-2 border-charcoal/10 bg-white p-2.5 shadow-inner">
+                <div className="mx-auto mt-3 max-w-[190px] overflow-hidden rounded-2xl border-2 border-emerald/15 bg-white p-2 shadow-inner">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={activeQrUrl}
@@ -125,7 +134,7 @@ export function KhqrGiftModal({
                   />
                 </div>
               ) : (
-                <div className="mx-auto mt-4 w-48 h-48 rounded-2xl border-2 border-dashed border-[#C8102E]/45 bg-white p-3.5 shadow-inner relative flex items-center justify-center">
+                <div className="mx-auto mt-3 w-40 h-40 rounded-2xl border-2 border-dashed border-[#C8102E]/45 bg-white p-3 shadow-inner relative flex items-center justify-center">
                   <svg
                     viewBox="0 0 100 100"
                     className="w-full h-full text-charcoal/25"
@@ -173,19 +182,19 @@ export function KhqrGiftModal({
               )}
 
               {/* Account Number + Copy */}
-              <div className="mt-4 flex items-center justify-between rounded-2xl bg-cream border border-gold/25 px-4 py-2.5">
-                <div className="text-left">
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-cream border border-gold/25 px-3 py-2">
+                <div className="text-left min-w-0">
                   <p className="text-[10px] uppercase tracking-wider text-muted">
-                    ABA Account ({currency})
+                    {`Demo Account (${currency})`}
                   </p>
-                  <p className="text-sm font-semibold text-charcoal tabular-nums">
+                  <p className="text-xs font-semibold text-charcoal tabular-nums truncate">
                     {accountNumber}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-charcoal px-3 py-1.5 text-[11px] font-semibold text-ivory hover:bg-charcoal-soft transition-colors"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald px-3 py-1.5 text-[11px] font-semibold text-ivory hover:bg-emerald-soft transition-colors"
                 >
                   {copied ? (
                     <>
@@ -227,9 +236,13 @@ export function KhqrGiftModal({
                 </button>
               )}
 
-              <p className="mt-3 inline-flex items-center gap-1 text-[11px] text-muted">
-                <Heart className="h-3 w-3 text-gold-dark fill-gold/40" />
-                <span>Thank you for your generous blessing</span>
+              <p className="mt-2.5 inline-flex items-center gap-1 text-[11px] text-muted">
+                <Heart className="h-3 w-3 text-bronze fill-gold/40 shrink-0" />
+                <span className={isKh ? "font-khmer" : ""}>
+                  {isKh
+                    ? "សូមអរគុណចំពោះទឹកចិត្តជូនពរ"
+                    : "Thank you for your generous blessing"}
+                </span>
               </p>
             </div>
           </motion.div>

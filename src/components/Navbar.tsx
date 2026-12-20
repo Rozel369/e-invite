@@ -3,8 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Menu, X, Sparkles, LayoutDashboard, Globe } from "lucide-react";
+import { Menu, X, Sparkles, LayoutDashboard } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import type { SiteLang } from "@/lib/i18n/translations";
 
 const NAV_LINKS = [
   { labelKh: "មុខងារ", labelEn: "Features", href: "#features" },
@@ -17,8 +18,8 @@ const NAV_LINKS = [
 interface NavbarProps {
   isAdmin?: boolean;
   onOpenOrder?: () => void;
-  lang?: "kh" | "en";
-  onToggleLang?: () => void;
+  lang?: SiteLang;
+  onToggleLang?: (next?: SiteLang) => void;
 }
 
 export function Navbar({
@@ -55,23 +56,23 @@ export function Navbar({
           : "bg-transparent py-4"
       }`}
     >
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between gap-2 sm:gap-3">
         {/* Brand Logo — transparent icon mark on ivory surface */}
-        <Link href="/" className="group flex items-center gap-2.5 focus:outline-none shrink-0">
+        <Link href="/" className="group flex items-center gap-2 sm:gap-2.5 focus:outline-none shrink-0 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={BRAND.assets.iconTransparent}
             alt={BRAND.name}
             width={40}
             height={38}
-            className="h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+            className="h-8 sm:h-9 w-auto object-contain transition-transform duration-300 group-hover:scale-105 shrink-0"
           />
-          <div className="flex flex-col leading-none">
-            <span className="font-serif text-xl font-semibold tracking-wide text-emerald">
+          <div className="flex flex-col leading-none min-w-0">
+            <span className="font-serif text-lg sm:text-xl font-semibold tracking-wide text-emerald truncate">
               {BRAND.name}
             </span>
-            <span className="font-khmer text-xs font-medium tracking-wide text-bronze mt-0.5">
-              {BRAND.khmerName} • {isKh ? "ធៀបការឌីជីថល" : BRAND.taglineEn}
+            <span className="hidden min-[400px]:block font-khmer text-xs font-medium tracking-wide text-bronze mt-0.5 whitespace-nowrap">
+              {`${BRAND.khmerName}  •  ${isKh ? "ធៀបការឌីជីថល" : BRAND.taglineEn}`}
             </span>
           </div>
         </Link>
@@ -91,20 +92,39 @@ export function Navbar({
           ))}
         </nav>
 
-        {/* Desktop Controls: Lang Toggle + Primary Order CTA */}
+        {/* Desktop Controls: Segmented Lang Control + Primary Order CTA */}
         <div className="hidden md:flex items-center gap-2.5 shrink-0">
           {onToggleLang && (
-            <button
-              type="button"
-              onClick={onToggleLang}
-              aria-label="Toggle language between Khmer and English"
-              className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-ivory/90 px-3 py-2 text-xs font-semibold text-charcoal hover:border-gold transition-colors"
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="inline-flex items-center rounded-full border border-gold/40 bg-ivory/95 p-0.5 shadow-xs"
             >
-              <Globe className="h-3.5 w-3.5 text-bronze" />
-              <span className={isKh ? "text-bronze" : "text-muted"}>ខ្មែរ</span>
-              <span className="text-gold/60">/</span>
-              <span className={!isKh ? "text-bronze" : "text-muted"}>EN</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onToggleLang("kh")}
+                aria-pressed={isKh}
+                className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold font-khmer transition-all whitespace-nowrap ${
+                  isKh
+                    ? "bg-emerald text-gold-light shadow-xs"
+                    : "text-muted hover:text-emerald"
+                }`}
+              >
+                ខ្មែរ
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleLang("en")}
+                aria-pressed={!isKh}
+                className={`min-h-[34px] rounded-full px-3 py-1 text-xs font-semibold transition-all whitespace-nowrap ${
+                  !isKh
+                    ? "bg-emerald text-gold-light shadow-xs"
+                    : "text-muted hover:text-emerald"
+                }`}
+              >
+                EN
+              </button>
+            </div>
           )}
 
           {isAdmin ? (
@@ -129,25 +149,46 @@ export function Navbar({
           )}
         </div>
 
-        {/* Mobile Controls */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* Mobile Controls — segmented control + 44px tap targets */}
+        <div className="flex md:hidden items-center gap-1.5 shrink-0">
           {onToggleLang && (
-            <button
-              type="button"
-              onClick={onToggleLang}
-              aria-label="Toggle language"
-              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-gold/35 bg-ivory/95 px-3 text-xs font-semibold text-charcoal"
+            <div
+              role="group"
+              aria-label="Language switcher"
+              className="inline-flex items-center rounded-full border border-gold/40 bg-ivory/95 p-0.5 shadow-xs"
             >
-              <Globe className="h-3.5 w-3.5 text-bronze" />
-              <span>{isKh ? "EN" : "ខ្មែរ"}</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onToggleLang("kh")}
+                aria-pressed={isKh}
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 text-xs font-semibold font-khmer transition-all whitespace-nowrap ${
+                  isKh
+                    ? "bg-emerald text-gold-light shadow-xs"
+                    : "text-muted"
+                }`}
+              >
+                ខ្មែរ
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleLang("en")}
+                aria-pressed={!isKh}
+                className={`min-h-[44px] min-w-[44px] rounded-full px-2.5 text-xs font-semibold transition-all whitespace-nowrap ${
+                  !isKh
+                    ? "bg-emerald text-gold-light shadow-xs"
+                    : "text-muted"
+                }`}
+              >
+                EN
+              </button>
+            </div>
           )}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gold/30 bg-ivory/80 text-charcoal"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/30 bg-ivory/90 text-emerald"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

@@ -39,6 +39,7 @@ export function TemplateCoverPreview({
   const isBlossomPeony = template.slug === "blossom-peony" || template.id === "blossom-peony";
   const isImperial = template.slug === "imperial-champagne" || template.id === "imperial-champagne";
   const isJardin = template.slug === "jardin-de-rose" || template.id === "jardin-de-rose";
+  const isGoldenPalace = template.slug === "golden-palace" || template.id === "golden-palace";
 
   const activePhoto = demoCouplePhotoUrl || coverUrl;
   const useDarkScrim = Boolean(demoCouplePhotoUrl) || isDark || isImperial;
@@ -46,13 +47,13 @@ export function TemplateCoverPreview({
   const textColor = useDarkScrim ? "#FFFDF7" : palette.text;
   const accentColor = useDarkScrim
     ? isImperial
-      ? "#F0D18A"
-      : "#E6C987"
+      ? "#F3D999"
+      : "#EDD294"
     : isJardin
-    ? "#945B47"
+    ? "#7A4532"
     : isBlossomPeony
-    ? "#7A5525"
-    : "#7A5B1F";
+    ? "#6B4A1E"
+    : "#6B521D";
 
   const frameBorderColor = useDarkScrim
     ? isVip
@@ -80,36 +81,45 @@ export function TemplateCoverPreview({
         />
       )}
 
-      {/* Palette-tuned editorial overlay / scrim */}
+      {/* Palette-tuned editorial overlay / scrim — strengthened behind Jardin & Golden Palace text */}
       {demoCouplePhotoUrl ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#0F2E27]/88 via-[#0F2E27]/32 to-[#0F2E27]/42"
+          className={`absolute inset-0 ${
+            isJardin
+              ? "bg-gradient-to-t from-[#1A1412]/90 via-[#1A1412]/48 to-[#1A1412]/52"
+              : "bg-gradient-to-t from-[#0F2E27]/88 via-[#0F2E27]/38 to-[#0F2E27]/46"
+          }`}
         />
       ) : isImperial ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(225,190,117,0.28)_0%,rgba(23,19,14,0.62)_52%,rgba(15,12,9,0.88)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_42%,rgba(225,190,117,0.28)_0%,rgba(23,19,14,0.68)_52%,rgba(15,12,9,0.92)_100%)]"
+        />
+      ) : isGoldenPalace ? (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(255,252,244,0.92)_0%,rgba(246,238,220,0.78)_52%,rgba(196,158,82,0.24)_100%)]"
         />
       ) : isBlossomPeony ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,250,242,0.86)_0%,rgba(246,232,216,0.58)_55%,rgba(192,147,89,0.22)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,250,242,0.90)_0%,rgba(246,232,216,0.66)_55%,rgba(192,147,89,0.24)_100%)]"
         />
       ) : isJardin ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,244,240,0.84)_0%,rgba(244,218,210,0.48)_58%,rgba(185,131,110,0.20)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,244,240,0.90)_0%,rgba(244,218,210,0.58)_58%,rgba(185,131,110,0.22)_100%)]"
         />
       ) : isDark ? (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(28,23,18,0.45)_0%,rgba(18,16,14,0.78)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(28,23,18,0.48)_0%,rgba(18,16,14,0.82)_100%)]"
         />
       ) : (
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,253,247,0.82)_0%,rgba(245,239,221,0.50)_62%,rgba(200,163,92,0.10)_100%)]"
+          className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(255,253,247,0.86)_0%,rgba(245,239,221,0.56)_62%,rgba(200,163,92,0.12)_100%)]"
         />
       )}
 
@@ -177,7 +187,11 @@ export function TemplateCoverPreview({
         <div>
           <p
             style={{ color: accentColor }}
-            className="font-khmer-display text-[11px] tracking-wide drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]"
+            className={`font-khmer-display text-xs tracking-wide ${
+              useDarkScrim
+                ? "drop-shadow-[0_1px_3px_rgba(0,0,0,0.45)]"
+                : "drop-shadow-[0_1px_2px_rgba(255,253,247,0.85)]"
+            }`}
           >
             សិរីមង្គលអាពាហ៍ពិពាហ៍
           </p>
@@ -187,8 +201,8 @@ export function TemplateCoverPreview({
                 borderColor: frameBorderColor,
                 color: accentColor,
                 backgroundColor: useDarkScrim
-                  ? "rgba(21,63,53,0.45)"
-                  : "rgba(255,253,247,0.75)",
+                  ? "rgba(21,63,53,0.6)"
+                  : "rgba(255,253,247,0.88)",
               }}
               className="mt-1 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider uppercase"
             >
@@ -198,18 +212,24 @@ export function TemplateCoverPreview({
           )}
         </div>
 
-        {/* Monogram Crest + Couple Names (Khmer + English) */}
-        <div className="flex flex-col items-center">
+        {/* Monogram Crest + Couple Names (protected scrim pill for Golden Palace & Jardin legibility) */}
+        <div
+          className={`flex flex-col items-center ${
+            isGoldenPalace || (isJardin && !demoCouplePhotoUrl)
+              ? "rounded-2xl bg-ivory/75 backdrop-blur-[2px] px-4 py-2 border border-gold/25 shadow-xs"
+              : ""
+          }`}
+        >
           <div
             style={{
               borderColor: frameBorderColor,
               backgroundColor: useDarkScrim
-                ? "rgba(20, 17, 14, 0.42)"
-                : "rgba(255, 253, 247, 0.78)",
+                ? "rgba(20, 17, 14, 0.55)"
+                : "rgba(255, 253, 247, 0.88)",
               color: accentColor,
             }}
-            className={`mb-2 flex items-center justify-center rounded-full border backdrop-blur-[2px] shadow-xs font-serif italic ${
-              isVip ? "h-11 w-11 text-xs ring-2 ring-gold/30" : "h-9 w-9 text-[11px]"
+            className={`mb-1.5 flex items-center justify-center rounded-full border backdrop-blur-[2px] shadow-xs font-serif italic ${
+              isVip ? "h-11 w-11 text-xs ring-2 ring-gold/35" : "h-9 w-9 text-[11px]"
             }`}
           >
             {initials}
@@ -217,40 +237,44 @@ export function TemplateCoverPreview({
 
           <p
             className={`font-serif text-[1.22rem] sm:text-[1.32rem] font-semibold leading-tight tracking-wide ${
-              useDarkScrim ? "drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)]" : ""
+              useDarkScrim ? "drop-shadow-[0_2px_8px_rgba(0,0,0,0.55)]" : ""
             }`}
           >
             {template.coupleEn}
           </p>
           <p
             style={{ color: accentColor }}
-            className={`font-khmer text-[12px] font-semibold mt-0.5 ${
-              useDarkScrim ? "drop-shadow-[0_1px_4px_rgba(0,0,0,0.4)]" : ""
+            className={`font-khmer text-xs font-semibold mt-0.5 ${
+              useDarkScrim ? "drop-shadow-[0_1px_4px_rgba(0,0,0,0.5)]" : ""
             }`}
           >
             {template.coupleKh}
           </p>
         </div>
 
-        {/* Date pill at bottom of artwork */}
+        {/* Date pill + UNIFORM Demo label on EVERY demo cover card */}
         <div className="flex flex-col items-center gap-1">
           <div
             style={{ backgroundColor: frameBorderColor }}
             className="h-px w-12 opacity-75"
           />
           <p
-            className={`text-[11px] font-medium tracking-wider ${
-              useDarkScrim ? "text-ivory/90" : "text-charcoal/80"
+            className={`text-[11px] font-medium tracking-wider tabular-nums ${
+              useDarkScrim ? "text-ivory/95" : "text-charcoal/90"
             }`}
           >
             {template.date}
           </p>
-          {demoCouplePhotoUrl && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#0F2E27]/75 px-2 py-0.5 text-[10px] font-khmer text-gold-light border border-gold/30">
-              <Sparkles className="h-2.5 w-2.5" />
-              <span>រូបភាពគំរូ / Demo</span>
-            </span>
-          )}
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-khmer border ${
+              useDarkScrim
+                ? "bg-[#0F2E27]/85 text-gold-light border-gold/35"
+                : "bg-ivory/92 text-emerald border-gold/40"
+            }`}
+          >
+            <Sparkles className="h-2.5 w-2.5 text-gold" />
+            <span>រូបភាពគំរូ / Demo</span>
+          </span>
         </div>
       </div>
     </div>

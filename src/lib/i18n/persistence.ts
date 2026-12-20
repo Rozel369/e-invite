@@ -80,17 +80,22 @@ function subscribeLang(callback: () => void): () => void {
  * Hydration-safe persisted language hook using useSyncExternalStore.
  * Server snapshot always renders "kh"; client immediately syncs with localStorage/cookie.
  */
-export function usePersistedLang(): [SiteLang, () => void] {
+export function usePersistedLang(): [SiteLang, (next?: SiteLang) => void] {
   const lang = useSyncExternalStore<SiteLang>(
     subscribeLang,
     readSavedLang,
     () => "kh"
   );
 
-  const toggleLang = useCallback(() => {
-    const next: SiteLang = readSavedLang() === "kh" ? "en" : "kh";
-    saveLang(next);
+  const toggleOrSetLang = useCallback((next?: SiteLang) => {
+    const resolved: SiteLang =
+      next === "kh" || next === "en"
+        ? next
+        : readSavedLang() === "kh"
+        ? "en"
+        : "kh";
+    saveLang(resolved);
   }, []);
 
-  return [lang, toggleLang];
+  return [lang, toggleOrSetLang];
 }

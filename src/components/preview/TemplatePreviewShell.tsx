@@ -16,6 +16,7 @@ import {
   type TemplateRow,
 } from "@/lib/supabase/types";
 import { usePersistedLang } from "@/lib/i18n/persistence";
+import { getTierPolicy } from "@/lib/pricing/tiers";
 import { PreviewControlBar } from "./PreviewControlBar";
 import { InvitationExperience } from "./InvitationExperience";
 import { QuickOrderDrawer } from "@/components/QuickOrderDrawer";
@@ -32,7 +33,10 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
   const [coupleId, setCoupleId] = useState<string>(template.defaultCoupleId);
   const [coverOpen, setCoverOpen] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
+  const [elderMode, setElderMode] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const tierPolicy = getTierPolicy(template.tier);
+  const isKh = lang === "kh";
   const [templates, setTemplates] = useState<TemplateRow[]>(
     DEFAULT_TEMPLATE_ROWS
   );
@@ -61,7 +65,9 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
 
   const handleOpenCover = () => {
     setCoverOpen(true);
-    setMusicPlaying(true);
+    if (tierPolicy.includesMusic) {
+      setMusicPlaying(true);
+    }
   };
 
   const handleReplayCover = () => {
@@ -86,6 +92,8 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         onChangeCouple={setCoupleId}
         onReplayCover={handleReplayCover}
         onUseTemplate={() => setOrderModalOpen(true)}
+        elderMode={elderMode}
+        onToggleElderMode={() => setElderMode((prev) => !prev)}
         lang={lang}
         onToggleLang={handleToggleLang}
       />
@@ -103,9 +111,9 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         >
           {/* Realistic Device Header Chrome */}
           {viewportMode === "mobile" ? (
-            <div className="flex items-center justify-between px-6 py-2 text-[11px] font-semibold text-ivory/80">
+            <div className="flex items-center justify-between px-6 py-2 text-[11px] font-semibold text-ivory/85">
               <span>9:41</span>
-              <div className="h-5 w-24 rounded-full bg-black/90 border border-white/10" />
+              <div className="h-5 w-24 rounded-full bg-[#091F1A] border border-gold/25" />
               <span className="text-[10px] text-gold-light">5G</span>
             </div>
           ) : (
@@ -140,14 +148,22 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
               onOpenCover={handleOpenCover}
               musicPlaying={musicPlaying}
               onToggleMusic={() => setMusicPlaying((prev) => !prev)}
+              elderMode={elderMode}
+              showInlineElderToggle={false}
               lang={lang}
             />
           </div>
         </motion.div>
 
-        <p className="mt-4 text-center text-xs text-muted">
-          គំរូសាកល្បង / Interactive Demo — Open the cover, browse the photo
-          gallery, test demo RSVP, and preview the KHQR card (demo only)
+        {/* Package-aware footer caption (Basic never advertises KHQR/music it lacks) */}
+        <p className={`mt-4 text-center text-xs text-muted max-w-xl px-4 leading-relaxed ${isKh ? "font-khmer" : ""}`}>
+          {tierPolicy.includesKhqr
+            ? isKh
+              ? `គំរូសាកល្បង (${template.tier}) — បើកក្របធៀបការ មើលកម្រងរូបភាព ចាក់តន្ត្រី សាកល្បង RSVP និងមើលកាត KHQR (គំរូប៉ុណ្ណោះ)`
+              : `Interactive Demo (${template.tier}) — Open the cover, browse the gallery, toggle music, test demo RSVP, and preview the KHQR card (demo only).`
+            : isKh
+            ? `គំរូសាកល្បង (${template.tier}) — បើកក្របធៀបការ មើលកាលវិភាគ ផែនទី កម្រងរូបភាព និងសាកល្បង RSVP (កញ្ចប់ Basic មិនរួមតន្ត្រី និង KHQR ទេ)`
+            : `Interactive Demo (${template.tier}) — Open the cover, view the schedule, map, and gallery, and test demo RSVP (Basic excludes music & KHQR).`}
         </p>
       </main>
 

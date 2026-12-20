@@ -6,6 +6,7 @@ import {
 } from "@/data/landing-data";
 import { BRAND } from "@/lib/brand";
 import { formatShortDateEn } from "@/lib/date/format";
+import { getCanonicalTemplateKhName } from "@/lib/i18n/translations";
 import type {
   DemoGalleryPhoto,
   ScheduleEvent,
@@ -273,7 +274,7 @@ export function templateRowToWeddingTemplate(
     slug: row.slug,
     sortOrder: row.sort_order,
     name: row.title,
-    khmerName: cfg.khmerName || "គំរូធៀបការប្រណីត",
+    khmerName: getCanonicalTemplateKhName(row.slug, cfg.khmerName),
     category: row.category,
     tier: cfg.tier || "Premium",
     coupleEn: cfg.coupleEn || "Sovann & Bopha",

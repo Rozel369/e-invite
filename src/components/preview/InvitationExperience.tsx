@@ -18,6 +18,10 @@ import {
   Clock,
   Video,
   Type,
+  Crown,
+  Globe,
+  ClipboardList,
+  Images,
 } from "lucide-react";
 import type { SiteLang } from "@/lib/i18n/translations";
 import { BRAND } from "@/lib/brand";
@@ -52,6 +56,8 @@ interface InvitationExperienceProps {
   khqrUsdUrl?: string | null;
   khqrKhrUrl?: string | null;
   musicUrl?: string | null;
+  elderMode?: boolean;
+  showInlineElderToggle?: boolean;
   lang?: SiteLang;
 }
 
@@ -104,18 +110,6 @@ function downloadIcsEvent(event: ScheduleEvent, couple: SampleCouple) {
   URL.revokeObjectURL(url);
 }
 
-function buildGoogleCalendarUrl(event: ScheduleEvent, couple: SampleCouple) {
-  const { startUtc, endUtc } = getSyncedEventDates(event, couple);
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: `${couple.groomEn} & ${couple.brideEn} — ${event.title}`,
-    dates: `${startUtc}/${endUtc}`,
-    details: event.description,
-    location: event.location,
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
-}
-
 export function InvitationExperience({
   template,
   couple,
@@ -131,12 +125,17 @@ export function InvitationExperience({
   khqrUsdUrl = null,
   khqrKhrUrl = null,
   musicUrl = null,
+  elderMode: controlledElderMode,
+  showInlineElderToggle = true,
   lang = "kh",
 }: InvitationExperienceProps) {
   const { theme } = template;
   const isKh = lang === "kh";
+  const isVip = template.tier === "VIP Custom";
   const isCompact = viewportMode === "mobile";
-  const [elderMode, setElderMode] = useState(false);
+  const [internalElderMode, setInternalElderMode] = useState(false);
+  const elderMode = controlledElderMode ?? internalElderMode;
+  const [hideInlinePill, setHideInlinePill] = useState(false);
   const tierPolicy = getTierPolicy(template.tier);
   const effectiveInvitedGuest =
     tierPolicy.includesPersonalizedGuestUrl && invitedGuestName
@@ -149,13 +148,8 @@ export function InvitationExperience({
       ? template.gallery || DEMO_GALLERY_PHOTOS
       : [];
 
-  // Live countdown
-  const [countdown, setCountdown] = useState<CountdownState>({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+  // Live countdown — null until hydrated so 00/00/00/00 never flashes
+  const [countdown, setCountdown] = useState<CountdownState | null>(null);
 
   // RSVP Form State
   const [guestName, setGuestName] = useState(effectiveInvitedGuest ?? "");
@@ -189,9 +183,12 @@ export function InvitationExperience({
         seconds: Math.floor((diff / 1000) % 60),
       });
     };
-    tick();
+    const frame = window.requestAnimationFrame(tick);
     const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      clearInterval(id);
+    };
   }, [couple.isoStart]);
 
   const handleAddToCalendar = (event: ScheduleEvent) => {
@@ -252,50 +249,51 @@ export function InvitationExperience({
   const sectionPad = isCompact ? "px-5 py-12" : "px-8 sm:px-14 py-16";
 
   return (
-    <div
-      style={{
-        backgroundColor: theme.pageBg,
-        color: theme.text,
-      }}
-      className={`relative h-full w-full overflow-y-auto scroll-smooth scroll-pt-14 select-none touch-pan-y ${
-        elderMode ? "text-[17px] leading-relaxed" : ""
-      }`}
-    >
-      {/* Larger-text Elder Mode Toggle — slim translucent sticky bar offset so it never overlaps eyebrows */}
-      {coverOpen && (
-        <div
-          style={{
-            background: `linear-gradient(180deg, ${theme.pageBg}F0 0%, ${theme.pageBg}B8 70%, transparent 100%)`,
-          }}
-          className="sticky top-0 z-20 flex justify-end px-3 pt-2.5 pb-2 pointer-events-none"
-        >
-          <button
-            type="button"
-            onClick={() => setElderMode((prev) => !prev)}
-            aria-pressed={elderMode}
-            style={{
-              backgroundColor: elderMode ? theme.buttonBg : theme.cardBg,
-              color: elderMode ? theme.buttonText : theme.text,
-              borderColor: theme.border,
-            }}
-            className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-transform hover:scale-105"
-          >
-            <Type className="h-3.5 w-3.5" />
-            <span className="font-khmer">
-              {elderMode ? "អក្សរធម្មតា / Normal" : "អក្សរធំ / Large Text"}
-            </span>
-          </button>
-        </div>
-      )}
+    <div className="relative h-full w-full overflow-hidden">
+      <div
+        onScroll={(e) => {
+          if (!showInlineElderToggle) return;
+          setHideInlinePill(e.currentTarget.scrollTop > 120);
+        }}
+        style={{
+          backgroundColor: theme.pageBg,
+          color: theme.text,
+        }}
+        className={`relative h-full w-full overflow-y-auto scroll-smooth scroll-pt-14 select-none touch-pan-y ${
+          elderMode ? "text-[17px] leading-relaxed" : ""
+        }`}
+      >
+        {/* Standalone live invitation Large-Text toggle (auto-hides on scroll so it never overlaps fields) */}
+        {coverOpen && showInlineElderToggle && !hideInlinePill && (
+          <div className="sticky top-0 z-20 flex justify-end px-3 pt-2.5 pb-1 pointer-events-none">
+            <button
+              type="button"
+              onClick={() => setInternalElderMode((prev) => !prev)}
+              aria-pressed={elderMode}
+              style={{
+                backgroundColor: elderMode ? theme.buttonBg : theme.cardBg,
+                color: elderMode ? theme.buttonText : theme.text,
+                borderColor: theme.border,
+              }}
+              className="pointer-events-auto inline-flex min-h-[38px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur-md transition-opacity hover:scale-105"
+            >
+              <Type className="h-3.5 w-3.5" />
+              <span className="font-khmer">
+                {elderMode ? "អក្សរធម្មតា  /  Normal" : "អក្សរធំ  /  Large Text"}
+              </span>
+            </button>
+          </div>
+        )}
 
-      {/* Animated Cover Overlay */}
-      <CoverOverlay
-        template={template}
-        couple={couple}
-        isOpen={coverOpen}
-        onOpen={onOpenCover}
-        invitedGuestName={effectiveInvitedGuest}
-      />
+        {/* Animated Cover Overlay */}
+        <CoverOverlay
+          template={template}
+          couple={couple}
+          isOpen={coverOpen}
+          onOpen={onOpenCover}
+          invitedGuestName={effectiveInvitedGuest}
+          isDemo={isDemo}
+        />
 
       {/* MAIN INVITATION CONTENT */}
       <div className="relative">
@@ -359,7 +357,7 @@ export function InvitationExperience({
                   }}
                   className="mb-4 inline-flex flex-col rounded-2xl border px-4 py-2 text-xs"
                 >
-                  <span className="font-khmer text-[10px]">សូមគោរពអញ្ជើញ</span>
+                  <span className="font-khmer text-xs">សូមគោរពអញ្ជើញ</span>
                   <span className="font-serif text-sm font-semibold" style={{ color: theme.text }}>
                     {effectiveInvitedGuest}
                   </span>
@@ -374,7 +372,7 @@ export function InvitationExperience({
               <p
                 style={{ color: theme.muted }}
                 className={`mt-1.5 ${
-                  isKh ? "font-khmer text-xs" : "text-[10px] uppercase tracking-[0.24em]"
+                  isKh ? "font-khmer text-xs" : "text-[11px] uppercase tracking-[0.2em]"
                 }`}
               >
                 {isKh
@@ -414,7 +412,7 @@ export function InvitationExperience({
                 className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 border-y py-4 text-xs"
               >
                 <div>
-                  <span className="block text-[10px] uppercase tracking-widest opacity-75">
+                  <span className="block text-[11px] uppercase tracking-wider font-medium">
                     Groom&apos;s Parents
                   </span>
                   <span style={{ color: theme.text }} className="font-medium">
@@ -422,7 +420,7 @@ export function InvitationExperience({
                   </span>
                 </div>
                 <div>
-                  <span className="block text-[10px] uppercase tracking-widest opacity-75">
+                  <span className="block text-[11px] uppercase tracking-wider font-medium">
                     Bride&apos;s Parents
                   </span>
                   <span style={{ color: theme.text }} className="font-medium">
@@ -449,39 +447,131 @@ export function InvitationExperience({
                 </p>
               )}
 
-              {/* Live Countdown Strip */}
+              {/* Live Countdown Strip — skeleton until hydrated + Khmer units + crisp contrast */}
               <div className="mt-6 grid grid-cols-4 gap-2 sm:gap-3">
                 {[
-                  { label: "Days", value: countdown.days },
-                  { label: "Hours", value: countdown.hours },
-                  { label: "Mins", value: countdown.minutes },
-                  { label: "Secs", value: countdown.seconds },
+                  { en: "Days", kh: "ថ្ងៃ", value: countdown?.days },
+                  { en: "Hrs", kh: "ម៉ោង", value: countdown?.hours },
+                  { en: "Min", kh: "នាទី", value: countdown?.minutes },
+                  { en: "Sec", kh: "វិនាទី", value: countdown?.seconds },
                 ].map((unit) => (
                   <div
-                    key={unit.label}
+                    key={unit.en}
                     style={{
                       backgroundColor: theme.cardBg,
                       borderColor: theme.border,
                     }}
-                    className="rounded-2xl border py-3 px-2"
+                    className="rounded-2xl border py-3 px-1.5"
                   >
-                    <div
-                      style={{ color: theme.accent }}
-                      className="font-serif text-xl sm:text-2xl font-semibold tabular-nums"
-                    >
-                      {String(unit.value).padStart(2, "0")}
-                    </div>
+                    {unit.value === undefined ? (
+                      <div
+                        aria-hidden="true"
+                        className="mx-auto my-1 h-6 w-8 rounded bg-gold/25 animate-pulse"
+                      />
+                    ) : (
+                      <div
+                        style={{ color: theme.accent }}
+                        className="font-serif text-xl sm:text-2xl font-semibold tabular-nums"
+                      >
+                        {String(unit.value).padStart(2, "0")}
+                      </div>
+                    )}
                     <div
                       style={{ color: theme.muted }}
-                      className="text-[9px] uppercase tracking-widest mt-0.5"
+                      className="text-[11px] font-semibold uppercase tracking-wider mt-0.5 leading-tight"
                     >
-                      {unit.label}
+                      {unit.en}
+                    </div>
+                    <div
+                      style={{ color: theme.text }}
+                      className="font-khmer text-[11px] opacity-80 leading-tight mt-0.5"
+                    >
+                      {unit.kh}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
           </div>
+
+          {/* VIP-Only Concierge Suite Strip — visually demonstrates $119 vs $59 value right in the demo */}
+          {isVip && (
+            <div
+              style={{
+                borderColor: theme.accent,
+                backgroundColor: theme.cardBg,
+              }}
+              className="mx-auto mt-6 max-w-2xl rounded-2xl border p-4 sm:p-5 text-left shadow-sm vip-shimmer-card"
+            >
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span
+                  style={{ color: theme.accent }}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold"
+                >
+                  <Crown className="h-3.5 w-3.5 shrink-0" />
+                  <span className={isKh ? "font-khmer" : ""}>
+                    {isKh
+                      ? "លក្ខណៈពិសេសសម្រាប់កញ្ចប់ VIP Custom ($119)"
+                      : "VIP Custom Concierge Suite ($119)"}
+                  </span>
+                </span>
+                <span
+                  style={{
+                    backgroundColor: theme.accentSoft,
+                    color: theme.accent,
+                    borderColor: theme.border,
+                  }}
+                  className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider shrink-0"
+                >
+                  Exclusive
+                </span>
+              </div>
+              <div className={`grid gap-2.5 text-xs ${isCompact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4"}`}>
+                {[
+                  {
+                    icon: Globe,
+                    kh: "ដែនផ្ទាល់ខ្លួន .com",
+                    en: "Custom .com Domain",
+                  },
+                  {
+                    icon: Crown,
+                    kh: "និមិត្តសញ្ញា Crest",
+                    en: "Bespoke Crest Seal",
+                  },
+                  {
+                    icon: ClipboardList,
+                    kh: "កំណត់តុ & RSVP អាទិភាព",
+                    en: "Seating & Priority RSVP",
+                  },
+                  {
+                    icon: Images,
+                    kh: "រូបភាព HD មិនកំណត់",
+                    en: "Unlimited HD Gallery",
+                  },
+                ].map((perk) => {
+                  const Icon = perk.icon;
+                  return (
+                    <div
+                      key={perk.en}
+                      style={{
+                        backgroundColor: theme.surfaceBg,
+                        borderColor: theme.border,
+                      }}
+                      className="rounded-xl border px-2.5 py-2 flex items-center gap-2"
+                    >
+                      <Icon
+                        style={{ color: theme.accent }}
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                      <span className={`font-medium leading-snug ${isKh ? "font-khmer text-[11px]" : "text-[11px]"}`}>
+                        {isKh ? perk.kh : perk.en}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* 2. COUPLE STORY TIMELINE */}
@@ -665,7 +755,7 @@ export function InvitationExperience({
                       )}
                     </div>
 
-                    <div className="mt-5 flex flex-wrap gap-2">
+                    <div className="mt-5">
                       <button
                         type="button"
                         onClick={() => handleAddToCalendar(event)}
@@ -673,26 +763,19 @@ export function InvitationExperience({
                           backgroundColor: theme.buttonBg,
                           color: theme.buttonText,
                         }}
-                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3.5 py-2.5 text-[11px] font-semibold transition-opacity hover:opacity-90"
+                        className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition-opacity hover:opacity-90"
                       >
-                        <CalendarPlus className="h-3.5 w-3.5" />
-                        <span>
-                          {isAdded ? "Saved (.ics)" : "Add to Calendar"}
+                        <CalendarPlus className="h-3.5 w-3.5 shrink-0" />
+                        <span className={isKh ? "font-khmer" : ""}>
+                          {isAdded
+                            ? isKh
+                              ? "បានរក្សាទុក (.ics)"
+                              : "Saved (.ics)"
+                            : isKh
+                            ? "រក្សាទុកក្នុងប្រតិទិន"
+                            : "Add to Calendar"}
                         </span>
                       </button>
-                      <a
-                        href={buildGoogleCalendarUrl(event, couple)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          borderColor: theme.border,
-                          color: theme.text,
-                        }}
-                        className="inline-flex items-center justify-center gap-1 rounded-full border px-3 py-2.5 text-[11px] font-medium hover:opacity-80"
-                      >
-                        <span>Google</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
                     </div>
                   </div>
                 );
@@ -764,13 +847,40 @@ export function InvitationExperience({
               }}
               className="mt-7 overflow-hidden rounded-3xl border shadow-sm"
             >
-              <iframe
-                title={`Map of ${template.venueName}`}
-                src={template.mapEmbedUrl}
-                className="h-60 sm:h-72 w-full border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
+              {/* Static illustrated map inside phone/demo preview (avoids desktop "ctrl + scroll to zoom" hint) */}
+              {isDemo || isCompact ? (
+                <a
+                  href={template.mapDirectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group relative block h-52 sm:h-60 w-full overflow-hidden"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/images/demo/phnom-penh-map.jpg"
+                    alt={`Map pin for ${template.venueName}`}
+                    className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F2E27]/65 via-transparent to-[#0F2E27]/15" />
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald text-gold-light shadow-lg ring-4 ring-ivory/80">
+                      <MapPin className="h-5 w-5" />
+                    </span>
+                  </div>
+                  <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-emerald px-4 py-1.5 text-xs font-semibold text-ivory shadow-md font-khmer">
+                    <span>{isKh ? "បើក Google Maps" : "Open Google Maps"}</span>
+                    <ExternalLink className="h-3 w-3 text-gold-light" />
+                  </span>
+                </a>
+              ) : (
+                <iframe
+                  title={`Map of ${template.venueName}`}
+                  src={template.mapEmbedUrl}
+                  className="h-60 sm:h-72 w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              )}
               <div
                 className={`flex flex-col gap-3 p-4 ${
                   isCompact ? "items-stretch" : "sm:flex-row sm:items-center sm:justify-between"
@@ -804,11 +914,11 @@ export function InvitationExperience({
                     backgroundColor: theme.buttonBg,
                     color: theme.buttonText,
                   }}
-                  className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-semibold whitespace-nowrap ${
+                  className={`inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold whitespace-nowrap ${
                     isCompact ? "w-full" : "w-full sm:w-auto"
-                  }`}
+                  } ${isKh ? "font-khmer" : ""}`}
                 >
-                  <span>Open Google Maps</span>
+                  <span>{isKh ? "បើក Google Maps" : "Open Google Maps"}</span>
                   <ExternalLink className="h-3.5 w-3.5 shrink-0" />
                 </a>
               </div>
@@ -1000,13 +1110,19 @@ export function InvitationExperience({
                       ទម្រង់សាកល្បង / Demo RSVP — ការឆ្លើយតបនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។
                     </p>
                   )}
-                  {/* Guest Name */}
+                  {/* Guest Name — Khmer primary, English secondary */}
                   <div>
                     <label
                       htmlFor="rsvp-name"
                       className="block text-xs font-semibold mb-1.5"
                     >
-                      Guest Name / ឈ្មោះភ្ញៀវ *
+                      {isKh ? (
+                        <span className="font-khmer">
+                          ឈ្មោះភ្ញៀវ <span className="font-sans font-normal opacity-75">/ Guest Name</span> *
+                        </span>
+                      ) : (
+                        "Guest Name *"
+                      )}
                     </label>
                     <input
                       id="rsvp-name"
@@ -1014,26 +1130,40 @@ export function InvitationExperience({
                       required
                       value={guestName}
                       onChange={(e) => setGuestName(e.target.value)}
-                      placeholder="e.g. Mr. & Mrs. Dara"
+                      placeholder={isKh ? "ឧទាហរណ៍៖ លោក ដារ៉ា និងភរិយា" : "e.g. Mr. & Mrs. Dara"}
                       style={{
                         backgroundColor: theme.surfaceBg,
                         borderColor: theme.border,
                         color: theme.text,
                       }}
-                      className="w-full rounded-xl border px-4 py-3 text-sm focus:outline-none"
+                      className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none ${isKh ? "font-khmer" : ""}`}
                     />
                   </div>
 
-                  {/* Attendance Status */}
+                  {/* Attendance Status — Khmer primary */}
                   <div>
                     <span className="block text-xs font-semibold mb-1.5">
-                      Attendance Status / ស្ថានភាពចូលរួម
+                      {isKh ? (
+                        <span className="font-khmer">
+                          ស្ថានភាពចូលរួម <span className="font-sans font-normal opacity-75">/ Attendance</span>
+                        </span>
+                      ) : (
+                        "Attendance Status"
+                      )}
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
                       {(
                         [
-                          { id: "attending", label: "Joyfully Attending" },
-                          { id: "declined", label: "Regretfully Unable" },
+                          {
+                            id: "attending",
+                            kh: "ចូលរួមដោយរីករាយ",
+                            en: "Joyfully Attending",
+                          },
+                          {
+                            id: "declined",
+                            kh: "សុំទោស មិនអាចចូលរួម",
+                            en: "Regretfully Unable",
+                          },
                         ] as const
                       ).map((opt) => {
                         const active = attendance === opt.id;
@@ -1049,20 +1179,26 @@ export function InvitationExperience({
                               color: active ? theme.buttonText : theme.text,
                               borderColor: active ? theme.accent : theme.border,
                             }}
-                            className="rounded-xl border px-3 py-2.5 text-xs font-semibold transition-all"
+                            className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${isKh ? "font-khmer leading-snug" : ""}`}
                           >
-                            {opt.label}
+                            {isKh ? opt.kh : opt.en}
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Guest Count */}
+                  {/* Guest Count — Khmer primary */}
                   {attendance === "attending" && (
                     <div>
                       <span className="block text-xs font-semibold mb-1.5">
-                        Number of Guests / ចំនួនភ្ញៀវ
+                        {isKh ? (
+                          <span className="font-khmer">
+                            ចំនួនភ្ញៀវ <span className="font-sans font-normal opacity-75">/ Guests</span>
+                          </span>
+                        ) : (
+                          "Number of Guests"
+                        )}
                       </span>
                       <div className="grid grid-cols-5 gap-2">
                         {[1, 2, 3, 4, 5].map((num) => {
@@ -1081,9 +1217,9 @@ export function InvitationExperience({
                                   ? theme.accent
                                   : theme.border,
                               }}
-                              className="inline-flex items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold"
+                              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold tabular-nums"
                             >
-                              <Users className="h-3 w-3 opacity-70" />
+                              <Users className="h-3 w-3 opacity-75" />
                               <span>{num}</span>
                             </button>
                           );
@@ -1092,26 +1228,32 @@ export function InvitationExperience({
                     </div>
                   )}
 
-                  {/* Wedding Wishes */}
+                  {/* Wedding Wishes — Khmer primary */}
                   <div>
                     <label
                       htmlFor="rsvp-wishes"
                       className="block text-xs font-semibold mb-1.5"
                     >
-                      Wedding Wishes / ពាក្យជូនពរ
+                      {isKh ? (
+                        <span className="font-khmer">
+                          ពាក្យជូនពរ <span className="font-sans font-normal opacity-75">/ Wishes</span>
+                        </span>
+                      ) : (
+                        "Wedding Wishes"
+                      )}
                     </label>
                     <textarea
                       id="rsvp-wishes"
                       rows={3}
                       value={wishesText}
                       onChange={(e) => setWishesText(e.target.value)}
-                      placeholder="Write a heartfelt blessing for the couple..."
+                      placeholder={isKh ? "សរសេរពាក្យជូនពរដ៏ល្អប្រសើរជូនគូស្វាមីភរិយាថ្មី…" : "Write a heartfelt blessing for the couple..."}
                       style={{
                         backgroundColor: theme.surfaceBg,
                         borderColor: theme.border,
                         color: theme.text,
                       }}
-                      className="w-full rounded-xl border px-4 py-3 text-sm focus:outline-none resize-none"
+                      className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none resize-none ${isKh ? "font-khmer" : ""}`}
                     />
                   </div>
 
@@ -1122,15 +1264,21 @@ export function InvitationExperience({
                       backgroundColor: theme.buttonBg,
                       color: theme.buttonText,
                     }}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.01] disabled:opacity-60"
+                    className={`inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-semibold shadow-sm transition-transform hover:scale-[1.01] disabled:opacity-60 ${isKh ? "font-khmer" : ""}`}
                   >
-                    <Heart className="h-4 w-4" />
+                    <Heart className="h-4 w-4 shrink-0" />
                     <span>
                       {rsvpSubmitting
-                        ? "Saving RSVP..."
+                        ? isKh
+                          ? "កំពុងរក្សាទុក…"
+                          : "Saving RSVP..."
                         : isDemo
-                        ? "Test RSVP (Demo Only)"
-                        : "Send RSVP & Wish • បញ្ជាក់ការចូលរួម"}
+                        ? isKh
+                          ? "សាកល្បងផ្ញើ RSVP (គំរូ)"
+                          : "Test RSVP (Demo Only)"
+                        : isKh
+                        ? "បញ្ជាក់ការចូលរួម និងជូនពរ"
+                        : "Send RSVP & Wish"}
                     </span>
                   </button>
                 </form>
@@ -1163,7 +1311,7 @@ export function InvitationExperience({
                           backgroundColor: theme.accentSoft,
                           color: theme.accent,
                         }}
-                        className="rounded-full px-2.5 py-0.5 text-[10px] font-semibold"
+                        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
                       >
                         {wish.status === "attending"
                           ? `Attending • ${wish.guests}`
@@ -1178,7 +1326,7 @@ export function InvitationExperience({
                     </p>
                     <p
                       style={{ color: theme.muted }}
-                      className="mt-1.5 text-[10px] opacity-70"
+                      className="mt-1.5 text-[11px]"
                     >
                       {wish.timestamp}
                     </p>
@@ -1303,11 +1451,13 @@ export function InvitationExperience({
             accentColor={theme.accent}
             isDark={theme.isDark}
             audioUrl={musicUrl}
+            isKh={isKh}
           />
         )}
       </div>
+      </div>
 
-      {/* KHQR WEDDING GIFT MODAL */}
+      {/* KHQR WEDDING GIFT MODAL — strictly constrained inside phone frame when isDemo */}
       <KhqrGiftModal
         open={khqrOpen}
         onClose={() => setKhqrOpen(false)}
@@ -1315,6 +1465,8 @@ export function InvitationExperience({
         khqrUsdUrl={khqrUsdUrl}
         khqrKhrUrl={khqrKhrUrl}
         isDemo={isDemo}
+        contained={isDemo}
+        isKh={isKh}
       />
     </div>
   );

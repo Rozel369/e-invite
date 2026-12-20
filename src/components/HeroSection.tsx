@@ -68,9 +68,7 @@ export function HeroSection({
 
               <h1
                 className={`font-semibold tracking-tight text-emerald text-balance ${
-                  isKh
-                    ? "font-khmer-display text-[1.95rem] sm:text-[2.45rem] lg:text-[2.75rem] leading-[1.48]"
-                    : "font-serif text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.12]"
+                  isKh ? "kh-display-lg" : "en-display-lg"
                 }`}
               >
                 {isKh ? (
@@ -95,14 +93,14 @@ export function HeroSection({
                 )}
               </h1>
 
-              {/* Balanced subcopy — zero orphan trailing words, fully translated in EN mode */}
+              {/* Balanced subcopy — KHQR explicitly qualified as Premium+ inside hero sentence */}
               <p
-                className={`mt-5 max-w-[36rem] mx-auto lg:mx-0 text-[15px] sm:text-[16.5px] text-muted text-pretty ${
-                  isKh ? "font-khmer leading-[1.85]" : "leading-[1.7]"
+                className={`mt-5 max-w-[38rem] mx-auto lg:mx-0 text-[15px] sm:text-[16.5px] text-muted text-pretty ${
+                  isKh ? "font-khmer leading-[1.88]" : "leading-[1.72]"
                 }`}
               >
                 {isKh
-                  ? "ចែករំលែកដំណឹងល្អយ៉ាងងាយស្រួល និងថ្លៃថ្នូរតាមរយៈ Telegram ឬ Messenger។ ភ្ជាប់មកជាមួយការបញ្ជាក់ RSVP, ផែនទី Google Maps, តន្ត្រីកំដរពិធី និង KHQR ចំណងដៃ។"
+                  ? "ចែករំលែកដំណឹងល្អយ៉ាងងាយស្រួល និងថ្លៃថ្នូរតាមរយៈ Telegram ឬ Messenger។ ភ្ជាប់មកជាមួយការបញ្ជាក់ RSVP, ផែនទី Google Maps, តន្ត្រីកំដរពិធី និងចំណងដៃ KHQR (Premium+)។"
                   : siteSettings.hero_subtitle}
               </p>
             </div>
@@ -169,12 +167,12 @@ export function HeroSection({
             <PhoneMockup lang={lang} />
             <p
               className={`mt-1.5 text-center text-xs text-muted ${
-                isKh ? "font-khmer" : ""
+                isKh ? "font-khmer leading-relaxed" : ""
               }`}
             >
               {isKh
-                ? "គំរូអន្តរកម្ម — ចុចប៊ូតុងខាងក្រោមក្នុងទូរស័ព្ទដើម្បីសាកល្បង"
-                : "Interactive preview — tap the tabs inside the phone to explore"}
+                ? "គំរូអន្តរកម្ម — ប្តូរផ្ទាំងដោយស្វ័យប្រវត្តិ ឬចុចដើម្បីសាកល្បង"
+                : "Interactive preview — auto-cycles or tap any tab to explore"}
             </p>
           </motion.div>
         </div>

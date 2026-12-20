@@ -85,8 +85,8 @@ export function PhotoGalleryMasonry({
               <Expand className="h-3.5 w-3.5 text-white shrink-0 ml-2" />
             </div>
             {isDemo && (
-              <span className="absolute top-2 left-2 rounded-full bg-charcoal/75 backdrop-blur-sm px-2 py-0.5 text-[9px] font-semibold text-ivory border border-white/15">
-                គំរូ / Demo
+              <span className="absolute top-2 left-2 rounded-full bg-emerald/88 backdrop-blur-sm px-2 py-0.5 text-[10px] font-khmer font-medium text-gold-light border border-gold/35">
+                រូបភាពគំរូ / Demo
               </span>
             )}
           </motion.button>

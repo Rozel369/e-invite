@@ -72,9 +72,7 @@ export function PricingSection({
           </span>
           <h2
             className={`mt-2.5 font-semibold text-emerald text-balance ${
-              isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
-                : "font-serif text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight"
+              isKh ? "kh-section-title" : "en-section-title"
             }`}
           >
             {isKh ? (
@@ -152,6 +150,8 @@ export function PricingSection({
                   } ${
                     isFeatured
                       ? "bg-emerald text-ivory border-2 border-gold shadow-[0_22px_52px_rgba(21,63,53,0.28)] lg:-translate-y-2"
+                      : isVip
+                      ? "vip-shimmer-card bg-ivory text-charcoal border-2 border-gold/60 shadow-[0_14px_34px_rgba(127,98,36,0.14)] hover:border-gold"
                       : "bg-ivory text-charcoal border border-gold/25 shadow-[0_8px_26px_rgba(21,63,53,0.05)] hover:border-gold/60"
                   }`}
                 >
@@ -214,26 +214,30 @@ export function PricingSection({
                     </span>
                   </div>
 
-                  {/* Deposit Summary — reuses computeDepositAmounts ($14.50 / $29.50 / $59.50) */}
+                  {/* Deposit Summary — single Khmer primary + small EN subline (no duplicate text) */}
                   <div
-                    className={`mt-2.5 space-y-1 text-xs leading-relaxed ${
-                      isFeatured ? "text-ivory/85" : "text-muted"
+                    className={`mt-2.5 space-y-0.5 text-xs leading-relaxed ${
+                      isFeatured ? "text-ivory/90" : "text-muted"
                     }`}
                   >
-                    <p className="font-medium tabular-nums">
-                      50% deposit to start:{" "}
-                      <strong
-                        className={
-                          isFeatured ? "text-gold-light" : "text-emerald"
-                        }
-                      >
-                        {depositText}
-                      </strong>{" "}
-                      • 50% on approval
-                    </p>
-                    <p className="font-khmer text-xs">
-                      កក់ ៥០% ({depositText}) • {policy.hostingLabelKh}
-                    </p>
+                    {isKh ? (
+                      <>
+                        <p className="font-khmer font-medium text-[13px] tabular-nums">
+                          {`កក់ ៥០% (${depositText})  •  ${policy.hostingLabelKh}`}
+                        </p>
+                        <p
+                          className={`text-[11px] tabular-nums ${
+                            isFeatured ? "text-gold-light/90" : "text-muted"
+                          }`}
+                        >
+                          {`50% deposit (${depositText})  •  50% on approval`}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="font-medium tabular-nums">
+                        {`50% deposit (${depositText})  •  50% on approval  •  ${policy.hostingLabelEn}`}
+                      </p>
+                    )}
                   </div>
 
                   <div
@@ -253,8 +257,8 @@ export function PricingSection({
                               ? "text-ivory/95"
                               : "text-charcoal/90"
                             : isFeatured
-                            ? "text-ivory/65 line-through decoration-ivory/40"
-                            : "text-[#635E54] line-through decoration-[#8A8478]/70"
+                            ? "text-ivory/85 line-through decoration-ivory/60"
+                            : "text-[#5C574D] line-through decoration-[#7A7468]/70"
                         }`}
                       >
                         <span
@@ -264,8 +268,8 @@ export function PricingSection({
                                 ? "bg-gold/25 text-gold-light"
                                 : "bg-emerald/10 text-emerald"
                               : isFeatured
-                              ? "bg-white/10 text-ivory/70"
-                              : "bg-cream-dark text-[#635E54]"
+                              ? "bg-white/15 text-ivory/90"
+                              : "bg-cream-dark text-[#5C574D]"
                           }`}
                         >
                           {feat.included ? (
@@ -322,49 +326,65 @@ export function PricingSection({
           })}
         </div>
 
-        {/* Terms Summary Strip — bronze sublines >= 12px */}
+        {/* Terms Summary Strip — Khmer primary with English sublines (FAQ pattern) */}
         <Reveal className="mt-8" delayMs={80}>
           <div className="rounded-3xl border border-gold/25 bg-cream/85 p-5 sm:p-6">
             <div className="flex items-start gap-3">
               <ShieldCheck className="h-5 w-5 text-bronze shrink-0 mt-0.5" />
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-xs sm:text-[13px] text-muted leading-relaxed flex-1">
                 <div>
-                  <p className="font-semibold text-charcoal">
-                    50/50 Milestone Payment
+                  <p className={`font-semibold text-charcoal ${isKh ? "font-khmer text-sm leading-relaxed" : ""}`}>
+                    {isKh ? "បង់ប្រាក់ ៥០% / ៥០%" : "50/50 Milestone Payment"}
                   </p>
-                  <p className="font-khmer text-xs font-medium text-bronze mt-0.5">
-                    បង់ប្រាក់ ៥០% / ៥០%
+                  <p className={`text-xs font-medium text-bronze mt-0.5 ${isKh ? "" : "font-khmer"}`}>
+                    {isKh ? "50/50 Milestone Payment" : "បង់ប្រាក់ ៥០% / ៥០%"}
                   </p>
-                  <p className="mt-1">
-                    Pay 50% deposit to begin design and the remaining 50% only
-                    after you review and approve your invitation.
+                  <p className={`mt-1.5 text-charcoal/85 ${isKh ? "font-khmer leading-[1.8]" : "leading-relaxed"}`}>
+                    {isKh
+                      ? "កក់ ៥០% ដើម្បីចាប់ផ្តើមរចនា និងបង់ ៥០% ដែលនៅសល់ក្រោយពីអ្នកពិនិត្យ និងអនុម័តធៀបការរួចរាល់។"
+                      : "Pay 50% deposit to begin design and the remaining 50% only after you review and approve your invitation."}
                   </p>
+                  {isKh && (
+                    <p className="mt-1 text-xs text-muted leading-relaxed">
+                      50% to start, 50% after you approve the final draft.
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <p className="font-semibold text-charcoal">
-                    Hosting Duration &amp; Renewal
+                  <p className={`font-semibold text-charcoal ${isKh ? "font-khmer text-sm leading-relaxed" : ""}`}>
+                    {isKh ? "រយៈពេលដំណើរការ & បន្តសុពលភាព" : "Hosting Duration & Renewal"}
                   </p>
-                  <p className="font-khmer text-xs font-medium text-bronze mt-0.5">
-                    រយៈពេលដំណើរការ &amp; បន្តសុពលភាព
+                  <p className={`text-xs font-medium text-bronze mt-0.5 ${isKh ? "" : "font-khmer"}`}>
+                    {isKh ? "Hosting Duration & Renewal" : "រយៈពេលដំណើរការ & បន្តសុពលភាព"}
                   </p>
-                  <p className="mt-1">
-                    Basic stays live for 6 months after your wedding; Premium
-                    &amp; VIP Custom stay live for 12 months. Message us on
-                    Telegram for optional renewal pricing.
+                  <p className={`mt-1.5 text-charcoal/85 ${isKh ? "font-khmer leading-[1.8]" : "leading-relaxed"}`}>
+                    {isKh
+                      ? "កញ្ចប់ Basic ដំណើរការ ៦ ខែក្រោយថ្ងៃរៀបការ។ កញ្ចប់ Premium និង VIP Custom ដំណើរការ ១២ ខែ។ អាចទាក់ទង Telegram ដើម្បីបន្តសុពលភាព។"
+                      : "Basic stays live for 6 months after your wedding; Premium & VIP Custom stay live for 12 months. Message us on Telegram for optional renewal pricing."}
                   </p>
+                  {isKh && (
+                    <p className="mt-1 text-xs text-muted leading-relaxed">
+                      6 months (Basic) or 12 months (Premium/VIP) post-wedding.
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <p className="font-semibold text-charcoal">
-                    VIP Custom Domain Policy
+                  <p className={`font-semibold text-charcoal ${isKh ? "font-khmer text-sm leading-relaxed" : ""}`}>
+                    {isKh ? "ដែនផ្ទាល់ខ្លួន (.com) សម្រាប់ VIP" : "VIP Custom Domain Policy"}
                   </p>
-                  <p className="font-khmer text-xs font-medium text-bronze mt-0.5">
-                    ដែនផ្ទាល់ខ្លួន (.com) សម្រាប់ VIP
+                  <p className={`text-xs font-medium text-bronze mt-0.5 ${isKh ? "" : "font-khmer"}`}>
+                    {isKh ? "VIP Custom Domain Policy" : "ដែនផ្ទាល់ខ្លួន (.com) សម្រាប់ VIP"}
                   </p>
-                  <p className="mt-1">
-                    Year 1 registration is included in VIP Custom. Domain
-                    ownership transfer and annual renewal terms are confirmed on
-                    Telegram before you order.
+                  <p className={`mt-1.5 text-charcoal/85 ${isKh ? "font-khmer leading-[1.8]" : "leading-relaxed"}`}>
+                    {isKh
+                      ? "រួមបញ្ចូលការចុះឈ្មោះដែន (.com) ឆ្នាំទី ១ ក្នុងកញ្ចប់ VIP Custom។ លក្ខខណ្ឌផ្ទេរកម្មសិទ្ធិ និងបន្តប្រចាំឆ្នាំនឹងបញ្ជាក់តាម Telegram មុនពេលបញ្ជាទិញ។"
+                      : "Year 1 registration is included in VIP Custom. Domain ownership transfer and annual renewal terms are confirmed on Telegram before you order."}
                   </p>
+                  {isKh && (
+                    <p className="mt-1 text-xs text-muted leading-relaxed">
+                      Year-1 registration included; renewal terms confirmed on Telegram.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

@@ -26,6 +26,7 @@ import { submitQuickOrderAction } from "@/app/actions/orders";
 import { BRAND } from "@/lib/brand";
 import { computeDepositAmounts } from "@/lib/pricing/deposit";
 import {
+  getCanonicalTemplateKhName,
   translatePackageKh,
   translateTierLabel,
 } from "@/lib/i18n/translations";
@@ -198,6 +199,10 @@ function QuickOrderDrawerBody({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const markTouched = (field: string) =>
+    setTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderRef: string;
     payload: OrderSummaryPayload;
@@ -296,6 +301,9 @@ function QuickOrderDrawerBody({
       );
       return;
     }
+    setError(null);
+    setSubmitAttempted(false);
+    setTouched({});
     setStep(2);
   };
 
@@ -319,6 +327,7 @@ function QuickOrderDrawerBody({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitAttempted(true);
     setError(null);
 
     if (!selectedTemplate || !selectedPackage || !depositInfo) {
@@ -547,31 +556,44 @@ function QuickOrderDrawerBody({
             </div>
           )}
 
-          {/* Pinned Selection & Total / Deposit Summary */}
-          {!confirmedOrder && (selectedTemplate || activePackageObj) && (
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-gold/25 bg-cream px-3.5 py-2 text-xs">
-              <div className="min-w-0 truncate">
-                <span className="text-muted">
+          {/* Always-visible Sticky Mini Summary throughout Step 1 & Step 2 */}
+          {!confirmedOrder && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-gold/30 bg-cream px-3.5 py-2.5 text-xs shadow-xs">
+              <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                <span className={`font-medium ${selectedTemplate ? "text-charcoal" : "text-muted"} ${isKh ? "font-khmer" : ""}`}>
                   {selectedTemplate
                     ? selectedTemplate === "Decide later with concierge"
                       ? isKh
                         ? "ពិភាក្សាពេលក្រោយ"
                         : "Decide later"
+                      : isKh && selectedTemplateRow
+                      ? getCanonicalTemplateKhName(
+                          selectedTemplateRow.slug,
+                          selectedTemplateRow.demo_config_json?.khmerName
+                        )
                       : selectedTemplate
                     : isKh
-                    ? "ជ្រើសរើសម៉ូដ"
-                    : "Choose a template"}
+                    ? "មិនទាន់ជ្រើសម៉ូដ"
+                    : "No template yet"}
                 </span>
-                {activePackageObj && (
-                  <span className="font-semibold text-emerald">
-                    {" "}
-                    • {activePackageObj.name_en}
-                  </span>
-                )}
+                <span className="text-gold/80" aria-hidden="true">•</span>
+                <span className={`font-semibold ${activePackageObj ? "text-emerald" : "text-muted"} ${isKh ? "font-khmer" : ""}`}>
+                  {activePackageObj
+                    ? activePackageObj.name_en
+                    : isKh
+                    ? "មិនទាន់ជ្រើសកញ្ចប់"
+                    : "No package yet"}
+                </span>
               </div>
-              {depositInfo && displayDeposit && (
-                <span className="shrink-0 font-semibold text-bronze tabular-nums">
-                  {depositInfo.fullLabel} (50%: {displayDeposit})
+              {depositInfo && displayDeposit ? (
+                <span className="shrink-0 font-semibold text-bronze tabular-nums whitespace-nowrap">
+                  {isKh
+                    ? `${depositInfo.fullLabel} • កក់ ៥០%: ${displayDeposit}`
+                    : `${depositInfo.fullLabel} (50%: ${displayDeposit})`}
+                </span>
+              ) : (
+                <span className={`shrink-0 text-muted ${isKh ? "font-khmer" : ""}`}>
+                  {isKh ? "ជ្រើសរើសខាងក្រោម" : "Select below"}
                 </span>
               )}
             </div>
@@ -801,9 +823,10 @@ function QuickOrderDrawerBody({
 
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted">
                       <ShieldCheck className="h-3.5 w-3.5 text-bronze shrink-0" />
-                      <span>
-                        Scan with ABA, ACLEDA, Wing, or any Bakong app, then
-                        send your receipt via Telegram below.
+                      <span className={isKh ? "font-khmer" : ""}>
+                        {isKh
+                          ? "ស្កេនទូទាត់តាម KHQR ហើយផ្ញើវិក្កយបត្រមក Telegram ខាងក្រោម។"
+                          : "Scan with any Bakong KHQR-enabled banking app, then send your receipt via Telegram below."}
                       </span>
                     </p>
                   </div>
@@ -855,15 +878,19 @@ function QuickOrderDrawerBody({
               <motion.form
                 key={`step-${step}`}
                 id="quick-order-form"
-                initial={{ opacity: 0, x: step === 1 ? -10 : 10 }}
+                noValidate
+                initial={{ opacity: 0, x: step === 1 ? -18 : 18 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: step === 1 ? 10 : -10 }}
-                transition={{ duration: 0.2 }}
+                exit={{ opacity: 0, x: step === 1 ? 18 : -18 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
                 onSubmit={handleSubmit}
                 className="space-y-5"
               >
-                {error && (
-                  <div className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 leading-relaxed">
+                {error && (step === 1 || submitAttempted) && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 leading-relaxed"
+                  >
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
                     <span className={isKh ? "font-khmer" : ""}>{error}</span>
                   </div>
@@ -908,6 +935,22 @@ function QuickOrderDrawerBody({
                           const active = selectedTemplate === tpl.title;
                           const cover = getTemplateCoverUrl(tpl);
                           const tier = tpl.demo_config_json?.tier ?? "Premium";
+                          const khName = getCanonicalTemplateKhName(
+                            tpl.slug,
+                            tpl.demo_config_json?.khmerName
+                          );
+                          const bgHex = tpl.demo_config_json?.palette?.bg?.toLowerCase() ?? "";
+                          const isDarkTile =
+                            tpl.slug === "monochrome-vows" ||
+                            tpl.slug === "imperial-champagne" ||
+                            tpl.slug === "angkor-heritage" ||
+                            bgHex.startsWith("#1") ||
+                            bgHex.startsWith("#2");
+                          const coupleInitials = (tpl.demo_config_json?.coupleEn ?? "A & B")
+                            .split("&")
+                            .map((s) => s.trim()[0] ?? "")
+                            .filter(Boolean)
+                            .join(" & ");
                           return (
                             <button
                               key={tpl.id}
@@ -916,42 +959,55 @@ function QuickOrderDrawerBody({
                               className={`group flex flex-col overflow-hidden rounded-2xl border text-left transition-all ${
                                 active
                                   ? "border-emerald ring-2 ring-emerald/25 bg-emerald text-ivory shadow-sm"
-                                  : "border-gold/25 bg-cream hover:border-gold/65 text-charcoal"
+                                  : "border-gold/30 bg-cream hover:border-gold/65 text-charcoal"
                               }`}
                             >
-                              <div className="relative h-18 w-full overflow-hidden bg-cream-dark">
+                              <div className="relative h-22 w-full overflow-hidden bg-cream-dark">
                                 {cover && (
                                   /* eslint-disable-next-line @next/next/no-img-element */
                                   <img
                                     src={cover}
-                                    alt={tpl.title}
+                                    alt={`${tpl.title} (${khName})`}
                                     className="h-full w-full object-cover"
                                   />
                                 )}
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-                                <span className="absolute top-1.5 left-1.5 rounded-full bg-emerald/90 px-2 py-0.5 text-[11px] font-semibold text-gold-light">
+                                <div
+                                  className={`absolute inset-0 ${
+                                    isDarkTile
+                                      ? "bg-[radial-gradient(circle_at_50%_50%,rgba(226,198,134,0.22)_0%,rgba(20,17,14,0.58)_65%,rgba(15,12,10,0.82)_100%)]"
+                                      : "bg-gradient-to-t from-emerald-dark/45 via-transparent to-transparent"
+                                  }`}
+                                />
+                                {/* Monogram / name overlay on dark tiles so Monochrome & Imperial read as luxury designs */}
+                                {isDarkTile && (
+                                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-2 text-center">
+                                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-gold-light/70 bg-emerald-dark/55 font-serif text-[10px] italic text-gold-light shadow-xs">
+                                      {coupleInitials || "A & B"}
+                                    </span>
+                                    <span className="mt-1 font-khmer text-[11px] font-semibold text-ivory drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)] line-clamp-1">
+                                      {khName}
+                                    </span>
+                                  </div>
+                                )}
+                                <span className="absolute top-1.5 left-1.5 rounded-full bg-emerald/92 px-2 py-0.5 text-[10px] font-semibold text-gold-light border border-gold/30">
                                   {tier}
                                 </span>
                                 {active && (
-                                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-charcoal">
+                                  <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gold text-charcoal shadow-xs">
                                     <Check className="h-3 w-3" />
                                   </span>
                                 )}
                               </div>
                               <div className="p-2.5">
-                                <p className="text-xs font-semibold truncate">
-                                  {isKh
-                                    ? tpl.demo_config_json?.khmerName || tpl.title
-                                    : tpl.title}
+                                <p className={`text-[13px] font-semibold leading-snug line-clamp-1 ${isKh ? "font-khmer" : ""}`}>
+                                  {isKh ? khName : tpl.title}
                                 </p>
                                 <p
-                                  className={`text-xs truncate ${
-                                    active ? "text-gold-light" : "text-bronze"
-                                  }`}
+                                  className={`text-[11px] mt-0.5 truncate ${
+                                    isKh ? "" : "font-khmer"
+                                  } ${active ? "text-gold-light" : "text-bronze"}`}
                                 >
-                                  {isKh
-                                    ? tpl.title
-                                    : tpl.demo_config_json?.khmerName || ""}
+                                  {isKh ? tpl.title : khName}
                                 </p>
                               </div>
                             </button>
@@ -1081,12 +1137,13 @@ function QuickOrderDrawerBody({
                                     )}
                                   </div>
                                   <p
-                                    className={`font-khmer text-xs mt-0.5 ${
-                                      active ? "text-ivory/80" : "text-muted"
+                                    className={`font-khmer text-xs mt-0.5 tabular-nums ${
+                                      active ? "text-ivory/85" : "text-muted"
                                     }`}
                                   >
-                                    {translatePackageKh(pkg.name_en, pkg.name_kh)}{" "}
-                                    • 50%: {pkgDeposit.depositUsd}
+                                    {isKh
+                                      ? `${translatePackageKh(pkg.name_en, pkg.name_kh)} • កក់ ៥០%: ${pkgDeposit.depositUsd}`
+                                      : `${translatePackageKh(pkg.name_en, pkg.name_kh)} • 50% deposit: ${pkgDeposit.depositUsd}`}
                                   </p>
                                 </div>
                               </div>
@@ -1110,6 +1167,8 @@ function QuickOrderDrawerBody({
                       type="button"
                       onClick={() => {
                         setError(null);
+                        setSubmitAttempted(false);
+                        setTouched({});
                         setStep(1);
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald hover:text-bronze transition-colors"
@@ -1143,6 +1202,7 @@ function QuickOrderDrawerBody({
                           required
                           value={groomName}
                           onChange={(e) => setGroomName(e.target.value)}
+                          onBlur={() => markTouched("groomName")}
                           placeholder={
                             isKh
                               ? "កូនកំលោះ (ឧទាហរណ៍៖ សុវណ្ណ)"
@@ -1156,6 +1216,7 @@ function QuickOrderDrawerBody({
                           required
                           value={brideName}
                           onChange={(e) => setBrideName(e.target.value)}
+                          onBlur={() => markTouched("brideName")}
                           placeholder={
                             isKh
                               ? "កូនក្រមុំ (ឧទាហរណ៍៖ បុប្ផា)"
@@ -1198,6 +1259,7 @@ function QuickOrderDrawerBody({
                             onChange={(e) =>
                               setDateDay(e.target.value.replace(/\D/g, ""))
                             }
+                            onBlur={() => markTouched("dateDay")}
                             placeholder="ឧ. 14"
                             className="w-full min-h-[44px] rounded-xl border border-gold/30 bg-cream px-3 py-2 text-sm text-center tabular-nums text-charcoal placeholder:text-muted-soft/75 focus:border-emerald focus:bg-ivory focus:outline-none"
                           />
@@ -1219,6 +1281,7 @@ function QuickOrderDrawerBody({
                             onChange={(e) =>
                               setDateMonth(e.target.value.replace(/\D/g, ""))
                             }
+                            onBlur={() => markTouched("dateMonth")}
                             placeholder="ឧ. 02"
                             className="w-full min-h-[44px] rounded-xl border border-gold/30 bg-cream px-3 py-2 text-sm text-center tabular-nums text-charcoal placeholder:text-muted-soft/75 focus:border-emerald focus:bg-ivory focus:outline-none"
                           />
@@ -1240,12 +1303,15 @@ function QuickOrderDrawerBody({
                             onChange={(e) =>
                               setDateYear(e.target.value.replace(/\D/g, ""))
                             }
+                            onBlur={() => markTouched("dateYear")}
                             placeholder="ឧ. 2027"
                             className="w-full min-h-[44px] rounded-xl border border-gold/30 bg-cream px-3 py-2 text-sm text-center tabular-nums text-charcoal placeholder:text-muted-soft/75 focus:border-emerald focus:bg-ivory focus:outline-none"
                           />
                         </div>
                       </div>
-                      {dateCheck.error === "invalid" &&
+                      {(submitAttempted ||
+                        (touched.dateDay && touched.dateMonth && touched.dateYear)) &&
+                        dateCheck.error === "invalid" &&
                         dateDay &&
                         dateMonth &&
                         dateYear.length === 4 && (
@@ -1444,6 +1510,7 @@ function QuickOrderDrawerBody({
           <div className="shrink-0 border-t border-gold/25 bg-ivory px-5 sm:px-6 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
             {step === 1 ? (
               <button
+                key="drawer-step1-continue"
                 type="button"
                 onClick={handleContinueToStep2}
                 className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald py-3 px-6 text-sm font-semibold text-ivory shadow-[0_12px_26px_rgba(21,63,53,0.22)] transition-all hover:bg-emerald-soft"
@@ -1457,6 +1524,7 @@ function QuickOrderDrawerBody({
               </button>
             ) : (
               <button
+                key="drawer-step2-submit"
                 type="submit"
                 form="quick-order-form"
                 disabled={submitting}

@@ -18,6 +18,7 @@ import { buildGoogleMapsDirectUrl, formatWeddingDateEn } from "@/lib/date/format
 import type { SiteLang } from "@/lib/i18n/translations";
 
 type PhoneTab = "cover" | "details" | "rsvp" | "khqr";
+const TAB_ORDER: PhoneTab[] = ["cover", "details", "rsvp", "khqr"];
 
 interface CountdownState {
   days: number;
@@ -53,12 +54,11 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
   const [guestCount, setGuestCount] = useState(2);
   const [giftPreset, setGiftPreset] = useState("$50");
   const [copiedDemo, setCopiedDemo] = useState(false);
-  const [countdown, setCountdown] = useState<CountdownState>({
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+  const [isPaused, setIsPaused] = useState(false);
+  const [userInteracted, setUserInteracted] = useState(false);
+  const [cycleKey, setCycleKey] = useState(0);
+  // Null until client hydrates — eliminates 00/00/00/00 countdown flash cleanly without hydration warnings
+  const [countdown, setCountdown] = useState<CountdownState | null>(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -66,10 +66,37 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
 
   useEffect(() => {
     const update = () => setCountdown(computeCountdown());
-    update();
+    const frame = window.requestAnimationFrame(update);
     const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      clearInterval(timer);
+    };
   }, []);
+
+  // Auto-cycle Cover -> Venue -> RSVP -> KHQR every 4s (paused on hover/touch/focus/manual tap/reduced-motion)
+  useEffect(() => {
+    if (isPaused || userInteracted) return;
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    const cycleTimer = window.setInterval(() => {
+      setActiveTab((prev) => {
+        const idx = TAB_ORDER.indexOf(prev);
+        return TAB_ORDER[(idx + 1) % TAB_ORDER.length];
+      });
+      setCycleKey((k) => k + 1);
+    }, 4000);
+
+    return () => window.clearInterval(cycleTimer);
+  }, [isPaused, userInteracted]);
+
+  const handleManualTab = (tab: PhoneTab) => {
+    setUserInteracted(true);
+    setActiveTab(tab);
+  };
 
   useEffect(() => {
     const stopAudio = () => {
@@ -159,7 +186,12 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
       <motion.div
         animate={{ y: [0, -6, 0] }}
         transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        className="relative z-10 w-[292px] sm:w-[316px] rounded-[44px] bg-emerald-dark p-[10px] shadow-[0_28px_64px_rgba(15,46,39,0.32)] ring-1 ring-gold/45"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={() => setIsPaused(true)}
+        onFocus={() => setIsPaused(true)}
+        onBlur={() => setIsPaused(false)}
+        className="relative z-10 w-[288px] sm:w-[316px] rounded-[44px] bg-emerald-dark p-[10px] shadow-[0_28px_64px_rgba(15,46,39,0.32)] ring-1 ring-gold/45"
       >
         <div className="pointer-events-none absolute inset-0 rounded-[44px] border border-gold/30" />
 
@@ -232,21 +264,31 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
                     </p>
                   </div>
 
-                  {/* Live Countdown */}
+                  {/* Live Countdown — skeleton until hydrated (no 00 flash), Khmer units under EN */}
                   <div className="relative z-10">
-                    <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-black/15 border border-gold/30 p-2">
+                    <div className="grid grid-cols-4 gap-1.5 rounded-2xl bg-emerald-dark/55 border border-gold/35 p-2">
                       {[
-                        { label: "Days", val: countdown.days },
-                        { label: "Hrs", val: countdown.hours },
-                        { label: "Min", val: countdown.minutes },
-                        { label: "Sec", val: countdown.seconds },
+                        { en: "DAYS", kh: "ថ្ងៃ", val: countdown?.days },
+                        { en: "HRS", kh: "ម៉ោង", val: countdown?.hours },
+                        { en: "MIN", kh: "នាទី", val: countdown?.minutes },
+                        { en: "SEC", kh: "វិនាទី", val: countdown?.seconds },
                       ].map((unit) => (
-                        <div key={unit.label} className="text-center">
-                          <div className="font-serif text-sm font-semibold text-gold-light tabular-nums">
-                            {String(unit.val).padStart(2, "0")}
+                        <div key={unit.en} className="text-center">
+                          {unit.val === undefined ? (
+                            <div
+                              aria-hidden="true"
+                              className="mx-auto my-0.5 h-4 w-7 rounded bg-gold/25 animate-pulse"
+                            />
+                          ) : (
+                            <div className="font-serif text-sm font-semibold text-gold-light tabular-nums">
+                              {String(unit.val).padStart(2, "0")}
+                            </div>
+                          )}
+                          <div className="text-[10px] uppercase tracking-wider text-ivory/85 font-semibold leading-tight">
+                            {unit.en}
                           </div>
-                          <div className="text-[9px] uppercase tracking-wider text-ivory/70">
-                            {unit.label}
+                          <div className="font-khmer text-[10px] text-gold-light/95 leading-tight mt-0.5">
+                            {unit.kh}
                           </div>
                         </div>
                       ))}
@@ -254,7 +296,7 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
 
                     <button
                       type="button"
-                      onClick={() => setActiveTab("details")}
+                      onClick={() => handleManualTab("details")}
                       className="mt-3 w-full min-h-[42px] rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light py-2 text-xs font-semibold text-charcoal shadow-md transition-transform hover:scale-[1.02] active:scale-[0.99]"
                     >
                       Open Invitation • បើកធៀបការ
@@ -524,18 +566,13 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-muted pt-0.5">
-                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
-                      ABA
+                  <div className="flex flex-col items-center justify-center gap-1 pt-0.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-2.5 py-0.5 border border-gold/30 text-[10px] font-semibold text-emerald">
+                      <QrCode className="h-3 w-3 text-bronze" />
+                      <span>Bakong KHQR</span>
                     </span>
-                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
-                      ACLEDA
-                    </span>
-                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
-                      Wing
-                    </span>
-                    <span className="rounded-full bg-cream px-2 py-0.5 border border-gold/20">
-                      Bakong
+                    <span className="font-khmer text-[10px] text-muted">
+                      ទទួលទូទាត់តាម KHQR (Premium+)
                     </span>
                   </div>
                 </motion.div>
@@ -551,16 +588,18 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
                   { id: "cover", label: isKh ? "ក្រប" : "Cover" },
                   { id: "details", label: isKh ? "ទីតាំង" : "Venue" },
                   { id: "rsvp", label: "RSVP" },
-                  { id: "khqr", label: "KHQR" },
-                ] as const
+                  { id: "khqr", label: "KHQR", premiumPlus: true },
+                ] as { id: PhoneTab; label: string; premiumPlus?: boolean }[]
               ).map((tab) => {
                 const active = activeTab === tab.id;
                 return (
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`min-h-[44px] rounded-xl text-xs font-semibold transition-all ${
+                    onClick={() => handleManualTab(tab.id)}
+                    title={tab.premiumPlus ? "Premium+" : undefined}
+                    aria-label={tab.premiumPlus ? `${tab.label} (Premium+)` : tab.label}
+                    className={`relative min-h-[44px] overflow-hidden rounded-xl text-xs font-semibold transition-all ${
                       isKh && tab.id !== "rsvp" && tab.id !== "khqr"
                         ? "font-khmer"
                         : ""
@@ -570,7 +609,20 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
                         : "text-muted hover:text-emerald hover:bg-cream"
                     }`}
                   >
-                    {tab.label}
+                    <span>{tab.label}</span>
+                    {tab.premiumPlus && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-gold ring-1 ring-ivory/80"
+                      />
+                    )}
+                    {active && !isPaused && !userInteracted && (
+                      <span
+                        key={`${tab.id}-${cycleKey}`}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-1.5 bottom-1 h-0.5 rounded-full bg-gold-light/85 animate-tab-progress"
+                      />
+                    )}
                   </button>
                 );
               })}

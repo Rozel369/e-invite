@@ -77,29 +77,43 @@ export function LandingPageClient({ initialContent }: LandingPageClientProps) {
   const [editingPackage, setEditingPackage] =
     useState<PricingPackageRow | null>(null);
 
-  // Sync <html lang> & restore hash anchor scroll when returning to /#templates
+  // Sync <html lang>
   useEffect(() => {
     try {
       document.documentElement.lang = lang === "kh" ? "km" : "en";
     } catch {
       // Ignore DOM errors
     }
-
-    // Ensure returning to /#templates (or any hash section) lands accurately
-    if (typeof window !== "undefined" && window.location.hash) {
-      const targetId = window.location.hash.slice(1);
-      const scrollToHash = () => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: "auto", block: "start" });
-        }
-      };
-      requestAnimationFrame(() => {
-        scrollToHash();
-        window.setTimeout(scrollToHash, 180);
-      });
-    }
   }, [lang]);
+
+  // Restore hash anchor scroll cleanly when returning from /preview/[slug] to /#templates
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const scrollToHash = () => {
+      const hash = window.location.hash;
+      if (!hash) return;
+      const targetId = hash.slice(1);
+      const el = document.getElementById(targetId);
+      if (el) {
+        const html = document.documentElement;
+        const prevBehavior = html.style.scrollBehavior;
+        html.style.scrollBehavior = "auto";
+        el.scrollIntoView({ behavior: "auto", block: "start" });
+        window.requestAnimationFrame(() => {
+          html.style.scrollBehavior = prevBehavior;
+        });
+      }
+    };
+    scrollToHash();
+    const t1 = window.setTimeout(scrollToHash, 120);
+    const t2 = window.setTimeout(scrollToHash, 360);
+    window.addEventListener("hashchange", scrollToHash);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.removeEventListener("hashchange", scrollToHash);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;

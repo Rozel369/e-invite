@@ -69,7 +69,7 @@ export function OrderTemplateModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-charcoal/70 backdrop-blur-md p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-emerald-dark/70 backdrop-blur-md p-4"
         >
           <motion.div
             role="dialog"
@@ -119,7 +119,7 @@ export function OrderTemplateModal({
                         onClick={() => setSelectedPackage(pkg.id)}
                         className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all ${
                           active
-                            ? "border-gold bg-charcoal text-ivory shadow-sm"
+                            ? "border-gold bg-emerald text-ivory shadow-sm"
                             : "border-gold/25 bg-cream text-charcoal hover:border-gold/55"
                         }`}
                       >
@@ -224,7 +224,7 @@ export function OrderTemplateModal({
                 type="button"
                 onClick={handleSaveOrder}
                 disabled={submitting || !phone.trim()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-charcoal py-3 text-sm font-semibold text-ivory shadow-sm hover:bg-charcoal-soft disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald py-3 text-sm font-semibold text-ivory shadow-sm hover:bg-emerald-soft disabled:opacity-50"
               >
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin text-gold" />

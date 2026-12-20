@@ -45,9 +45,7 @@ export function FeaturesSection({ lang = "kh" }: FeaturesSectionProps) {
           </span>
           <h2
             className={`mt-2.5 font-semibold text-emerald text-balance ${
-              isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
-                : "font-serif text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight"
+              isKh ? "kh-section-title" : "en-section-title"
             }`}
           >
             {isKh ? (
@@ -92,7 +90,7 @@ export function FeaturesSection({ lang = "kh" }: FeaturesSectionProps) {
 
                   <h3
                     className={`mt-4 font-semibold text-charcoal ${
-                      isKh ? "font-khmer text-[17px] leading-snug" : "font-serif text-xl"
+                      isKh ? "font-khmer text-[17px] leading-[1.65]" : "font-serif text-xl"
                     }`}
                   >
                     {isKh ? feature.khmerTitle : feature.title}

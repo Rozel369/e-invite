@@ -138,7 +138,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "atelier-ivory",
     sortOrder: 3,
     name: "Atelier Ivory",
-    khmerName: "អាតឺលីយ៉េ ភ្លុកដំរី",
+    khmerName: "វិចិត្រភ្លុកដំរី",
     category: "Modern Minimalist",
     tier: "Basic",
     coupleEn: "David & Sreynich",
@@ -164,7 +164,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "monochrome-vows",
     sortOrder: 4,
     name: "Monochrome Vows",
-    khmerName: "ពាក្យសន្យា ម៉ូណូក្រូម",
+    khmerName: "ពាក្យសន្យាខ្មៅស",
     category: "Modern Minimalist",
     tier: "Premium",
     coupleEn: "Rithy & Maly",
@@ -217,7 +217,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     slug: "blossom-peony",
     sortOrder: 6,
     name: "Blossom Peony",
-    khmerName: "ផ្កាព្យូនីរីក",
+    khmerName: "បុប្ផារីកស្រស់",
     category: "Floral Luxury",
     tier: "VIP Custom",
     coupleEn: "Narith & Socheata",
@@ -228,7 +228,7 @@ export const WEDDING_TEMPLATES: WeddingTemplate[] = [
     description:
       "Layered ivory parchment framed with champagne foliage, romantic arch framing, and bespoke crest monogram.",
     descriptionKh:
-      "ក្រដាសភ្លុកដំរីលម្អដោយផ្កាព្យូនីរីក និងស្លឹកពណ៌សាំប៉ាញ ជាមួយនិមិត្តសញ្ញាផ្ទាល់ខ្លួន។",
+      "ក្រដាសភ្លុកដំរីលម្អដោយផ្កាបុប្ផារីកស្រស់ និងស្លឹកពណ៌សាំប៉ាញ ជាមួយនិមិត្តសញ្ញាផ្ទាល់ខ្លួន។",
     coverImage: "/images/templates/blossom-peony.jpg",
     palette: {
       bg: "#F8F3EC",
@@ -358,9 +358,9 @@ export const KEY_FEATURES: FeatureItem[] = [
     title: "KHQR Blessing Gift (Premium+)",
     khmerTitle: "ចំណងដៃតាម KHQR (Premium+)",
     description:
-      "Embed your official ABA or Bakong KHQR card so guests near and abroad can send blessings directly to your bank with zero commission.",
+      "Embed your official ABA or Bakong KHQR card so guests near and abroad can send blessings directly to your bank with zero studio commission (bank or network fees may apply).",
     descriptionKh:
-      "បង្កប់កាត KHQR ផ្លូវការរបស់អ្នក (ABA / Bakong) ដើម្បីឱ្យភ្ញៀវផ្ញើចំណងដៃចូលគណនីផ្ទាល់ ១០០% គ្មានកម្រៃជើងសារ។",
+      "បង្កប់កាត KHQR ផ្លូវការរបស់អ្នក ដើម្បីឱ្យភ្ញៀវផ្ញើចំណងដៃចូលគណនីផ្ទាល់។ ស្ទូឌីយោមិនយកកម្រៃជើងសារទេ (អាចមានកម្រៃធនាគារ ឬបណ្តាញទូទាត់)។",
     highlight: "Premium & VIP",
     highlightKh: "Premium & VIP",
     iconName: "khqr",
@@ -465,9 +465,9 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: "How does the KHQR blessing gift feature work?",
     khmerQuestion: "តើមុខងារចំណងដៃតាម KHQR ដំណើរការយ៉ាងដូចម្តេច?",
     answer:
-      "Available on Premium and VIP Custom packages: we embed your official ABA, ACLEDA, or Bakong KHQR image directly inside a dedicated Gift modal. All gifts transfer 100% directly to your bank account with zero commission.",
+      "Available on Premium and VIP Custom packages: we embed your official ABA, ACLEDA, or Bakong KHQR image directly inside a dedicated Gift modal. Gifts go straight to your bank account — our studio charges zero commission (bank or network fees may apply).",
     khmerAnswer:
-      "មាននៅក្នុងកញ្ចប់ Premium និង VIP Custom៖ យើងខ្ញុំដាក់រូប KHQR ផ្លូវការរបស់អ្នកផ្ទាល់ក្នុងផ្ទាំងចំណងដៃ។ ប្រាក់ចំណងដៃទាំងអស់ចូលគណនីធនាគាររបស់អ្នក ១០០% គ្មានកម្រៃជើងសារ។",
+      "មាននៅក្នុងកញ្ចប់ Premium និង VIP Custom៖ យើងខ្ញុំដាក់រូប KHQR ផ្លូវការរបស់អ្នកផ្ទាល់ក្នុងផ្ទាំងចំណងដៃ។ ស្ទូឌីយោមិនយកកម្រៃជើងសារទេ (អាចមានកម្រៃធនាគារ ឬបណ្តាញទូទាត់)។",
   },
   {
     question: "How long will our wedding invitation link stay online?",

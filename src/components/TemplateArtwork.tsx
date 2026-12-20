@@ -112,7 +112,7 @@ export function TemplateArtwork({
         >
           សិរីមង្គលអាពាហ៍ពិពាហ៍
         </p>
-        <p className="mt-1 text-[9px] uppercase tracking-[0.28em] opacity-65">
+        <p className="mt-1 text-[11px] uppercase tracking-[0.22em] opacity-80">
           Wedding Invitation
         </p>
       </div>
@@ -149,7 +149,7 @@ export function TemplateArtwork({
         <p className="text-[11px] font-medium tracking-wider uppercase opacity-85">
           {template.date}
         </p>
-        <p className="mt-0.5 text-[10px] opacity-65 line-clamp-1 max-w-[210px]">
+        <p className="mt-0.5 text-[11px] opacity-80 line-clamp-1 max-w-[210px]">
           {template.venue}
         </p>
       </div>

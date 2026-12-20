@@ -52,10 +52,49 @@
     font-size: 15px;
   }
 
-  /* Comfortable Khmer paragraph reading rhythm (>= 15px, >= 1.8 line-height) */
+  /* Comfortable Khmer paragraph reading rhythm (>= 15px, >= 1.85 line-height so subscripts never collide) */
   p.font-khmer,
   .khmer-prose {
-    line-height: 1.82;
+    line-height: 1.86;
+  }
+
+  /* Khmer bold & heading breathing room for subscripts (ជើងអក្សរ) */
+  h1.font-khmer,
+  h2.font-khmer,
+  h3.font-khmer,
+  h4.font-khmer,
+  .font-khmer.font-semibold,
+  .font-khmer.font-bold {
+    line-height: 1.62;
+  }
+
+  .font-khmer-display {
+    line-height: 1.58;
+  }
+
+  /* Harmonious Khmer / Latin typographic scale pair utility */
+  .kh-display-lg {
+    font-family: var(--font-khmer-display);
+    font-size: clamp(1.55rem, 3.2vw, 2.35rem);
+    line-height: 1.52;
+  }
+
+  .en-display-lg {
+    font-family: var(--font-serif);
+    font-size: clamp(2.15rem, 4.4vw, 3.35rem);
+    line-height: 1.12;
+  }
+
+  .kh-section-title {
+    font-family: var(--font-khmer-display);
+    font-size: clamp(1.3rem, 2.5vw, 1.85rem);
+    line-height: 1.58;
+  }
+
+  .en-section-title {
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.4vw, 2.5rem);
+    line-height: 1.16;
   }
 
   :focus-visible {
@@ -137,4 +176,108 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #153f35;
+}
+
+/* VIP foil shimmer sweep — automatically stopped by prefers-reduced-motion */
+@keyframes vipShimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  55%,
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+.vip-shimmer-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.vip-shimmer-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(226, 198, 134, 0.22) 50%,
+    transparent 100%
+  );
+  animation: vipShimmer 6.5s ease-in-out infinite;
+}
+
+/* Gentle floating foil/petal drift for VIP preview cover */
+@keyframes petalDrift {
+  0% {
+    transform: translate3d(0, -10%, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.72;
+  }
+  85% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(22px, 110%, 0) rotate(165deg);
+    opacity: 0;
+  }
+}
+
+.animate-petal-drift {
+  animation: petalDrift var(--drift-duration, 9s) linear infinite;
+  animation-delay: var(--drift-delay, 0s);
+}
+
+/* Compact 3-bar equalizer for music pill */
+@keyframes eqPulse {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-1 {
+  animation: eqPulse 0.75s ease-in-out infinite;
+}
+.animate-eq-2 {
+  animation: eqPulse 0.58s ease-in-out 0.15s infinite;
+}
+.animate-eq-3 {
+  animation: eqPulse 0.85s ease-in-out 0.28s infinite;
+}
+
+/* Hero phone auto-cycle tab progress bar */
+@keyframes tabProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-tab-progress {
+  transform-origin: left center;
+  animation: tabProgressFill 4s linear forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vip-shimmer-card::after,
+  .animate-petal-drift,
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3,
+  .animate-tab-progress {
+    animation: none !important;
+  }
+  .vip-shimmer-card::after {
+    display: none;
+  }
 }

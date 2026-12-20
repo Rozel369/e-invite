@@ -51,6 +51,10 @@ export const PRICING_FEATURE_KH_MAP: Record<string, string> = {
     "ការបញ្ជាក់ RSVP និងនាំចេញបញ្ជីភ្ញៀវ",
   "Priority RSVP Management & CSV Export":
     "គ្រប់គ្រង RSVP អាទិភាព និងនាំចេញ CSV",
+  "Priority RSVP Dashboard + Seating Notes":
+    "ផ្ទាំងគ្រប់គ្រង RSVP អាទិភាព និងកំណត់ចំណាំតុអង្គុយ",
+  "Priority RSVP Dashboard & Seating Notes":
+    "ផ្ទាំងគ្រប់គ្រង RSVP អាទិភាព និងកំណត់ចំណាំតុអង្គុយ",
   "6 Months Live Hosting After Wedding":
     "រក្សាទុកដំណើរការ ៦ ខែក្រោយថ្ងៃរៀបការ",
   "12 Months Live Hosting After Wedding":
@@ -79,7 +83,40 @@ export const PRICING_FEATURE_KH_MAP: Record<string, string> = {
     "រចនាបថផ្ទាល់ខ្លួន និងនិមិត្តសញ្ញាគូស្វាមីភរិយា",
   "Custom Domain (.com) — Year 1 Included":
     "ដែនផ្ទាល់ខ្លួន (.com) — រួមបញ្ចូលឆ្នាំទី ១",
+  "Dedicated Custom Domain (.com) Included":
+    "រួមបញ្ចូលដែនផ្ទាល់ខ្លួន (.com) — ឆ្នាំទី ១",
+  "Dedicated Custom Domain (.com)":
+    "ដែនផ្ទាល់ខ្លួន (.com) ផ្ទាល់ខ្លួន",
+  "Dedicated Custom Domain & Concierge":
+    "ដែនផ្ទាល់ខ្លួន (.com) និងជំនួយការ VIP",
 };
+
+/**
+ * Single canonical Khmer name per template slug — strictly distinct from
+ * filter category names so stale DB rows can never reintroduce duplicates:
+ *   Categories: ប្រពៃណីខ្មែរ | សាមញ្ញទំនើប | ផ្កាប្រណីត | មាសរាជវង្ស
+ */
+export const CANONICAL_TEMPLATE_KH_NAME: Record<string, string> = {
+  "angkor-heritage": "មរតកអង្គរ",
+  "romduol-silk": "សូត្ររំដួល",
+  "atelier-ivory": "វិចិត្រភ្លុកដំរី",
+  "monochrome-vows": "ពាក្យសន្យាខ្មៅស",
+  "jardin-de-rose": "សួនផ្កាកុលាប",
+  "blossom-peony": "បុប្ផារីកស្រស់",
+  "imperial-champagne": "សាំប៉ាញរាជវង្ស",
+  "golden-palace": "វិមានមាស",
+};
+
+export function getCanonicalTemplateKhName(
+  slug?: string | null,
+  fallback?: string | null
+): string {
+  const key = (slug ?? "").trim().toLowerCase();
+  if (key && CANONICAL_TEMPLATE_KH_NAME[key]) {
+    return CANONICAL_TEMPLATE_KH_NAME[key];
+  }
+  return (fallback ?? "").trim() || "គំរូធៀបការ";
+}
 
 export const CATEGORY_KH_MAP: Record<string, string> = {
   All: "ទាំងអស់",

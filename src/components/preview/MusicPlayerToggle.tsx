@@ -10,6 +10,7 @@ interface MusicPlayerToggleProps {
   accentColor: string;
   isDark: boolean;
   audioUrl?: string | null;
+  isKh?: boolean;
 }
 
 const MELODY_NOTES = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0];
@@ -21,6 +22,7 @@ export function MusicPlayerToggle({
   accentColor,
   isDark,
   audioUrl = null,
+  isKh = true,
 }: MusicPlayerToggleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
@@ -115,40 +117,71 @@ export function MusicPlayerToggle({
       {audioUrl && (
         <audio ref={audioRef} src={audioUrl} loop preload="none" />
       )}
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-label={isPlaying ? "Pause background music" : "Play background music"}
-        style={{
-          borderColor: accentColor,
-        }}
-        className={`sticky bottom-4 float-right mr-4 z-20 inline-flex items-center gap-2.5 rounded-full border px-3.5 py-2 shadow-lg backdrop-blur-md transition-transform hover:scale-105 ${
-          isDark
-            ? "bg-[#1C1611]/90 text-[#FAF4E8]"
-            : "bg-[#FFFDF9]/92 text-[#1C1B1A]"
-        }`}
-      >
-        <span
-          style={{ backgroundColor: accentColor }}
-          className={`flex h-7 w-7 items-center justify-center rounded-full text-charcoal ${
-            isPlaying ? "animate-spin [animation-duration:6s]" : ""
+      <div className="sticky bottom-3 left-0 right-0 z-20 flex justify-end px-3 pb-2 pointer-events-none">
+        <button
+          type="button"
+          onClick={onToggle}
+          title={trackName}
+          aria-label={isPlaying ? `Pause ${trackName}` : `Play ${trackName}`}
+          aria-pressed={isPlaying}
+          style={{
+            borderColor: accentColor,
+          }}
+          className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3 py-1.5 shadow-md backdrop-blur-md transition-transform hover:scale-105 ${
+            isDark
+              ? "bg-[#1E1914]/92 text-[#FAF4E8]"
+              : "bg-[#FFFDF7]/94 text-[#153F35]"
           }`}
         >
-          {isPlaying ? (
-            <Music className="h-3.5 w-3.5" />
-          ) : (
-            <VolumeX className="h-3.5 w-3.5" />
-          )}
-        </span>
-        <span className="text-left leading-tight pr-1">
-          <span className="block text-[10px] font-semibold max-w-[130px] truncate">
-            {trackName}
+          <span
+            style={{ backgroundColor: accentColor }}
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-charcoal"
+          >
+            {isPlaying ? (
+              <Music className="h-3.5 w-3.5" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" />
+            )}
           </span>
-          <span className="block text-[9px] opacity-70">
-            {isPlaying ? "Playing melody" : "Music paused"}
+          {/* Compact 3-bar equalizer */}
+          <span
+            aria-hidden="true"
+            className="flex h-3.5 items-end gap-[2px]"
+          >
+            <span
+              style={{ backgroundColor: accentColor }}
+              className={`w-[2.5px] h-full rounded-full origin-bottom ${
+                isPlaying ? "animate-eq-1" : "scale-y-35 opacity-50"
+              }`}
+            />
+            <span
+              style={{ backgroundColor: accentColor }}
+              className={`w-[2.5px] h-full rounded-full origin-bottom ${
+                isPlaying ? "animate-eq-2" : "scale-y-50 opacity-50"
+              }`}
+            />
+            <span
+              style={{ backgroundColor: accentColor }}
+              className={`w-[2.5px] h-full rounded-full origin-bottom ${
+                isPlaying ? "animate-eq-3" : "scale-y-35 opacity-50"
+              }`}
+            />
           </span>
-        </span>
-      </button>
+          <span
+            className={`text-xs font-semibold whitespace-nowrap pr-0.5 ${
+              isKh ? "font-khmer" : ""
+            }`}
+          >
+            {isPlaying
+              ? isKh
+                ? "កំពុងចាក់"
+                : "Playing"
+              : isKh
+              ? "តន្ត្រី"
+              : "Music"}
+          </span>
+        </button>
+      </div>
     </>
   );
 }

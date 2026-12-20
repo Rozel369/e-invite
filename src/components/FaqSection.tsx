@@ -28,9 +28,7 @@ export function FaqSection({ lang = "kh" }: FaqSectionProps) {
           </span>
           <h2
             className={`mt-2.5 font-semibold text-emerald text-balance ${
-              isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
-                : "font-serif text-3xl sm:text-4xl leading-tight"
+              isKh ? "kh-section-title" : "en-section-title"
             }`}
           >
             {isKh ? (
@@ -66,7 +64,7 @@ export function FaqSection({ lang = "kh" }: FaqSectionProps) {
                       <p
                         className={`font-medium text-charcoal ${
                           isKh
-                            ? "font-khmer text-[15px] sm:text-base font-semibold leading-snug"
+                            ? "font-khmer text-[15px] sm:text-base font-semibold leading-[1.72]"
                             : "font-serif text-base sm:text-lg"
                         }`}
                       >

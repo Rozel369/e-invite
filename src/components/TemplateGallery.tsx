@@ -155,9 +155,7 @@ export function TemplateGallery({
           </span>
           <h2
             className={`mt-2.5 font-semibold text-emerald text-balance ${
-              isKh
-                ? "font-khmer-display text-2xl sm:text-3xl leading-[1.55]"
-                : "font-serif text-3xl sm:text-4xl lg:text-[2.5rem] leading-tight"
+              isKh ? "kh-section-title" : "en-section-title"
             }`}
           >
             {isKh ? (
@@ -393,55 +391,52 @@ export function TemplateGallery({
                     </span>
                   </div>
 
-                  {/* Khmer one-line description with English secondary */}
-                  <div className="mt-2.5 flex-1 space-y-1">
+                  {/* Single-language description: Khmer only in KH mode, English only in EN mode */}
+                  <div className="mt-2.5 min-h-[3.35rem]">
                     <p
-                      className={`text-[13.5px] sm:text-sm text-charcoal/85 ${
-                        isKh ? "font-khmer leading-[1.72]" : "leading-relaxed"
+                      className={`text-[13.5px] sm:text-sm text-charcoal/85 line-clamp-2 ${
+                        isKh ? "font-khmer leading-[1.8]" : "leading-relaxed"
                       }`}
                     >
                       {isKh && template.descriptionKh
                         ? template.descriptionKh
                         : template.description}
                     </p>
-                    {isKh && (
-                      <p className="text-xs text-muted line-clamp-1">
-                        {template.description}
-                      </p>
-                    )}
                   </div>
 
-                  {/* Venue & Date Meta on TWO clean lines (never truncates long venues) */}
-                  <div className="mt-3 rounded-xl bg-cream/70 border border-gold/20 px-3 py-2 space-y-1 text-xs text-muted">
-                    <div className="flex items-center gap-1.5 font-medium text-charcoal/85">
+                  {/* Fixed-height Venue & Date Meta box so price + buttons align cleanly across every row */}
+                  <div className="mt-3 min-h-[4.35rem] flex flex-col justify-center rounded-xl bg-cream/70 border border-gold/20 px-3 py-2 space-y-1 text-xs text-muted">
+                    <div className="flex items-center gap-1.5 font-medium text-charcoal/85 tabular-nums">
                       <Calendar className="h-3.5 w-3.5 text-bronze shrink-0" />
-                      <span>{template.date}</span>
+                      <span className="truncate">{template.date}</span>
                     </div>
                     <div className="flex items-start gap-1.5 leading-snug">
                       <MapPin className="h-3.5 w-3.5 text-bronze shrink-0 mt-0.5" />
-                      <span>{template.venue}</span>
+                      <span className="line-clamp-2">{template.venue}</span>
                     </div>
                   </div>
 
                   {/* Starting Price Row */}
-                  <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-gold/15">
-                    <span className="text-muted font-medium">
-                      {isKh ? "តម្លៃកញ្ចប់" : "Package Price"}
-                    </span>
-                    <span
-                      className={`font-semibold text-emerald ${
-                        isKh ? "font-khmer text-[13px]" : "text-sm"
-                      }`}
-                    >
-                      {getStartingPriceLabel(template.tier, isKh)}
-                    </span>
+                  <div className="mt-auto pt-3">
+                    <div className="flex items-center justify-between text-xs pt-2.5 border-t border-gold/15">
+                      <span className="text-muted font-medium">
+                        {isKh ? "តម្លៃកញ្ចប់" : "Package Price"}
+                      </span>
+                      <span
+                        className={`font-semibold text-emerald tabular-nums ${
+                          isKh ? "font-khmer text-[13px]" : "text-sm"
+                        }`}
+                      >
+                        {getStartingPriceLabel(template.tier, isKh)}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Actions — Brand Emerald discipline */}
                   <div className="mt-3.5 grid grid-cols-2 gap-2">
                     <Link
                       href={`/preview/${previewSlug}`}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full border border-emerald/20 bg-cream px-2.5 py-2 text-xs font-semibold text-emerald whitespace-nowrap transition-colors hover:border-gold hover:bg-cream-dark"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-emerald/20 bg-cream px-2.5 py-2 text-xs font-semibold text-emerald whitespace-nowrap transition-colors hover:border-gold hover:bg-cream-dark"
                     >
                       <Eye className="h-3.5 w-3.5 text-bronze shrink-0" />
                       <span className={isKh ? "font-khmer" : ""}>
@@ -451,7 +446,7 @@ export function TemplateGallery({
                     <button
                       type="button"
                       onClick={() => handleOrderNow(template)}
-                      className={`inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
                         isSelected
                           ? "bg-gold text-charcoal shadow-xs"
                           : "bg-emerald text-ivory hover:bg-emerald-soft"

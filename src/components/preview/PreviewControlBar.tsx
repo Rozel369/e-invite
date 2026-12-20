@@ -10,9 +10,9 @@ import {
   Sparkles,
   Users,
   Palette,
-  Globe,
+  Type,
 } from "lucide-react";
-import type { SiteLang } from "@/lib/i18n/translations";
+import { getCanonicalTemplateKhName, type SiteLang } from "@/lib/i18n/translations";
 import { BRAND } from "@/lib/brand";
 import {
   PREVIEW_SLUGS,
@@ -31,8 +31,10 @@ interface PreviewControlBarProps {
   onChangeCouple: (coupleId: string) => void;
   onReplayCover: () => void;
   onUseTemplate: () => void;
+  elderMode?: boolean;
+  onToggleElderMode?: () => void;
   lang?: SiteLang;
-  onToggleLang?: () => void;
+  onToggleLang?: (next?: SiteLang) => void;
 }
 
 export function PreviewControlBar({
@@ -43,6 +45,8 @@ export function PreviewControlBar({
   onChangeCouple,
   onReplayCover,
   onUseTemplate,
+  elderMode = false,
+  onToggleElderMode,
   lang = "kh",
   onToggleLang,
 }: PreviewControlBarProps) {
@@ -50,14 +54,14 @@ export function PreviewControlBar({
   const router = useRouter();
 
   return (
-    <header className="sticky top-3 z-40 mx-auto max-w-7xl px-3 sm:px-6 w-full">
-      <div className="glass-nav rounded-2xl lg:rounded-full border border-gold/30 shadow-[0_14px_40px_rgba(28,27,26,0.10)] px-3 py-2 sm:px-4 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+    <header className="sticky top-2 sm:top-3 z-40 mx-auto max-w-7xl px-2.5 sm:px-6 w-full">
+      <div className="glass-nav rounded-2xl xl:rounded-full border border-gold/35 shadow-[0_14px_40px_rgba(21,63,53,0.10)] px-2.5 py-2 sm:px-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
         {/* Left: Brand Icon + Back + Template Selector */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 xl:flex-initial">
           <Link
             href="/"
             aria-label={`${BRAND.name} Home`}
-            className="hidden sm:inline-flex shrink-0 items-center gap-1.5 pr-1 focus:outline-none"
+            className="hidden sm:inline-flex shrink-0 items-center focus:outline-none"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -70,13 +74,15 @@ export function PreviewControlBar({
           </Link>
           <Link
             href="/#templates"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald/20 bg-ivory px-3 py-1.5 text-xs font-semibold text-emerald hover:border-gold transition-colors"
+            className="inline-flex min-h-[44px] xl:min-h-[38px] shrink-0 items-center gap-1.5 rounded-full border border-emerald/25 bg-ivory px-3 py-1.5 text-xs font-semibold text-emerald hover:border-gold transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5 text-bronze" />
-            <span className="hidden sm:inline">Back</span>
+            <span className={isKh ? "font-khmer" : ""}>
+              {isKh ? "ត្រឡប់" : "Back"}
+            </span>
           </Link>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-ivory px-3 py-1.5 min-w-0">
+          <div className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-gold/35 bg-ivory px-2.5 sm:px-3 py-1 min-w-0 flex-1 sm:flex-initial">
             <Palette className="h-3.5 w-3.5 text-bronze shrink-0" />
             <label htmlFor="template-switcher" className="sr-only">
               Switch template preview
@@ -87,13 +93,18 @@ export function PreviewControlBar({
               onChange={(e) =>
                 router.push(`/preview/${e.target.value as PreviewSlug}`)
               }
-              className="bg-transparent text-xs font-semibold text-charcoal focus:outline-none cursor-pointer pr-2 min-w-[195px] sm:min-w-[235px] max-w-[300px]"
+              className={`bg-transparent text-xs font-semibold text-charcoal focus:outline-none cursor-pointer pr-1 min-w-0 w-full sm:w-auto sm:min-w-[190px] max-w-[260px] truncate ${
+                isKh ? "font-khmer" : ""
+              }`}
             >
               {PREVIEW_SLUGS.map((slug) => {
                 const item = PREVIEW_TEMPLATES[slug];
+                const label = isKh
+                  ? `${getCanonicalTemplateKhName(slug, item.khmerName)} (${item.tier})`
+                  : `${item.name} (${item.tier})`;
                 return (
                   <option key={slug} value={slug}>
-                    {item.name} ({item.tier})
+                    {label}
                   </option>
                 );
               })}
@@ -101,21 +112,21 @@ export function PreviewControlBar({
           </div>
         </div>
 
-        {/* Center: Viewport Toggle + Sample Couple Switcher */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Center: Viewport Toggle + Sample Couple Switcher + Large-Text Toggle + Replay */}
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full xl:w-auto justify-between sm:justify-start">
           <div
             role="group"
             aria-label="Preview viewport size"
-            className="hidden md:inline-flex items-center rounded-full bg-cream-dark/80 p-1 border border-gold/20"
+            className="hidden md:inline-flex items-center rounded-full bg-cream-dark/85 p-0.5 border border-gold/25"
           >
             <button
               type="button"
               onClick={() => onChangeViewport("mobile")}
               aria-pressed={viewportMode === "mobile"}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                 viewportMode === "mobile"
                   ? "bg-emerald text-gold-light shadow-xs"
-                  : "text-charcoal/75 hover:text-charcoal"
+                  : "text-charcoal/80 hover:text-emerald"
               }`}
             >
               <Smartphone className="h-3.5 w-3.5" />
@@ -125,10 +136,10 @@ export function PreviewControlBar({
               type="button"
               onClick={() => onChangeViewport("desktop")}
               aria-pressed={viewportMode === "desktop"}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold transition-all ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
                 viewportMode === "desktop"
                   ? "bg-emerald text-gold-light shadow-xs"
-                  : "text-charcoal/75 hover:text-charcoal"
+                  : "text-charcoal/80 hover:text-emerald"
               }`}
             >
               <Monitor className="h-3.5 w-3.5" />
@@ -136,8 +147,8 @@ export function PreviewControlBar({
             </button>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-ivory px-3 py-1.5">
-            <Users className="h-3.5 w-3.5 text-gold-dark shrink-0" />
+          <div className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-gold/30 bg-ivory px-2.5 sm:px-3 py-1 min-w-0 max-w-[165px] sm:max-w-none">
+            <Users className="h-3.5 w-3.5 text-bronze shrink-0" />
             <label htmlFor="couple-switcher" className="sr-only">
               Switch sample couple names
             </label>
@@ -145,44 +156,93 @@ export function PreviewControlBar({
               id="couple-switcher"
               value={selectedCouple.id}
               onChange={(e) => onChangeCouple(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-charcoal focus:outline-none cursor-pointer pr-1"
+              className="bg-transparent text-xs font-semibold text-charcoal focus:outline-none cursor-pointer pr-1 min-w-0 truncate"
             >
               {SAMPLE_COUPLES.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.groomEn} &amp; {c.brideEn}
+                  {`${c.groomEn} & ${c.brideEn}`}
                 </option>
               ))}
             </select>
           </div>
 
-          <button
-            type="button"
-            onClick={onReplayCover}
-            title="Replay envelope / curtain opening"
-            aria-label="Replay cover animation"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-gold/30 bg-ivory text-charcoal hover:border-gold hover:text-gold-dark transition-colors"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-          </button>
-        </div>
+          <div className="flex items-center gap-1.5">
+            {/* Large-Text toggle moved into the control bar OUTSIDE the phone frame so it never overlaps fields */}
+            {onToggleElderMode && (
+              <button
+                type="button"
+                onClick={onToggleElderMode}
+                aria-pressed={elderMode}
+                title={elderMode ? "Switch to normal text size" : "Switch to larger text size"}
+                className={`inline-flex min-h-[44px] xl:min-h-[38px] items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  elderMode
+                    ? "bg-emerald text-gold-light border-emerald shadow-xs"
+                    : "border-gold/35 bg-ivory text-emerald hover:border-gold"
+                }`}
+              >
+                <Type className="h-3.5 w-3.5 shrink-0" />
+                <span className={isKh ? "font-khmer" : ""}>
+                  {elderMode
+                    ? isKh
+                      ? "អក្សរធម្មតា"
+                      : "Normal"
+                    : isKh
+                    ? "អក្សរធំ"
+                    : "Large Text"}
+                </span>
+              </button>
+            )}
 
-        {/* Right: Lang Toggle + Order CTA */}
-        <div className="flex items-center gap-2 shrink-0">
-          {onToggleLang && (
             <button
               type="button"
-              onClick={onToggleLang}
-              aria-label="Toggle preview language"
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-gold/30 bg-ivory px-2.5 text-[11px] font-semibold text-charcoal hover:border-gold"
+              onClick={onReplayCover}
+              title="Replay envelope / curtain opening"
+              aria-label="Replay cover animation"
+              className="inline-flex h-[44px] w-[44px] xl:h-[38px] xl:w-[38px] shrink-0 items-center justify-center rounded-full border border-gold/35 bg-ivory text-emerald hover:border-gold transition-colors"
             >
-              <Globe className="h-3 w-3 text-gold-dark" />
-              <span>{isKh ? "EN" : "ខ្មែរ"}</span>
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
+          </div>
+        </div>
+
+        {/* Right: Segmented Lang Control + Order CTA */}
+        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+          {onToggleLang && (
+            <div
+              role="group"
+              aria-label="Preview language switcher"
+              className="inline-flex items-center rounded-full border border-gold/40 bg-ivory p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => onToggleLang("kh")}
+                aria-pressed={isKh}
+                className={`min-h-[44px] min-w-[44px] xl:min-h-[34px] xl:min-w-0 rounded-full px-2.5 text-xs font-semibold font-khmer transition-all whitespace-nowrap ${
+                  isKh
+                    ? "bg-emerald text-gold-light shadow-xs"
+                    : "text-muted hover:text-emerald"
+                }`}
+              >
+                ខ្មែរ
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleLang("en")}
+                aria-pressed={!isKh}
+                className={`min-h-[44px] min-w-[44px] xl:min-h-[34px] xl:min-w-0 rounded-full px-2.5 text-xs font-semibold transition-all whitespace-nowrap ${
+                  !isKh
+                    ? "bg-emerald text-gold-light shadow-xs"
+                    : "text-muted hover:text-emerald"
+                }`}
+              >
+                EN
+              </button>
+            </div>
           )}
           <button
             type="button"
             onClick={onUseTemplate}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light px-4 sm:px-5 py-2 text-xs font-semibold text-charcoal shadow-sm transition-transform hover:-translate-y-0.5 whitespace-nowrap"
+            className="inline-flex min-h-[44px] xl:min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r from-gold-dark via-gold to-gold-light px-4 sm:px-5 py-1.5 text-xs font-semibold text-charcoal shadow-sm transition-transform hover:-translate-y-0.5 whitespace-nowrap"
           >
             <Sparkles className="h-3.5 w-3.5" />
             <span className={isKh ? "font-khmer" : ""}>
