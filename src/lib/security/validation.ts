@@ -7,6 +7,24 @@ export const MAX_PHONE_LENGTH = 24;
 export const MAX_NOTES_LENGTH = 600;
 export const MAX_WISH_LENGTH = 500;
 export const MAX_LABEL_LENGTH = 120;
+export const MAX_GUEST_NAME_PARAM_LENGTH = 80;
+
+/**
+ * Sanitizes a `?to=` guest name query parameter or live preview input.
+ * Strips ASCII control chars, collapses whitespace, and caps length.
+ * Safe for rendering directly as React text nodes (never HTML).
+ */
+export function sanitizeGuestNameParam(
+  raw: string | null | undefined
+): string | null {
+  if (typeof raw !== "string") return null;
+  const cleaned = raw
+    .replace(/[\u0000-\u001F\u007F]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_GUEST_NAME_PARAM_LENGTH);
+  return cleaned.length > 0 ? cleaned : null;
+}
 
 const CAMBODIA_PHONE_REGEX = /^(?:\+?855|0)[1-9]\d{7,8}$/;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;

@@ -3,6 +3,7 @@
 import { Check, Minus, Send, Sparkles, Crown, Pencil, Plus, ShieldCheck } from "lucide-react";
 import type { WeddingTemplate } from "@/data/landing-data";
 import { BRAND } from "@/lib/brand";
+import { BeforeYouOrderBlock } from "./BeforeYouOrderBlock";
 import {
   translateFeatureLabel,
   translatePackageKh,
@@ -326,8 +327,13 @@ export function PricingSection({
           })}
         </div>
 
+        {/* Compact Before You Order Block (owner-supplied config or honest fallback) */}
+        <Reveal className="mt-8" delayMs={70}>
+          <BeforeYouOrderBlock lang={lang} showPolicyLinks />
+        </Reveal>
+
         {/* Terms Summary Strip — Khmer primary with English sublines (FAQ pattern) */}
-        <Reveal className="mt-8" delayMs={80}>
+        <Reveal className="mt-5" delayMs={100}>
           <div className="rounded-3xl border border-gold/25 bg-cream/85 p-5 sm:p-6">
             <div className="flex items-start gap-3">
               <ShieldCheck className="h-5 w-5 text-bronze shrink-0 mt-0.5" />

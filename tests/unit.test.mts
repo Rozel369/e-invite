@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import {
   isValidCambodianPhone,
   isValidFutureWeddingDate,
+  MAX_GUEST_NAME_PARAM_LENGTH,
+  sanitizeGuestNameParam,
   sanitizeRedirectPath,
 } from "../src/lib/security/validation.ts";
+import { getSafeContactPhone } from "../src/lib/brand.ts";
 import { computeDepositAmounts } from "../src/lib/pricing/deposit.ts";
 import {
   getTierPolicy,
@@ -123,5 +126,26 @@ describe("Wedding Date Weekday Calculation", () => {
 
   it("computes 14 February 2027 as Sunday", () => {
     assert.equal(formatWeddingDateEn("2027-02-14"), "Sunday, 14 February 2027");
+  });
+});
+
+describe("Guest Name ?to= Sanitization & Safe Contact Phone", () => {
+  it("sanitizes, trims, strips control chars, and caps ?to= length", () => {
+    assert.equal(sanitizeGuestNameParam("  Test\n  Guest\t"), "Test Guest");
+    assert.equal(sanitizeGuestNameParam("   "), null);
+    assert.equal(sanitizeGuestNameParam(null), null);
+    const xss = "<script>alert(1)</script>";
+    assert.equal(sanitizeGuestNameParam(xss), xss);
+    const longName = "A".repeat(150);
+    assert.equal(
+      sanitizeGuestNameParam(longName)?.length,
+      MAX_GUEST_NAME_PARAM_LENGTH
+    );
+  });
+
+  it("hides empty or sample placeholder phone numbers ending in 888999", () => {
+    assert.equal(getSafeContactPhone(""), null);
+    assert.equal(getSafeContactPhone("+855 12 888 999"), null);
+    assert.equal(getSafeContactPhone("+855 12 345 678"), "+855 12 345 678");
   });
 });

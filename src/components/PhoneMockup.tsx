@@ -220,7 +220,7 @@ export function PhoneMockup({ lang = "kh" }: PhoneMockupProps) {
           </div>
 
           {/* Interactive Screen Content */}
-          <div className="relative flex-1 overflow-y-auto px-3.5 pb-2.5 select-none">
+          <div className="relative flex-1 overflow-y-auto no-scrollbar px-3.5 pb-2.5 select-none">
             <AnimatePresence mode="wait">
               {activeTab === "cover" && (
                 <motion.div

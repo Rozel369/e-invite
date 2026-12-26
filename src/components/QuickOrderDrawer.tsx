@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import { submitQuickOrderAction } from "@/app/actions/orders";
 import { BRAND } from "@/lib/brand";
+import { BeforeYouOrderBlock } from "@/components/BeforeYouOrderBlock";
+import { ContactTrustRow } from "@/components/ContactTrustRow";
 import { computeDepositAmounts } from "@/lib/pricing/deposit";
 import {
   getCanonicalTemplateKhName,
@@ -213,6 +215,13 @@ function QuickOrderDrawerBody({
   const [copiedKey, setCopiedKey] = useState<"ref" | "phone" | "summary" | null>(
     null
   );
+  const scrollBodyRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (scrollBodyRef.current) {
+      scrollBodyRef.current.scrollTop = 0;
+    }
+  }, [step, confirmedOrder]);
 
   const orderedTemplates = useMemo(
     () => sortTemplatesDeterministically(templates),
@@ -248,6 +257,23 @@ function QuickOrderDrawerBody({
 
   const requiredTemplateTier =
     selectedTemplateRow?.demo_config_json?.tier ?? null;
+
+  const basicDesignsList = useMemo(
+    () =>
+      orderedTemplates
+        .filter((t) => normalizeTierName(t.demo_config_json?.tier) === "Basic")
+        .map((t) =>
+          isKh
+            ? getCanonicalTemplateKhName(t.slug, t.demo_config_json?.khmerName)
+            : t.title
+        ),
+    [orderedTemplates, isKh]
+  );
+
+  const twoStepCopyKh =
+    "ជំហានទី ១ នៃ ២៖ យើងខ្ញុំកត់ត្រាសំណើរបស់អ្នក។ ជំហានទី ២៖ ផ្ញើរូបថត និងប្រាក់កក់តាម Telegram — អ្នកនឹងឃើញ KHQR និងឈ្មោះគណនីនៅទីនោះមុនពេលបង់ប្រាក់។";
+  const twoStepCopyEn =
+    "Step 1 of 2: we log your request. Step 2: send photos + deposit on Telegram — you will see the KHQR and account name there before paying.";
 
   const dateCheck = useMemo(
     () => buildValidatedIsoDate(dateDay, dateMonth, dateYear),
@@ -600,8 +626,12 @@ function QuickOrderDrawerBody({
           )}
         </div>
 
-        {/* Scrollable Drawer Body — extra bottom padding so consent checkbox is never covered */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 sm:px-6 pt-5 pb-8">
+        {/* Scrollable Drawer Body — scrollbar hidden visually while keeping scroll & keyboard access */}
+        <div
+          ref={scrollBodyRef}
+          className="min-h-0 flex-1 overflow-y-auto no-scrollbar px-5 sm:px-6 pt-5 pb-8"
+          tabIndex={0}
+        >
           <AnimatePresence mode="wait">
             {confirmedOrder ? (
               <motion.div
@@ -1162,22 +1192,74 @@ function QuickOrderDrawerBody({
                   </>
                 ) : (
                   <>
-                    {/* Step 2: Back to Step 1 Link */}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError(null);
-                        setSubmitAttempted(false);
-                        setTouched({});
-                        setStep(1);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald hover:text-bronze transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span className={isKh ? "font-khmer" : ""}>
-                        {isKh ? "ប្តូរម៉ូដ ឬកញ្ចប់" : "Change template or package"}
-                      </span>
-                    </button>
+                    {/* Step 2: Back to Step 1 Link + Package Clarity + Honest 2-Step Banner */}
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setSubmitAttempted(false);
+                          setTouched({});
+                          setStep(1);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald hover:text-bronze transition-colors"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span className={isKh ? "font-khmer" : ""}>
+                          {isKh ? "ប្តូរម៉ូដ ឬកញ្ចប់" : "Change template or package"}
+                        </span>
+                      </button>
+
+                      {selectedTemplateRow && requiredTemplateTier && (
+                        <p
+                          className={`rounded-xl border border-gold/30 bg-cream px-3.5 py-2.5 text-xs text-charcoal leading-relaxed ${
+                            isKh ? "font-khmer" : ""
+                          }`}
+                        >
+                          {isKh ? (
+                            <>
+                              ម៉ូដនេះស្ថិតក្នុងកញ្ចប់{" "}
+                              <strong className="font-semibold text-emerald">
+                                {requiredTemplateTier}
+                              </strong>
+                              ។
+                              {basicDesignsList.length > 0 && (
+                                <>
+                                  {" "}
+                                  ម៉ូដកញ្ចប់ Basic៖{" "}
+                                  {basicDesignsList.join(", ")}។
+                                </>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              This design is in the{" "}
+                              <strong className="font-semibold text-emerald">
+                                {requiredTemplateTier}
+                              </strong>{" "}
+                              package.
+                              {basicDesignsList.length > 0 && (
+                                <>
+                                  {" "}
+                                  Basic designs: {basicDesignsList.join(", ")}.
+                                </>
+                              )}
+                            </>
+                          )}
+                        </p>
+                      )}
+
+                      <div className="rounded-xl border border-emerald/20 bg-emerald/5 px-3.5 py-2.5 text-xs text-charcoal leading-relaxed">
+                        <p className={isKh ? "font-khmer" : ""}>
+                          {isKh ? twoStepCopyKh : twoStepCopyEn}
+                        </p>
+                        {isKh && (
+                          <p className="mt-1 text-[11px] text-muted leading-snug">
+                            {twoStepCopyEn}
+                          </p>
+                        )}
+                      </div>
+                    </div>
 
                     {/* Groom & Bride Names */}
                     <div>
@@ -1445,7 +1527,10 @@ function QuickOrderDrawerBody({
                       />
                     </div>
 
-                    {/* Required Consent Checkbox — always fully visible with extra bottom scroll padding */}
+                    {/* Compact Before You Order Terms */}
+                    <BeforeYouOrderBlock lang={lang} compact />
+
+                    {/* Required Consent Checkbox — visible links to Terms, Privacy & Refund Policy */}
                     <label className="flex items-start gap-3 rounded-xl border border-gold/30 bg-cream/80 p-3.5 cursor-pointer text-xs text-charcoal/90 leading-relaxed">
                       <input
                         type="checkbox"
@@ -1461,17 +1546,28 @@ function QuickOrderDrawerBody({
                             <a
                               href="/terms"
                               target="_blank"
+                              rel="noopener noreferrer"
                               className="text-bronze underline font-semibold"
                             >
                               លក្ខខណ្ឌសេវាកម្ម
-                            </a>{" "}
-                            និង{" "}
+                            </a>
+                            ,{" "}
                             <a
                               href="/privacy"
                               target="_blank"
+                              rel="noopener noreferrer"
                               className="text-bronze underline font-semibold"
                             >
                               គោលការណ៍ឯកជនភាព
+                            </a>{" "}
+                            និង{" "}
+                            <a
+                              href="/refund"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-bronze underline font-semibold"
+                            >
+                              គោលការណ៍បង្វិលប្រាក់
                             </a>
                             ។
                           </>
@@ -1481,23 +1577,52 @@ function QuickOrderDrawerBody({
                             <a
                               href="/terms"
                               target="_blank"
+                              rel="noopener noreferrer"
                               className="text-bronze underline font-semibold"
                             >
                               Terms of Service
-                            </a>{" "}
-                            and{" "}
+                            </a>
+                            ,{" "}
                             <a
                               href="/privacy"
                               target="_blank"
+                              rel="noopener noreferrer"
                               className="text-bronze underline font-semibold"
                             >
                               Privacy Policy
+                            </a>
+                            , and{" "}
+                            <a
+                              href="/refund"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-bronze underline font-semibold"
+                            >
+                              Refund Policy
                             </a>
                             .
                           </>
                         )}
                       </span>
                     </label>
+
+                    {/* Contact Trust Row — shows only owner-populated channels */}
+                    <div className="pt-1">
+                      <p
+                        className={`text-xs font-semibold text-muted mb-2 ${
+                          isKh ? "font-khmer" : ""
+                        }`}
+                      >
+                        {isKh
+                          ? "មានសំណួរមុនបញ្ជាទិញ?"
+                          : "Questions before ordering?"}
+                      </p>
+                      <ContactTrustRow
+                        siteSettings={siteSettings}
+                        lang={lang}
+                        tone="light"
+                      />
+                    </div>
                   </>
                 )}
               </motion.form>
@@ -1528,26 +1653,26 @@ function QuickOrderDrawerBody({
                 type="submit"
                 form="quick-order-form"
                 disabled={submitting}
-                className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald py-3 px-6 text-sm font-semibold text-ivory shadow-[0_12px_26px_rgba(21,63,53,0.22)] transition-all hover:bg-emerald-soft disabled:opacity-60"
+                className="inline-flex w-full min-h-[48px] items-center justify-center gap-2 rounded-full bg-emerald py-3 px-4 text-xs sm:text-sm font-semibold text-ivory text-center leading-snug shadow-[0_12px_26px_rgba(21,63,53,0.22)] transition-all hover:bg-emerald-soft disabled:opacity-60"
               >
                 {submitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin text-gold-light" />
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-gold-light" />
                     <span>
-                      {isKh ? "កំពុងរក្សាទុក..." : "Submitting Order..."}
+                      {isKh ? "កំពុងរក្សាទុក..." : "Sending Order Request..."}
                     </span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4 text-gold-light" />
+                    <Send className="h-4 w-4 shrink-0 text-gold-light" />
                     <span className={isKh ? "font-khmer" : ""}>
                       {isKh
-                        ? `បញ្ជាក់ការបញ្ជាទិញ • កក់ ៥០% (${
+                        ? `ផ្ញើសំណើបញ្ជាទិញ — កក់ ៥០% (${
                             displayDeposit ?? ""
-                          })`
-                        : `Confirm Order & 50% Deposit (${
+                          }) តាម Telegram`
+                        : `Send Order Request — 50% Deposit (${
                             displayDeposit ?? ""
-                          })`}
+                          }) via Telegram`}
                     </span>
                   </>
                 )}
@@ -1558,9 +1683,13 @@ function QuickOrderDrawerBody({
                 isKh ? "font-khmer" : ""
               }`}
             >
-              {isKh
-                ? "កត់ត្រាលេខកូដបញ្ជាទិញជាមុន — បន្ទាប់មកផ្ញើរូបថត និងវិក្កយបត្រតាម Telegram។"
-                : "Logs your order reference first; then send photos & deposit via Telegram."}
+              {step === 1
+                ? isKh
+                  ? "ជំហានទី ១ នៃ ២៖ ជ្រើសរើសម៉ូដ និងកញ្ចប់ — បន្ទាប់មកបំពេញព័ត៌មានគូស្វាមីភរិយា។"
+                  : "Step 1 of 2: choose your design & package, then enter your wedding details."
+                : isKh
+                ? twoStepCopyKh
+                : twoStepCopyEn}
             </p>
           </div>
         )}

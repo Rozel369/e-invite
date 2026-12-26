@@ -151,16 +151,23 @@ export function InvitationExperience({
   // Live countdown — null until hydrated so 00/00/00/00 never flashes
   const [countdown, setCountdown] = useState<CountdownState | null>(null);
 
-  // RSVP Form State
+  // RSVP Form State — no pre-selected attendance or guest count
   const [guestName, setGuestName] = useState(effectiveInvitedGuest ?? "");
-  const [attendance, setAttendance] = useState<"attending" | "declined">(
-    "attending"
+  const [rsvpPhone, setRsvpPhone] = useState("");
+  const [attendance, setAttendance] = useState<"attending" | "declined" | "">(
+    ""
   );
-  const [guestCount, setGuestCount] = useState(2);
+  const [guestCount, setGuestCount] = useState<number | null>(null);
   const [wishesText, setWishesText] = useState("");
   const [honeypot, setHoneypot] = useState("");
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const [rsvpFieldErrors, setRsvpFieldErrors] = useState<{
+    name?: string;
+    attendance?: string;
+    guestCount?: string;
+    phone?: string;
+  }>({});
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [wishesList, setWishesList] = useState<GuestWish[]>(
     isDemo ? INITIAL_DEMO_WISHES : []
@@ -197,18 +204,77 @@ export function InvitationExperience({
     setTimeout(() => setAddedEventId(null), 2600);
   };
 
+  const handleAddVenueToCalendar = () => {
+    const venueEvent: ScheduleEvent = {
+      id: "wedding-day",
+      time: "",
+      title: "Wedding Celebration",
+      khmerTitle: "សិរីមង្គលអាពាហ៍ពិពាហ៍",
+      location: `${template.venueName}, ${template.venueAddress}`,
+      description: `${couple.groomEn} & ${couple.brideEn} — ${template.venueName}`,
+      startUtc: couple.isoStart,
+      endUtc: couple.isoEnd,
+    };
+    downloadIcsEvent(venueEvent, couple);
+    setAddedEventId("venue-main");
+    setTimeout(() => setAddedEventId(null), 2600);
+  };
+
   const handleRsvpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setRsvpError(null);
-    if (!guestName.trim()) return;
+
+    const nextErrors: {
+      name?: string;
+      attendance?: string;
+      guestCount?: string;
+      phone?: string;
+    } = {};
+
+    if (!guestName.trim()) {
+      nextErrors.name = isKh
+        ? "សូមបញ្ចូលឈ្មោះរបស់អ្នក / Please enter your name."
+        : "Please enter your name / សូមបញ្ចូលឈ្មោះរបស់អ្នក។";
+    }
+    if (attendance !== "attending" && attendance !== "declined") {
+      nextErrors.attendance = isKh
+        ? "សូមជ្រើសរើសស្ថានភាពចូលរួម / Please select your attendance."
+        : "Please select whether you will attend / សូមជ្រើសរើសស្ថានភាពចូលរួម។";
+    }
+    if (attendance === "attending" && guestCount === null) {
+      nextErrors.guestCount = isKh
+        ? "សូមជ្រើសរើសចំនួនភ្ញៀវ / Please select the number of guests."
+        : "Please select the number of guests / សូមជ្រើសរើសចំនួនភ្ញៀវ។";
+    }
+    if (rsvpPhone.trim().length > 24) {
+      nextErrors.phone = isKh
+        ? "លេខទូរស័ព្ទ / Telegram មិនត្រូវលើស ២៤ តួអក្សរទេ / Max 24 characters."
+        : "Phone / Telegram must be 24 characters or fewer.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setRsvpFieldErrors(nextErrors);
+      setRsvpError(
+        isKh
+          ? "សូមបំពេញព័ត៌មានដែលត្រូវការខាងក្រោម / Please complete the required fields below."
+          : "Please complete the required fields below / សូមបំពេញព័ត៌មានដែលត្រូវការ។"
+      );
+      return;
+    }
+
+    setRsvpFieldErrors({});
+    const resolvedAttendance = attendance as "attending" | "declined";
+    const resolvedCount =
+      resolvedAttendance === "attending" ? (guestCount as number) : 0;
 
     if (!isDemo && liveInvitationId) {
       setRsvpSubmitting(true);
       const res = await submitRsvpAction({
         invitationId: liveInvitationId,
         guestName: guestName.trim(),
-        status: attendance,
-        guestCount: attendance === "attending" ? guestCount : 0,
+        status: resolvedAttendance,
+        guestCount: resolvedCount,
+        phone: rsvpPhone.trim() || undefined,
         wishMessage: wishesText.trim() || undefined,
         invitedGuestLabel: effectiveInvitedGuest ?? undefined,
         website: honeypot,
@@ -224,16 +290,19 @@ export function InvitationExperience({
 
       setRsvpSubmitted(true);
       setGuestName("");
+      setRsvpPhone("");
+      setAttendance("");
+      setGuestCount(null);
       setWishesText("");
       return;
     }
 
-    // Demo preview local-only submission (clearly labelled as demo)
+    // Demo preview local-only submission (clearly labelled as demo — never persisted)
     const newWish: GuestWish = {
       id: `w-${Date.now()}`,
       name: guestName.trim(),
-      status: attendance,
-      guests: attendance === "attending" ? guestCount : 0,
+      status: resolvedAttendance,
+      guests: resolvedCount,
       message:
         wishesText.trim() ||
         "Wishing you a joyful and blessed wedding day together!",
@@ -243,14 +312,21 @@ export function InvitationExperience({
     setWishesList((prev) => [newWish, ...prev]);
     setRsvpSubmitted(true);
     setGuestName("");
+    setRsvpPhone("");
+    setAttendance("");
+    setGuestCount(null);
     setWishesText("");
   };
 
   const sectionPad = isCompact ? "px-5 py-12" : "px-8 sm:px-14 py-16";
 
   return (
-    <div className="relative h-full w-full overflow-hidden">
+    <div
+      style={{ backgroundColor: theme.pageBg }}
+      className="relative h-full w-full flex flex-col overflow-hidden"
+    >
       <div
+        tabIndex={0}
         onScroll={(e) => {
           if (!showInlineElderToggle) return;
           setHideInlinePill(e.currentTarget.scrollTop > 120);
@@ -259,7 +335,7 @@ export function InvitationExperience({
           backgroundColor: theme.pageBg,
           color: theme.text,
         }}
-        className={`relative h-full w-full overflow-y-auto scroll-smooth scroll-pt-14 select-none touch-pan-y ${
+        className={`relative flex-1 min-h-0 w-full overflow-y-auto no-scrollbar scroll-smooth scroll-pt-14 select-none touch-pan-y focus:outline-none ${
           elderMode ? "text-[17px] leading-relaxed" : ""
         }`}
       >
@@ -279,7 +355,13 @@ export function InvitationExperience({
             >
               <Type className="h-3.5 w-3.5" />
               <span className="font-khmer">
-                {elderMode ? "អក្សរធម្មតា  /  Normal" : "អក្សរធំ  /  Large Text"}
+                {elderMode
+                  ? isKh
+                    ? "អក្សរធម្មតា / Normal"
+                    : "Normal"
+                  : isKh
+                  ? "អក្សរធំ / Large Text"
+                  : "Large Text"}
               </span>
             </button>
           </div>
@@ -739,20 +821,21 @@ export function InvitationExperience({
                         />
                         <span>{event.location}</span>
                       </div>
-                      {event.mapDirectUrl && (
-                        <a
-                          href={event.mapDirectUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{ color: theme.accent }}
-                          className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold hover:underline"
-                        >
-                          <MapPin className="h-3 w-3" />
-                          <span className="font-khmer">
-                            {isKh ? "មើលផែនទីពិធីនេះ" : "Open Ceremony Map"}
-                          </span>
-                        </a>
-                      )}
+                      {event.mapDirectUrl &&
+                        event.mapDirectUrl !== template.mapDirectUrl && (
+                          <a
+                            href={event.mapDirectUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{ color: theme.accent }}
+                            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold hover:underline"
+                          >
+                            <MapPin className="h-3.5 w-3.5" />
+                            <span className="font-khmer">
+                              {isKh ? "មើលផែនទីពិធីនេះ" : "Open Event Map"}
+                            </span>
+                          </a>
+                        )}
                     </div>
 
                     <div className="mt-5">
@@ -847,30 +930,27 @@ export function InvitationExperience({
               }}
               className="mt-7 overflow-hidden rounded-3xl border shadow-sm"
             >
-              {/* Static illustrated map inside phone/demo preview (avoids desktop "ctrl + scroll to zoom" hint) */}
+              {/* Tappable illustrated map (no duplicate button label overlaid) */}
               {isDemo || isCompact ? (
                 <a
                   href={template.mapDirectUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label={`${isKh ? "បើកផែនទី" : "Open map for"} ${template.venueName}`}
                   className="group relative block h-52 sm:h-60 w-full overflow-hidden"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/images/demo/phnom-penh-map.jpg"
-                    alt={`Map pin for ${template.venueName}`}
+                    alt={`Illustrated map pin for ${template.venueName}`}
                     className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F2E27]/65 via-transparent to-[#0F2E27]/15" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0F2E27]/35 via-transparent to-[#0F2E27]/10" />
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald text-gold-light shadow-lg ring-4 ring-ivory/80">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald text-gold-light shadow-lg ring-4 ring-ivory/85 transition-transform duration-300 group-hover:scale-110">
                       <MapPin className="h-5 w-5" />
                     </span>
                   </div>
-                  <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap inline-flex items-center gap-1.5 rounded-full bg-emerald px-4 py-1.5 text-xs font-semibold text-ivory shadow-md font-khmer">
-                    <span>{isKh ? "បើក Google Maps" : "Open Google Maps"}</span>
-                    <ExternalLink className="h-3 w-3 text-gold-light" />
-                  </span>
                 </a>
               ) : (
                 <iframe
@@ -881,11 +961,7 @@ export function InvitationExperience({
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               )}
-              <div
-                className={`flex flex-col gap-3 p-4 ${
-                  isCompact ? "items-stretch" : "sm:flex-row sm:items-center sm:justify-between"
-                }`}
-              >
+              <div className="p-4 space-y-3">
                 <div className="flex items-center gap-2.5 text-left min-w-0">
                   <span
                     style={{
@@ -902,25 +978,58 @@ export function InvitationExperience({
                       style={{ color: theme.muted }}
                       className="text-xs"
                     >
-                      Phnom Penh, Cambodia
+                      {template.venueAddress}
                     </p>
                   </div>
                 </div>
-                <a
-                  href={template.mapDirectUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    backgroundColor: theme.buttonBg,
-                    color: theme.buttonText,
-                  }}
-                  className={`inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold whitespace-nowrap ${
-                    isCompact ? "w-full" : "w-full sm:w-auto"
-                  } ${isKh ? "font-khmer" : ""}`}
+                {/* Single venue action row: Open Google Maps + Add to Calendar */}
+                <div
+                  className={`grid gap-2.5 ${
+                    isCompact ? "grid-cols-1" : "grid-cols-1 sm:grid-cols-2"
+                  }`}
                 >
-                  <span>{isKh ? "បើក Google Maps" : "Open Google Maps"}</span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-                </a>
+                  <a
+                    href={template.mapDirectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      backgroundColor: theme.buttonBg,
+                      color: theme.buttonText,
+                    }}
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-90 ${
+                      isKh ? "font-khmer" : ""
+                    }`}
+                  >
+                    <span>{isKh ? "បើក Google Maps" : "Open Google Maps"}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleAddVenueToCalendar}
+                    style={{
+                      borderColor: theme.border,
+                      backgroundColor: theme.surfaceBg,
+                      color: theme.text,
+                    }}
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-xs font-semibold whitespace-nowrap transition-opacity hover:opacity-90 ${
+                      isKh ? "font-khmer" : ""
+                    }`}
+                  >
+                    <CalendarPlus
+                      style={{ color: theme.accent }}
+                      className="h-3.5 w-3.5 shrink-0"
+                    />
+                    <span>
+                      {addedEventId === "venue-main"
+                        ? isKh
+                          ? "បានរក្សាទុក (.ics)"
+                          : "Saved (.ics)"
+                        : isKh
+                        ? "រក្សាទុកក្នុងប្រតិទិន"
+                        : "Add to Calendar"}
+                    </span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -1085,7 +1194,7 @@ export function InvitationExperience({
                   </button>
                 </div>
               ) : (
-                <form onSubmit={handleRsvpSubmit} className="space-y-4">
+                <form onSubmit={handleRsvpSubmit} noValidate className="space-y-4">
                   {/* Honeypot field */}
                   <div aria-hidden="true" className="hidden">
                     <input
@@ -1098,14 +1207,17 @@ export function InvitationExperience({
                     />
                   </div>
                   {rsvpError && (
-                    <div className="rounded-xl border border-amber-400/50 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-khmer text-red-900 leading-relaxed"
+                    >
                       {rsvpError}
                     </div>
                   )}
                   {isDemo && (
                     <p
                       style={{ color: theme.muted }}
-                      className="text-[11px] font-khmer text-center"
+                      className="text-xs font-khmer text-center leading-relaxed"
                     >
                       ទម្រង់សាកល្បង / Demo RSVP — ការឆ្លើយតបនៅទីនេះមិនត្រូវបានរក្សាទុកទេ។
                     </p>
@@ -1118,7 +1230,7 @@ export function InvitationExperience({
                     >
                       {isKh ? (
                         <span className="font-khmer">
-                          ឈ្មោះភ្ញៀវ <span className="font-sans font-normal opacity-75">/ Guest Name</span> *
+                          ឈ្មោះភ្ញៀវ <span className="font-sans font-normal opacity-80">/ Guest Name</span> *
                         </span>
                       ) : (
                         "Guest Name *"
@@ -1127,41 +1239,113 @@ export function InvitationExperience({
                     <input
                       id="rsvp-name"
                       type="text"
-                      required
                       value={guestName}
-                      onChange={(e) => setGuestName(e.target.value)}
+                      onChange={(e) => {
+                        setGuestName(e.target.value);
+                        if (rsvpFieldErrors.name) {
+                          setRsvpFieldErrors((prev) => ({
+                            ...prev,
+                            name: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(rsvpFieldErrors.name)}
                       placeholder={isKh ? "ឧទាហរណ៍៖ លោក ដារ៉ា និងភរិយា" : "e.g. Mr. & Mrs. Dara"}
                       style={{
                         backgroundColor: theme.surfaceBg,
-                        borderColor: theme.border,
+                        borderColor: rsvpFieldErrors.name
+                          ? "#DC2626"
+                          : theme.border,
                         color: theme.text,
                       }}
                       className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none ${isKh ? "font-khmer" : ""}`}
                     />
+                    {rsvpFieldErrors.name && (
+                      <p className="mt-1 text-xs font-khmer text-red-600">
+                        {rsvpFieldErrors.name}
+                      </p>
+                    )}
                   </div>
 
-                  {/* Attendance Status — Khmer primary */}
+                  {/* Optional Phone / Telegram */}
+                  <div>
+                    <label
+                      htmlFor="rsvp-phone"
+                      className="block text-xs font-semibold mb-1.5"
+                    >
+                      {isKh ? (
+                        <span className="font-khmer">
+                          ទូរស័ព្ទ / Telegram{" "}
+                          <span className="font-sans font-normal opacity-80">
+                            (មិនបង្ខំ / Optional)
+                          </span>
+                        </span>
+                      ) : (
+                        "Phone / Telegram (Optional)"
+                      )}
+                    </label>
+                    <input
+                      id="rsvp-phone"
+                      type="tel"
+                      maxLength={24}
+                      value={rsvpPhone}
+                      onChange={(e) => {
+                        setRsvpPhone(e.target.value);
+                        if (rsvpFieldErrors.phone) {
+                          setRsvpFieldErrors((prev) => ({
+                            ...prev,
+                            phone: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={Boolean(rsvpFieldErrors.phone)}
+                      placeholder={
+                        isKh ? "ឧ. 012 345 678 ឬ @username" : "e.g. 012 345 678 or @username"
+                      }
+                      style={{
+                        backgroundColor: theme.surfaceBg,
+                        borderColor: rsvpFieldErrors.phone
+                          ? "#DC2626"
+                          : theme.border,
+                        color: theme.text,
+                      }}
+                      className={`w-full rounded-xl border px-4 py-3 text-sm focus:outline-none ${isKh ? "font-khmer" : ""}`}
+                    />
+                    {rsvpFieldErrors.phone && (
+                      <p className="mt-1 text-xs font-khmer text-red-600">
+                        {rsvpFieldErrors.phone}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Attendance Status — NO pre-selection */}
                   <div>
                     <span className="block text-xs font-semibold mb-1.5">
                       {isKh ? (
                         <span className="font-khmer">
-                          ស្ថានភាពចូលរួម <span className="font-sans font-normal opacity-75">/ Attendance</span>
+                          ស្ថានភាពចូលរួម <span className="font-sans font-normal opacity-80">/ Attendance</span> *
                         </span>
                       ) : (
-                        "Attendance Status"
+                        "Attendance Status *"
                       )}
                     </span>
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div
+                      role="group"
+                      aria-label={isKh ? "ស្ថានភាពចូលរួម" : "Attendance status"}
+                      className="grid grid-cols-2 gap-2.5"
+                    >
                       {(
                         [
                           {
                             id: "attending",
-                            kh: "ចូលរួមដោយរីករាយ",
+                            khLine1: "ចូលរួមដោយរីករាយ",
+                            khLine2: null,
                             en: "Joyfully Attending",
                           },
                           {
                             id: "declined",
-                            kh: "សុំទោស មិនអាចចូលរួម",
+                            khLine1: "សុំទោស",
+                            khLine2: "មិនអាចចូលរួម",
                             en: "Regretfully Unable",
                           },
                         ] as const
@@ -1171,43 +1355,83 @@ export function InvitationExperience({
                           <button
                             key={opt.id}
                             type="button"
-                            onClick={() => setAttendance(opt.id)}
+                            aria-pressed={active}
+                            onClick={() => {
+                              setAttendance(opt.id);
+                              setRsvpFieldErrors((prev) => ({
+                                ...prev,
+                                attendance: undefined,
+                                guestCount:
+                                  opt.id === "declined"
+                                    ? undefined
+                                    : prev.guestCount,
+                              }));
+                            }}
                             style={{
                               backgroundColor: active
                                 ? theme.buttonBg
                                 : theme.surfaceBg,
                               color: active ? theme.buttonText : theme.text,
-                              borderColor: active ? theme.accent : theme.border,
+                              borderColor: active
+                                ? theme.accent
+                                : rsvpFieldErrors.attendance
+                                ? "#DC2626"
+                                : theme.border,
                             }}
-                            className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all ${isKh ? "font-khmer leading-snug" : ""}`}
+                            className={`min-h-[46px] rounded-xl border px-2.5 py-2 text-xs font-semibold transition-all whitespace-nowrap flex flex-col items-center justify-center ${
+                              isKh ? "font-khmer leading-snug" : ""
+                            }`}
                           >
-                            {isKh ? opt.kh : opt.en}
+                            {isKh ? (
+                              <>
+                                <span>{opt.khLine1}</span>
+                                {opt.khLine2 && <span>{opt.khLine2}</span>}
+                              </>
+                            ) : (
+                              opt.en
+                            )}
                           </button>
                         );
                       })}
                     </div>
+                    {rsvpFieldErrors.attendance && (
+                      <p className="mt-1 text-xs font-khmer text-red-600">
+                        {rsvpFieldErrors.attendance}
+                      </p>
+                    )}
                   </div>
 
-                  {/* Guest Count — Khmer primary */}
+                  {/* Guest Count — NO pre-selection */}
                   {attendance === "attending" && (
                     <div>
                       <span className="block text-xs font-semibold mb-1.5">
                         {isKh ? (
                           <span className="font-khmer">
-                            ចំនួនភ្ញៀវ <span className="font-sans font-normal opacity-75">/ Guests</span>
+                            ចំនួនភ្ញៀវ <span className="font-sans font-normal opacity-80">/ Guests</span> *
                           </span>
                         ) : (
-                          "Number of Guests"
+                          "Number of Guests *"
                         )}
                       </span>
-                      <div className="grid grid-cols-5 gap-2">
+                      <div
+                        role="group"
+                        aria-label={isKh ? "ចំនួនភ្ញៀវ" : "Number of guests"}
+                        className="grid grid-cols-5 gap-2"
+                      >
                         {[1, 2, 3, 4, 5].map((num) => {
                           const active = guestCount === num;
                           return (
                             <button
                               key={num}
                               type="button"
-                              onClick={() => setGuestCount(num)}
+                              aria-pressed={active}
+                              onClick={() => {
+                                setGuestCount(num);
+                                setRsvpFieldErrors((prev) => ({
+                                  ...prev,
+                                  guestCount: undefined,
+                                }));
+                              }}
                               style={{
                                 backgroundColor: active
                                   ? theme.buttonBg
@@ -1215,9 +1439,11 @@ export function InvitationExperience({
                                 color: active ? theme.buttonText : theme.text,
                                 borderColor: active
                                   ? theme.accent
+                                  : rsvpFieldErrors.guestCount
+                                  ? "#DC2626"
                                   : theme.border,
                               }}
-                              className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold tabular-nums"
+                              className="inline-flex min-h-[42px] items-center justify-center gap-1 rounded-xl border py-2 text-xs font-semibold tabular-nums"
                             >
                               <Users className="h-3 w-3 opacity-75" />
                               <span>{num}</span>
@@ -1225,6 +1451,11 @@ export function InvitationExperience({
                           );
                         })}
                       </div>
+                      {rsvpFieldErrors.guestCount && (
+                        <p className="mt-1 text-xs font-khmer text-red-600">
+                          {rsvpFieldErrors.guestCount}
+                        </p>
+                      )}
                     </div>
                   )}
 
@@ -1436,26 +1667,28 @@ export function InvitationExperience({
           </p>
           <p
             style={{ color: theme.muted }}
-            className="mt-3 font-khmer text-[11px] tracking-wide"
+            className="mt-3 font-khmer text-xs tracking-wide"
           >
             {BRAND.footerCreditKh}
           </p>
         </footer>
+      </div>
+      </div>
 
-        {/* FLOATING BACKGROUND MUSIC PLAYER TOGGLE (Premium & VIP only) */}
-        {tierPolicy.includesMusic && (
-          <MusicPlayerToggle
-            trackName={template.musicTrack}
-            isPlaying={musicPlaying}
-            onToggle={onToggleMusic}
-            accentColor={theme.accent}
-            isDark={theme.isDark}
-            audioUrl={musicUrl}
-            isKh={isKh}
-          />
-        )}
-      </div>
-      </div>
+      {/* NON-OVERLAPPING DOCKED BACKGROUND MUSIC CONTROL BAR (Premium & VIP only, after cover opened) */}
+      {tierPolicy.includesMusic && coverOpen && (
+        <MusicPlayerToggle
+          trackName={template.musicTrack}
+          isPlaying={musicPlaying}
+          onToggle={onToggleMusic}
+          accentColor={theme.accent}
+          isDark={theme.isDark}
+          audioUrl={musicUrl}
+          isKh={isKh}
+          surfaceBg={theme.surfaceBg}
+          borderColor={theme.border}
+        />
+      )}
 
       {/* KHQR WEDDING GIFT MODAL — strictly constrained inside phone frame when isDemo */}
       <KhqrGiftModal

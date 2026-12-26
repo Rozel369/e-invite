@@ -11,9 +11,13 @@ import {
   Users,
   Palette,
   Type,
+  UserPlus,
+  Info,
 } from "lucide-react";
 import { getCanonicalTemplateKhName, type SiteLang } from "@/lib/i18n/translations";
 import { BRAND } from "@/lib/brand";
+import { getTierPolicy } from "@/lib/pricing/tiers";
+import { MAX_GUEST_NAME_PARAM_LENGTH } from "@/lib/security/validation";
 import {
   PREVIEW_SLUGS,
   PREVIEW_TEMPLATES,
@@ -35,6 +39,8 @@ interface PreviewControlBarProps {
   onToggleElderMode?: () => void;
   lang?: SiteLang;
   onToggleLang?: (next?: SiteLang) => void;
+  guestNameInput?: string;
+  onChangeGuestName?: (value: string) => void;
 }
 
 export function PreviewControlBar({
@@ -49,12 +55,15 @@ export function PreviewControlBar({
   onToggleElderMode,
   lang = "kh",
   onToggleLang,
+  guestNameInput = "",
+  onChangeGuestName,
 }: PreviewControlBarProps) {
   const isKh = lang === "kh";
   const router = useRouter();
+  const tierPolicy = getTierPolicy(template.tier);
 
   return (
-    <header className="sticky top-2 sm:top-3 z-40 mx-auto max-w-7xl px-2.5 sm:px-6 w-full">
+    <header className="sticky top-2 sm:top-3 z-40 mx-auto max-w-7xl px-2.5 sm:px-6 w-full space-y-2">
       <div className="glass-nav rounded-2xl xl:rounded-full border border-gold/35 shadow-[0_14px_40px_rgba(21,63,53,0.10)] px-2.5 py-2 sm:px-4 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2">
         {/* Left: Brand Icon + Back + Template Selector */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 xl:flex-initial">
@@ -116,7 +125,7 @@ export function PreviewControlBar({
         <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full xl:w-auto justify-between sm:justify-start">
           <div
             role="group"
-            aria-label="Preview viewport size"
+            aria-label={isKh ? "ទំហំអេក្រង់គំរូ" : "Preview viewport size"}
             className="hidden md:inline-flex items-center rounded-full bg-cream-dark/85 p-0.5 border border-gold/25"
           >
             <button
@@ -124,26 +133,30 @@ export function PreviewControlBar({
               onClick={() => onChangeViewport("mobile")}
               aria-pressed={viewportMode === "mobile"}
               className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                isKh ? "font-khmer" : ""
+              } ${
                 viewportMode === "mobile"
                   ? "bg-emerald text-gold-light shadow-xs"
                   : "text-charcoal/80 hover:text-emerald"
               }`}
             >
               <Smartphone className="h-3.5 w-3.5" />
-              <span>Mobile</span>
+              <span>{isKh ? "ទូរស័ព្ទ" : "Mobile"}</span>
             </button>
             <button
               type="button"
               onClick={() => onChangeViewport("desktop")}
               aria-pressed={viewportMode === "desktop"}
               className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all ${
+                isKh ? "font-khmer" : ""
+              } ${
                 viewportMode === "desktop"
                   ? "bg-emerald text-gold-light shadow-xs"
                   : "text-charcoal/80 hover:text-emerald"
               }`}
             >
               <Monitor className="h-3.5 w-3.5" />
-              <span>Desktop</span>
+              <span>{isKh ? "កុំព្យូទ័រ" : "Desktop"}</span>
             </button>
           </div>
 
@@ -167,13 +180,21 @@ export function PreviewControlBar({
           </div>
 
           <div className="flex items-center gap-1.5">
-            {/* Large-Text toggle moved into the control bar OUTSIDE the phone frame so it never overlaps fields */}
+            {/* Large-Text toggle — Khmer-first in KH mode, English-first in EN mode */}
             {onToggleElderMode && (
               <button
                 type="button"
                 onClick={onToggleElderMode}
                 aria-pressed={elderMode}
-                title={elderMode ? "Switch to normal text size" : "Switch to larger text size"}
+                title={
+                  elderMode
+                    ? isKh
+                      ? "ប្តូរទៅទំហំអក្សរធម្មតា"
+                      : "Switch to normal text size"
+                    : isKh
+                    ? "ប្តូរទៅទំហំអក្សរធំ"
+                    : "Switch to larger text size"
+                }
                 className={`inline-flex min-h-[44px] xl:min-h-[38px] items-center gap-1.5 rounded-full border px-2.5 sm:px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
                   elderMode
                     ? "bg-emerald text-gold-light border-emerald shadow-xs"
@@ -184,10 +205,10 @@ export function PreviewControlBar({
                 <span className={isKh ? "font-khmer" : ""}>
                   {elderMode
                     ? isKh
-                      ? "អក្សរធម្មតា"
+                      ? "អក្សរធម្មតា / Normal"
                       : "Normal"
                     : isKh
-                    ? "អក្សរធំ"
+                    ? "អក្សរធំ / Large Text"
                     : "Large Text"}
                 </span>
               </button>
@@ -196,8 +217,12 @@ export function PreviewControlBar({
             <button
               type="button"
               onClick={onReplayCover}
-              title="Replay envelope / curtain opening"
-              aria-label="Replay cover animation"
+              title={
+                isKh
+                  ? "បើកក្របធៀបការម្តងទៀត"
+                  : "Replay envelope / curtain opening"
+              }
+              aria-label={isKh ? "បើកក្របធៀបការម្តងទៀត" : "Replay cover animation"}
               className="inline-flex h-[44px] w-[44px] xl:h-[38px] xl:w-[38px] shrink-0 items-center justify-center rounded-full border border-gold/35 bg-ivory text-emerald hover:border-gold transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5" />
@@ -250,6 +275,55 @@ export function PreviewControlBar({
             </span>
           </button>
         </div>
+      </div>
+
+      {/* Live ?to= Guest Name Demo Row */}
+      <div className="flex justify-center">
+        {tierPolicy.includesPersonalizedGuestUrl && onChangeGuestName ? (
+          <div className="inline-flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 rounded-2xl sm:rounded-full border border-gold/35 bg-ivory/95 px-3.5 py-2 shadow-sm max-w-full w-full sm:w-auto">
+            <label
+              htmlFor="preview-guest-name"
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold text-emerald whitespace-nowrap ${
+                isKh ? "font-khmer" : ""
+              }`}
+            >
+              <UserPlus className="h-3.5 w-3.5 text-bronze shrink-0" />
+              <span>
+                {isKh
+                  ? "សាកឈ្មោះភ្ញៀវ / Try a guest name"
+                  : "Try a guest name / សាកឈ្មោះភ្ញៀវ"}
+              </span>
+            </label>
+            <input
+              id="preview-guest-name"
+              type="text"
+              maxLength={MAX_GUEST_NAME_PARAM_LENGTH}
+              value={guestNameInput}
+              onChange={(e) => onChangeGuestName(e.target.value)}
+              placeholder={
+                isKh
+                  ? "ឧ. លោក ដារ៉ា ឬ Mr. Dara"
+                  : "e.g. Mr. & Mrs. Dara"
+              }
+              className={`min-h-[36px] w-full sm:w-52 rounded-full border border-gold/40 bg-cream px-3 py-1 text-xs text-charcoal placeholder:text-muted focus:border-emerald focus:bg-ivory focus:outline-none ${
+                isKh ? "font-khmer" : ""
+              }`}
+            />
+          </div>
+        ) : (
+          <p
+            className={`inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-ivory/90 px-3.5 py-1.5 text-xs text-charcoal/85 shadow-xs ${
+              isKh ? "font-khmer" : ""
+            }`}
+          >
+            <Info className="h-3.5 w-3.5 text-bronze shrink-0" />
+            <span>
+              {isKh
+                ? "តំណភ្ជាប់ឈ្មោះភ្ញៀវ (?to=) សម្រាប់តែកញ្ចប់ Premium+"
+                : "Guest-name links (?to=) are Premium+"}
+            </span>
+          </p>
+        )}
       </div>
     </header>
   );

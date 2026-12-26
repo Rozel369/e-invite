@@ -2,7 +2,7 @@
 
 import { headers } from "next/headers";
 import { checkRateLimit } from "@/lib/security/rate-limit";
-import { MAX_WISH_LENGTH } from "@/lib/security/validation";
+import { MAX_PHONE_LENGTH, MAX_WISH_LENGTH } from "@/lib/security/validation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export interface SubmitRsvpInput {
@@ -10,6 +10,7 @@ export interface SubmitRsvpInput {
   guestName: string;
   status: "attending" | "declined";
   guestCount: number;
+  phone?: string;
   wishMessage?: string;
   invitedGuestLabel?: string;
   /** Honeypot anti-bot field */
@@ -46,7 +47,8 @@ export async function submitRsvpAction(
   const invitationId = input.invitationId?.trim() ?? "";
   const guestName = input.guestName?.trim() ?? "";
   const status = input.status;
-  const wishMessage = input.wishMessage?.trim() || null;
+  const rawPhone = input.phone?.trim() || "";
+  const rawWishMessage = input.wishMessage?.trim() || "";
   const invitedGuestLabel = input.invitedGuestLabel?.trim().slice(0, 120) || null;
   const rawCount = Number(input.guestCount);
   const guestCount =
@@ -75,6 +77,21 @@ export async function submitRsvpAction(
       error: "Invalid attendance selection.",
     };
   }
+
+  if (rawPhone && rawPhone.length > MAX_PHONE_LENGTH) {
+    return {
+      ok: false,
+      error: `លេខទូរស័ព្ទ / Telegram ត្រូវតែមិនលើស ${MAX_PHONE_LENGTH} តួអក្សរ។ / Phone/Telegram must be ${MAX_PHONE_LENGTH} characters or fewer.`,
+    };
+  }
+
+  const combinedWish = [
+    rawPhone ? `[Tel/TG: ${rawPhone}]` : "",
+    rawWishMessage,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const wishMessage = combinedWish || null;
 
   if (wishMessage && wishMessage.length > MAX_WISH_LENGTH) {
     return {

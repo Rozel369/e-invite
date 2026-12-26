@@ -315,7 +315,8 @@ function makeSchedule(
   eveningTitle: string
 ): ScheduleEvent[] {
   const c = toCompactIsoDate(isoDate);
-  const mapUrl = buildGoogleMapsDirectUrl(venueName);
+  // All demo events occur at the same main venue; omit mapDirectUrl so schedule
+  // cards do not repeat the main Venue Map action button.
   return [
     {
       id: `${prefix}-hae`,
@@ -325,7 +326,6 @@ function makeSchedule(
       location: `Family Residence • ${venueName}`,
       description: "Traditional bridal procession carrying fruit trays and ceremonial gifts.",
       descriptionKh: "ពិធីហែជំនូនចូលរោងជ័យតាមទំនៀមទម្លាប់ប្រពៃណីខ្មែរ។",
-      mapDirectUrl: mapUrl,
       startUtc: `${c}T000000Z`,
       endUtc: `${c}T010000Z`,
     },
@@ -337,7 +337,6 @@ function makeSchedule(
       location: `Ceremony Hall • ${venueName}`,
       description: "Sacred chanting and blessing prayers for lifelong harmony and prosperity.",
       descriptionKh: "និមន្តព្រះសង្ឃសូត្រមន្តចម្រើនព្រះបរិត្ត ប្រសិទ្ធពរជ័យសិរីមង្គល។",
-      mapDirectUrl: mapUrl,
       startUtc: `${c}T013000Z`,
       endUtc: `${c}T023000Z`,
     },
@@ -349,7 +348,6 @@ function makeSchedule(
       location: `Ceremony Hall • ${venueName}`,
       description: "Symbolic blessing by elders clearing the past for a joyous new chapter.",
       descriptionKh: "ពិធីកាត់សក់បង្កក់សិរី ជូនពរជ័យដល់កូនកំលោះ និងកូនក្រមុំ។",
-      mapDirectUrl: mapUrl,
       startUtc: `${c}T023000Z`,
       endUtc: `${c}T033000Z`,
     },
@@ -361,7 +359,6 @@ function makeSchedule(
       location: `Main Pavilion • ${venueName}`,
       description: "Sacred red-thread wrist tying and blessings from parents and honored guests.",
       descriptionKh: "ពិធីសំពះផ្ទឹម និងចងដៃប្រសិទ្ធពរជ័យពីមាតាបិតា និងចាស់ទុំ។",
-      mapDirectUrl: mapUrl,
       startUtc: `${c}T033000Z`,
       endUtc: `${c}T043000Z`,
     },
@@ -373,7 +370,6 @@ function makeSchedule(
       location: `Grand Ballroom • ${venueName}`,
       description: "Welcome reception, couple grand entrance, dinner banquet, and evening celebration.",
       descriptionKh: "ពិធីទទួលភ្ញៀវកិត្តិយសពិសាភោជនាហារពេលល្ងាចដោយមេត្រីភាព។",
-      mapDirectUrl: mapUrl,
       startUtc: `${c}T103000Z`,
       endUtc: `${c}T150000Z`,
     },

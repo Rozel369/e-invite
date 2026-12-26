@@ -241,8 +241,8 @@ export function CoverOverlay({
 
           {/* Uniform Demo badge on preview cover */}
           {isDemo && (
-            <span className="absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1 rounded-full bg-emerald/90 px-2.5 py-1 text-[10px] font-khmer font-medium text-gold-light border border-gold/40 shadow-xs">
-              <Sparkles className="h-2.5 w-2.5" />
+            <span className="absolute top-3.5 left-3.5 z-20 inline-flex items-center gap-1 rounded-full bg-emerald/92 px-2.5 py-1 text-xs font-khmer font-medium text-gold-light border border-gold/45 shadow-xs">
+              <Sparkles className="h-3 w-3" />
               <span>រូបភាពគំរូ / Demo</span>
             </span>
           )}

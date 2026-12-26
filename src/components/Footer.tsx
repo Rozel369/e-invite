@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Send, Heart, Phone, Mail, Clock, MapPin, ArrowUp } from "lucide-react";
+import { Send, Heart, ArrowUp } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import { ContactTrustRow } from "@/components/ContactTrustRow";
 import { getCanonicalTemplateKhName } from "@/lib/i18n/translations";
 import type { SiteSettingsRow } from "@/lib/supabase/types";
 import { DEFAULT_TELEGRAM_HANDLE } from "@/lib/telegram/format";
@@ -12,27 +13,12 @@ interface FooterProps {
   lang?: "kh" | "en";
 }
 
-// Placeholder phone guard so unreplaced sample numbers are never rendered as live tel: links.
-function getSafeContactPhone(raw?: string | null): string | null {
-  const trimmed = (raw ?? "").trim();
-  if (!trimmed) return null;
-  if (trimmed.replace(/\D/g, "").endsWith("888999")) return null;
-  return trimmed;
-}
-
-// TODO(owner): Supply official contact email (e.g. "hello@anhcheunh.com"). Hidden while null.
-const CONTACT_EMAIL: string | null = null;
-// TODO(owner): Confirm business working hours (e.g. "Daily 8:00 AM – 8:00 PM ICT"). Hidden while null.
-const WORKING_HOURS_KH: string | null = null;
-const WORKING_HOURS_EN: string | null = null;
-
-// TODO(owner): Add official Facebook / Instagram / TikTok URLs and branded @anhcheunh Telegram handle once live.
+// TODO(owner): Add official Instagram / TikTok URLs once live (Facebook is read from BRAND_CONTACT).
 const SOCIAL_LINKS: {
-  id: "facebook" | "instagram" | "tiktok";
+  id: "instagram" | "tiktok";
   label: string;
   href: string | null;
 }[] = [
-  { id: "facebook", label: "Facebook", href: null },
   { id: "instagram", label: "Instagram", href: null },
   { id: "tiktok", label: "TikTok", href: null },
 ];
@@ -50,12 +36,7 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
     (siteSettings?.telegram_username || DEFAULT_TELEGRAM_HANDLE)
       .trim()
       .replace(/^@/, "") || DEFAULT_TELEGRAM_HANDLE;
-  const contactPhone = getSafeContactPhone(siteSettings?.contact_phone);
-  const telHref = contactPhone
-    ? `tel:${contactPhone.replace(/[^\d+]/g, "")}`
-    : null;
   const activeSocials = SOCIAL_LINKS.filter((s) => Boolean(s.href));
-  const workingHours = isKh ? WORKING_HOURS_KH : WORKING_HOURS_EN;
 
   const handleBackToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -208,47 +189,16 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
               </span>
             </a>
 
-            <div className="mt-4 space-y-2 text-xs text-ivory/85">
-              <p className="inline-flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-gold-light shrink-0" />
-                <span className={isKh ? "font-khmer" : ""}>
-                  {isKh ? "ភ្នំពេញ ប្រទេសកម្ពុជា" : "Phnom Penh, Cambodia"}
-                </span>
-              </p>
-
-              {telHref && contactPhone && (
-                <p>
-                  <a
-                    href={telHref}
-                    className="inline-flex items-center gap-2 hover:text-gold-light transition-colors"
-                  >
-                    <Phone className="h-3.5 w-3.5 text-gold-light shrink-0" />
-                    <span className="tabular-nums">{contactPhone}</span>
-                  </a>
-                </p>
-              )}
-
-              {CONTACT_EMAIL && (
-                <p>
-                  <a
-                    href={`mailto:${CONTACT_EMAIL}`}
-                    className="inline-flex items-center gap-2 hover:text-gold-light transition-colors"
-                  >
-                    <Mail className="h-3.5 w-3.5 text-gold-light shrink-0" />
-                    <span>{CONTACT_EMAIL}</span>
-                  </a>
-                </p>
-              )}
-
-              {workingHours && (
-                <p className="inline-flex items-center gap-2">
-                  <Clock className="h-3.5 w-3.5 text-gold-light shrink-0" />
-                  <span className={isKh ? "font-khmer" : ""}>{workingHours}</span>
-                </p>
-              )}
+            <div className="mt-4">
+              <ContactTrustRow
+                siteSettings={siteSettings}
+                lang={lang}
+                tone="dark"
+                showLocation
+              />
             </div>
 
-            {/* Social icon slots — automatically shown once owner fills official URLs */}
+            {/* Extra social icon slots — automatically shown once owner fills official URLs */}
             {activeSocials.length > 0 && (
               <div className="mt-4 flex items-center gap-2.5">
                 {activeSocials.map((social) => (
@@ -260,7 +210,6 @@ export function Footer({ siteSettings, lang = "kh" }: FooterProps) {
                     aria-label={social.label}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-gold/35 bg-white/8 text-xs font-semibold text-gold-light hover:bg-gold hover:text-charcoal transition-colors"
                   >
-                    {social.id === "facebook" && "f"}
                     {social.id === "instagram" && "IG"}
                     {social.id === "tiktok" && "TT"}
                   </a>

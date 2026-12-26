@@ -73,10 +73,13 @@ const DEMO_COUPLE_COVERS: Record<string, string> = {
   "jardin-de-rose": "/images/demo/couple-garden.jpg",
 };
 
-function getStartingPriceLabel(tier: WeddingTemplate["tier"], isKh: boolean): string {
-  if (tier === "Basic") return isKh ? "ចាប់ពី $29" : "From $29";
-  if (tier === "VIP Custom") return isKh ? "ចាប់ពី $119" : "From $119";
-  return isKh ? "ចាប់ពី $59" : "From $59";
+function getExactPackagePriceLabel(
+  tier: WeddingTemplate["tier"],
+  isKh: boolean
+): string {
+  const price =
+    tier === "Basic" ? "$29" : tier === "VIP Custom" ? "$119" : "$59";
+  return isKh ? `កញ្ចប់ ${tier} • ${price}` : `${tier} Package • ${price}`;
 }
 
 export function TemplateGallery({
@@ -427,7 +430,7 @@ export function TemplateGallery({
                           isKh ? "font-khmer text-[13px]" : "text-sm"
                         }`}
                       >
-                        {getStartingPriceLabel(template.tier, isKh)}
+                        {getExactPackagePriceLabel(template.tier, isKh)}
                       </span>
                     </div>
                   </div>

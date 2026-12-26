@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   SAMPLE_COUPLES,
@@ -17,6 +18,7 @@ import {
 } from "@/lib/supabase/types";
 import { usePersistedLang } from "@/lib/i18n/persistence";
 import { getTierPolicy } from "@/lib/pricing/tiers";
+import { sanitizeGuestNameParam } from "@/lib/security/validation";
 import { PreviewControlBar } from "./PreviewControlBar";
 import { InvitationExperience } from "./InvitationExperience";
 import { QuickOrderDrawer } from "@/components/QuickOrderDrawer";
@@ -26,6 +28,8 @@ interface TemplatePreviewShellProps {
 }
 
 export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
+  const searchParams = useSearchParams();
+  const initialTo = sanitizeGuestNameParam(searchParams.get("to")) ?? "";
   const [lang, handleToggleLang] = usePersistedLang();
   const [viewportMode, setViewportMode] = useState<"mobile" | "desktop">(
     "mobile"
@@ -35,8 +39,12 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [elderMode, setElderMode] = useState(false);
   const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [guestNameInput, setGuestNameInput] = useState(initialTo);
   const tierPolicy = getTierPolicy(template.tier);
   const isKh = lang === "kh";
+  const effectiveGuestName = tierPolicy.includesPersonalizedGuestUrl
+    ? sanitizeGuestNameParam(guestNameInput)
+    : null;
   const [templates, setTemplates] = useState<TemplateRow[]>(
     DEFAULT_TEMPLATE_ROWS
   );
@@ -96,10 +104,12 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
         onToggleElderMode={() => setElderMode((prev) => !prev)}
         lang={lang}
         onToggleLang={handleToggleLang}
+        guestNameInput={guestNameInput}
+        onChangeGuestName={setGuestNameInput}
       />
 
       {/* Interactive Preview Stage */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-3 sm:px-6 pt-6">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-3 sm:px-6 pt-5">
         <motion.div
           layout
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
@@ -148,6 +158,7 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
               onOpenCover={handleOpenCover}
               musicPlaying={musicPlaying}
               onToggleMusic={() => setMusicPlaying((prev) => !prev)}
+              invitedGuestName={effectiveGuestName}
               elderMode={elderMode}
               showInlineElderToggle={false}
               lang={lang}
@@ -155,15 +166,15 @@ export function TemplatePreviewShell({ template }: TemplatePreviewShellProps) {
           </div>
         </motion.div>
 
-        {/* Package-aware footer caption (Basic never advertises KHQR/music it lacks) */}
-        <p className={`mt-4 text-center text-xs text-muted max-w-xl px-4 leading-relaxed ${isKh ? "font-khmer" : ""}`}>
+        {/* Package-aware footer caption — >=12px and strong contrast on #F5EFDD */}
+        <p className={`mt-4 text-center text-xs text-charcoal/85 max-w-xl px-4 leading-relaxed ${isKh ? "font-khmer" : ""}`}>
           {tierPolicy.includesKhqr
             ? isKh
-              ? `គំរូសាកល្បង (${template.tier}) — បើកក្របធៀបការ មើលកម្រងរូបភាព ចាក់តន្ត្រី សាកល្បង RSVP និងមើលកាត KHQR (គំរូប៉ុណ្ណោះ)`
-              : `Interactive Demo (${template.tier}) — Open the cover, browse the gallery, toggle music, test demo RSVP, and preview the KHQR card (demo only).`
+              ? `គំរូសាកល្បង (${template.tier}) — ឈ្មោះ កាលបរិច្ឆេទ និងទីតាំងជាគំរូប៉ុណ្ណោះ។ បើកក្របធៀបការ មើលកម្រងរូបភាព ចាក់តន្ត្រី សាកល្បង RSVP និងមើលកាត KHQR។`
+              : `Demo Preview (${template.tier}) — Sample names, dates & venue. Open the cover, browse the gallery, toggle music, test demo RSVP, and preview the KHQR card.`
             : isKh
-            ? `គំរូសាកល្បង (${template.tier}) — បើកក្របធៀបការ មើលកាលវិភាគ ផែនទី កម្រងរូបភាព និងសាកល្បង RSVP (កញ្ចប់ Basic មិនរួមតន្ត្រី និង KHQR ទេ)`
-            : `Interactive Demo (${template.tier}) — Open the cover, view the schedule, map, and gallery, and test demo RSVP (Basic excludes music & KHQR).`}
+            ? `គំរូសាកល្បង (${template.tier}) — ឈ្មោះ កាលបរិច្ឆេទ និងទីតាំងជាគំរូប៉ុណ្ណោះ។ កញ្ចប់ Basic មិនរួមតន្ត្រី, KHQR និងតំណភ្ជាប់ឈ្មោះភ្ញៀវ (?to=) ទេ។`
+            : `Demo Preview (${template.tier}) — Sample names, dates & venue. Basic excludes music, KHQR & personalized guest links (?to=).`}
         </p>
       </main>
 

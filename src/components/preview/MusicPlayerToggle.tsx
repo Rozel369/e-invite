@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Music, VolumeX } from "lucide-react";
 
 interface MusicPlayerToggleProps {
@@ -11,9 +11,12 @@ interface MusicPlayerToggleProps {
   isDark: boolean;
   audioUrl?: string | null;
   isKh?: boolean;
+  surfaceBg?: string;
+  borderColor?: string;
 }
 
 const MELODY_NOTES = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63, 293.66, 392.0];
+const IDLE_COLLAPSE_MS = 3000;
 
 export function MusicPlayerToggle({
   trackName,
@@ -23,11 +26,27 @@ export function MusicPlayerToggle({
   isDark,
   audioUrl = null,
   isKh = true,
+  surfaceBg,
+  borderColor,
 }: MusicPlayerToggleProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stepRef = useRef(0);
+  const [expanded, setExpanded] = useState(true);
+
+  // Schedule auto-collapse to icon-only after 3s idle
+  useEffect(() => {
+    if (!expanded) return;
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = setTimeout(() => {
+      setExpanded(false);
+    }, IDLE_COLLAPSE_MS);
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    };
+  }, [expanded, isPlaying]);
 
   useEffect(() => {
     if (audioUrl) {
@@ -106,31 +125,59 @@ export function MusicPlayerToggle({
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       if (audioCtxRef.current) {
         audioCtxRef.current.close().catch(() => {});
       }
     };
   }, []);
 
+  const handleClick = () => {
+    setExpanded(true);
+    onToggle();
+  };
+
+  const labelText = isPlaying
+    ? isKh
+      ? "កំពុងចាក់ / Playing"
+      : "Playing / កំពុងចាក់"
+    : isKh
+    ? "ភ្លេង / Music"
+    : "Music / ភ្លេង";
+
+  const ariaLabel = isPlaying
+    ? `Pause ${trackName} (កំពុងចាក់ / Playing)`
+    : `Play ${trackName} (ភ្លេង / Music)`;
+
   return (
     <>
       {audioUrl && (
         <audio ref={audioRef} src={audioUrl} loop preload="none" />
       )}
-      <div className="sticky bottom-3 left-0 right-0 z-20 flex justify-end px-3 pb-2 pointer-events-none">
+      <div
+        style={{
+          backgroundColor: surfaceBg ?? (isDark ? "#17120E" : "#FAF6EE"),
+          borderColor: borderColor ?? `${accentColor}40`,
+        }}
+        className="shrink-0 z-20 flex items-center justify-end border-t px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+      >
         <button
           type="button"
-          onClick={onToggle}
+          onClick={handleClick}
+          onMouseEnter={() => setExpanded(true)}
+          onFocus={() => setExpanded(true)}
           title={trackName}
-          aria-label={isPlaying ? `Pause ${trackName}` : `Play ${trackName}`}
+          aria-label={ariaLabel}
           aria-pressed={isPlaying}
           style={{
             borderColor: accentColor,
           }}
-          className={`pointer-events-auto inline-flex min-h-[40px] items-center gap-2 rounded-full border px-3 py-1.5 shadow-md backdrop-blur-md transition-transform hover:scale-105 ${
+          className={`inline-flex min-h-[40px] items-center rounded-full border shadow-sm backdrop-blur-md transition-all duration-200 motion-reduce:transition-none ${
+            expanded ? "gap-2 px-3 py-1.5" : "justify-center w-10 h-10 p-0"
+          } ${
             isDark
-              ? "bg-[#1E1914]/92 text-[#FAF4E8]"
-              : "bg-[#FFFDF7]/94 text-[#153F35]"
+              ? "bg-[#1E1914]/95 text-[#FAF4E8]"
+              : "bg-[#FFFDF7]/96 text-[#153F35]"
           }`}
         >
           <span
@@ -143,43 +190,36 @@ export function MusicPlayerToggle({
               <VolumeX className="h-3.5 w-3.5" />
             )}
           </span>
-          {/* Compact 3-bar equalizer */}
-          <span
-            aria-hidden="true"
-            className="flex h-3.5 items-end gap-[2px]"
-          >
-            <span
-              style={{ backgroundColor: accentColor }}
-              className={`w-[2.5px] h-full rounded-full origin-bottom ${
-                isPlaying ? "animate-eq-1" : "scale-y-35 opacity-50"
-              }`}
-            />
-            <span
-              style={{ backgroundColor: accentColor }}
-              className={`w-[2.5px] h-full rounded-full origin-bottom ${
-                isPlaying ? "animate-eq-2" : "scale-y-50 opacity-50"
-              }`}
-            />
-            <span
-              style={{ backgroundColor: accentColor }}
-              className={`w-[2.5px] h-full rounded-full origin-bottom ${
-                isPlaying ? "animate-eq-3" : "scale-y-35 opacity-50"
-              }`}
-            />
-          </span>
-          <span
-            className={`text-xs font-semibold whitespace-nowrap pr-0.5 ${
-              isKh ? "font-khmer" : ""
-            }`}
-          >
-            {isPlaying
-              ? isKh
-                ? "កំពុងចាក់"
-                : "Playing"
-              : isKh
-              ? "តន្ត្រី"
-              : "Music"}
-          </span>
+          {expanded && (
+            <>
+              <span
+                aria-hidden="true"
+                className="flex h-3.5 items-end gap-[2px] shrink-0"
+              >
+                <span
+                  style={{ backgroundColor: accentColor }}
+                  className={`w-[2.5px] h-full rounded-full origin-bottom ${
+                    isPlaying ? "animate-eq-1" : "scale-y-35 opacity-50"
+                  }`}
+                />
+                <span
+                  style={{ backgroundColor: accentColor }}
+                  className={`w-[2.5px] h-full rounded-full origin-bottom ${
+                    isPlaying ? "animate-eq-2" : "scale-y-50 opacity-50"
+                  }`}
+                />
+                <span
+                  style={{ backgroundColor: accentColor }}
+                  className={`w-[2.5px] h-full rounded-full origin-bottom ${
+                    isPlaying ? "animate-eq-3" : "scale-y-35 opacity-50"
+                  }`}
+                />
+              </span>
+              <span className="text-xs font-semibold whitespace-nowrap pr-0.5 font-khmer">
+                {labelText}
+              </span>
+            </>
+          )}
         </button>
       </div>
     </>

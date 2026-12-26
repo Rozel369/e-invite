@@ -96,7 +96,7 @@ export function PhotoGalleryMasonry({
       {isDemo && (
         <p
           style={{ color: mutedColor }}
-          className="mt-4 text-center text-[11px] font-khmer"
+          className="mt-4 text-center text-xs font-khmer leading-relaxed"
         >
           រូបភាពខាងលើជារូបភាពគំរូ — រូបថត Pre-Wedding ពិតរបស់គូស្វាមីភរិយានឹងត្រូវដាក់ជំនួស។
         </p>
@@ -109,8 +109,9 @@ export function PhotoGalleryMasonry({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.14 }}
             onClick={() => setActiveIndex(null)}
-            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
+            className="fixed inset-0 z-[90] flex items-center justify-center bg-black/95 backdrop-blur-md p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Gallery photo lightbox"
@@ -170,12 +171,12 @@ export function PhotoGalleryMasonry({
               />
               <div className="mt-4 text-center">
                 <p
-                  style={{ color: accentColor }}
-                  className="font-khmer text-xs font-medium"
+                  data-accent={accentColor}
+                  className="font-khmer text-xs sm:text-sm font-medium text-[#F5DEAA]"
                 >
                   {activePhoto.captionKh}
                 </p>
-                <p className="text-xs text-white/80 mt-0.5">
+                <p className="text-xs text-white/90 mt-0.5">
                   {activePhoto.captionEn} • {activeIndex + 1} / {photos.length}
                 </p>
                 <span className="sr-only" style={{ color: textColor }}>
