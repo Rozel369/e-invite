@@ -78,11 +78,14 @@ create table if not exists public.orders_rsvps (
   status text not null default 'pending' check (
     status in ('pending', 'contacted', 'in_progress', 'completed', 'cancelled')
   ),
+  invitation_id uuid references public.invitations(id) on delete set null,
+  status_notes_json jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now()
 );
 
 create index if not exists idx_orders_rsvps_status on public.orders_rsvps (status);
 create index if not exists idx_orders_rsvps_created_at on public.orders_rsvps (created_at desc);
+create index if not exists idx_orders_rsvps_invitation_id on public.orders_rsvps (invitation_id);
 
 -- ----------------------------------------------------------------------------
 -- 5. LIVE INVITATIONS TABLE (/i/[slug])
@@ -147,6 +150,16 @@ create table if not exists public.rsvps (
 
 create index if not exists idx_rsvps_invitation_id on public.rsvps (invitation_id, created_at desc);
 
+-- Admin-only table for imported guest lists (?to= link generator)
+create table if not exists public.invitation_guests (
+  id uuid primary key default gen_random_uuid(),
+  invitation_id uuid not null references public.invitations(id) on delete cascade,
+  guest_name text not null check (char_length(guest_name) between 1 and 80),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_invitation_guests_invitation_id on public.invitation_guests (invitation_id, created_at asc);
+
 -- ============================================================================
 -- ROW LEVEL SECURITY (RLS) POLICIES
 -- ============================================================================
@@ -168,6 +181,7 @@ alter table public.site_settings enable row level security;
 alter table public.orders_rsvps enable row level security;
 alter table public.invitations enable row level security;
 alter table public.rsvps enable row level security;
+alter table public.invitation_guests enable row level security;
 
 -- Explicit least-privilege table grants (required alongside RLS policies)
 grant usage on schema public to anon, authenticated;
@@ -179,6 +193,8 @@ grant select on public.invitations to anon, authenticated;
 grant insert, update, delete on public.invitations to authenticated;
 grant insert on public.rsvps to anon, authenticated;
 grant select, update, delete on public.rsvps to authenticated;
+revoke all on public.invitation_guests from anon;
+grant select, insert, update, delete on public.invitation_guests to authenticated;
 
 -- Helper: Drop existing policies before recreating for idempotent runs
 drop policy if exists "Public can view templates" on public.templates;
@@ -396,6 +412,37 @@ create policy "Admins can delete rsvps"
   to authenticated
   using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
 
+-- Invitation Guests Policies (strictly admin-only; never exposed publicly)
+drop policy if exists "Admins can view invitation guests" on public.invitation_guests;
+drop policy if exists "Admins can insert invitation guests" on public.invitation_guests;
+drop policy if exists "Admins can update invitation guests" on public.invitation_guests;
+drop policy if exists "Admins can delete invitation guests" on public.invitation_guests;
+
+create policy "Admins can view invitation guests"
+  on public.invitation_guests
+  for select
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can insert invitation guests"
+  on public.invitation_guests
+  for insert
+  to authenticated
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can update invitation guests"
+  on public.invitation_guests
+  for update
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'))
+  with check ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
+create policy "Admins can delete invitation guests"
+  on public.invitation_guests
+  for delete
+  to authenticated
+  using ((select coalesce(auth.jwt() -> 'app_metadata' ->> 'role', '') = 'admin'));
+
 -- ============================================================================
 -- SUPABASE STORAGE BUCKET & POLICIES ("e-invite-media")
 -- ============================================================================
@@ -405,8 +452,17 @@ values (
   'e-invite-media',
   'e-invite-media',
   true,
-  5242880, -- 5 MB max per image
-  array['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
+  15728640, -- 15 MB bucket cap (server enforces <=5 MB images, <=15 MB audio)
+  array[
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/svg+xml',
+    'audio/mpeg',
+    'audio/mp4',
+    'audio/x-m4a',
+    'audio/aac'
+  ]
 )
 on conflict (id) do nothing;
 

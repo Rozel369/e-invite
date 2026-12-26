@@ -58,6 +58,7 @@ interface InvitationExperienceProps {
   musicUrl?: string | null;
   elderMode?: boolean;
   showInlineElderToggle?: boolean;
+  containModals?: boolean;
   lang?: SiteLang;
 }
 
@@ -127,6 +128,7 @@ export function InvitationExperience({
   musicUrl = null,
   elderMode: controlledElderMode,
   showInlineElderToggle = true,
+  containModals,
   lang = "kh",
 }: InvitationExperienceProps) {
   const { theme } = template;
@@ -489,27 +491,33 @@ export function InvitationExperience({
               </p>
 
               {/* Parents Blessing */}
-              <div
-                style={{ borderColor: theme.border, color: theme.muted }}
-                className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 border-y py-4 text-xs"
-              >
-                <div>
-                  <span className="block text-[11px] uppercase tracking-wider font-medium">
-                    Groom&apos;s Parents
-                  </span>
-                  <span style={{ color: theme.text }} className="font-medium">
-                    {couple.parentsGroom}
-                  </span>
+              {(couple.parentsGroom || couple.parentsBride) && (
+                <div
+                  style={{ borderColor: theme.border, color: theme.muted }}
+                  className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 border-y py-4 text-xs"
+                >
+                  {couple.parentsGroom && (
+                    <div>
+                      <span className="block text-[11px] uppercase tracking-wider font-medium">
+                        Groom&apos;s Parents
+                      </span>
+                      <span style={{ color: theme.text }} className="font-medium font-khmer">
+                        {couple.parentsGroom}
+                      </span>
+                    </div>
+                  )}
+                  {couple.parentsBride && (
+                    <div>
+                      <span className="block text-[11px] uppercase tracking-wider font-medium">
+                        Bride&apos;s Parents
+                      </span>
+                      <span style={{ color: theme.text }} className="font-medium font-khmer">
+                        {couple.parentsBride}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <span className="block text-[11px] uppercase tracking-wider font-medium">
-                    Bride&apos;s Parents
-                  </span>
-                  <span style={{ color: theme.text }} className="font-medium">
-                    {couple.parentsBride}
-                  </span>
-                </div>
-              </div>
+              )}
 
               <p className="mt-5 text-sm font-semibold tracking-wider uppercase">
                 {couple.dateDisplay}
@@ -657,91 +665,106 @@ export function InvitationExperience({
         </section>
 
         {/* 2. COUPLE STORY TIMELINE */}
-        <section
-          style={{ borderColor: theme.border }}
-          className={`border-t ${sectionPad}`}
-        >
-          <div className="mx-auto max-w-2xl">
-            <div className="text-center">
-              <p
-                style={{ color: theme.accent }}
-                className="font-khmer text-xs font-semibold uppercase tracking-widest"
-              >
-                ដំណើរស្នេហារបស់យើង • Our Love Story
-              </p>
-              <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
-                Every Chapter Led to You
-              </h2>
-            </div>
-
-            <div className="relative mt-9 space-y-6">
-              {/* Vertical Timeline Rail */}
-              <div
-                style={{ backgroundColor: theme.border }}
-                className="pointer-events-none absolute left-4 top-2 bottom-2 w-px"
-              />
-
-              {template.story.map((item, idx) => (
-                <motion.div
-                  key={item.title}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.4, delay: idx * 0.08 }}
-                  className="relative pl-11"
+        {template.story.length > 0 && (
+          <section
+            style={{ borderColor: theme.border }}
+            className={`border-t ${sectionPad}`}
+          >
+            <div className="mx-auto max-w-2xl">
+              <div className="text-center">
+                <p
+                  style={{ color: theme.accent }}
+                  className="font-khmer text-xs font-semibold uppercase tracking-widest"
                 >
-                  <span
-                    style={{
-                      backgroundColor: theme.accent,
-                      boxShadow: `0 0 0 4px ${theme.pageBg}`,
-                    }}
-                    className="absolute left-2.5 top-5 h-3 w-3 rounded-full"
-                  />
-                  <div
-                    style={{
-                      backgroundColor: theme.cardBg,
-                      borderColor: theme.border,
-                    }}
-                    className="rounded-2xl border p-5"
+                  ដំណើរស្នេហារបស់យើង • Our Love Story
+                </p>
+                <h2 className="mt-2 font-serif text-2xl sm:text-3xl font-medium">
+                  Every Chapter Led to You
+                </h2>
+              </div>
+
+              <div className="relative mt-9 space-y-6">
+                {/* Vertical Timeline Rail */}
+                <div
+                  style={{ backgroundColor: theme.border }}
+                  className="pointer-events-none absolute left-4 top-2 bottom-2 w-px"
+                />
+
+                {template.story.map((item, idx) => (
+                  <motion.div
+                    key={`${item.year}-${item.title}-${idx}`}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.4, delay: idx * 0.08 }}
+                    className="relative pl-11"
                   >
                     <span
                       style={{
-                        backgroundColor: theme.accentSoft,
-                        color: theme.accent,
+                        backgroundColor: theme.accent,
+                        boxShadow: `0 0 0 4px ${theme.pageBg}`,
                       }}
-                      className="inline-block rounded-full px-3 py-0.5 text-[11px] font-semibold tracking-wider"
+                      className="absolute left-2.5 top-5 h-3 w-3 rounded-full"
+                    />
+                    <div
+                      style={{
+                        backgroundColor: theme.cardBg,
+                        borderColor: theme.border,
+                      }}
+                      className="rounded-2xl border p-5"
                     >
-                      {item.year}
-                    </span>
-                    <h3
-                      className={`mt-2.5 font-semibold ${
-                        isKh ? "font-khmer text-base" : "font-serif text-lg"
-                      }`}
-                    >
-                      {isKh ? item.khmerTitle : item.title}
-                    </h3>
-                    <p
-                      style={{ color: theme.accent }}
-                      className={`text-xs mt-0.5 ${isKh ? "" : "font-khmer"}`}
-                    >
-                      {isKh ? item.title : item.khmerTitle}
-                    </p>
-                    <p
-                      style={{ color: theme.muted }}
-                      className={`mt-2 leading-relaxed ${
-                        elderMode ? "text-sm" : "text-xs sm:text-sm"
-                      } ${isKh ? "font-khmer" : ""}`}
-                    >
-                      {isKh && item.descriptionKh
-                        ? item.descriptionKh
-                        : item.description}
-                    </p>
-                  </div>
-                </motion.div>
-              ))}
+                      <span
+                        style={{
+                          backgroundColor: theme.accentSoft,
+                          color: theme.accent,
+                        }}
+                        className="inline-block rounded-full px-3 py-0.5 text-[11px] font-semibold tracking-wider"
+                      >
+                        {item.year}
+                      </span>
+                      {item.photoUrl && (
+                        <div className="mt-3 overflow-hidden rounded-xl border border-gold/20">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.photoUrl}
+                            alt={item.title || item.khmerTitle}
+                            loading="lazy"
+                            className="h-44 w-full object-cover"
+                          />
+                        </div>
+                      )}
+                      <h3
+                        className={`mt-2.5 font-semibold ${
+                          isKh ? "font-khmer text-base" : "font-serif text-lg"
+                        }`}
+                      >
+                        {isKh ? item.khmerTitle || item.title : item.title || item.khmerTitle}
+                      </h3>
+                      {(isKh ? item.title : item.khmerTitle) && (
+                        <p
+                          style={{ color: theme.accent }}
+                          className={`text-xs mt-0.5 ${isKh ? "" : "font-khmer"}`}
+                        >
+                          {isKh ? item.title : item.khmerTitle}
+                        </p>
+                      )}
+                      <p
+                        style={{ color: theme.muted }}
+                        className={`mt-2 leading-relaxed ${
+                          elderMode ? "text-sm" : "text-xs sm:text-sm"
+                        } ${isKh ? "font-khmer" : ""}`}
+                      >
+                        {isKh && item.descriptionKh
+                          ? item.descriptionKh
+                          : item.description}
+                      </p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* 3. EVENT SCHEDULE + ADD TO CALENDAR */}
         <section
@@ -930,8 +953,8 @@ export function InvitationExperience({
               }}
               className="mt-7 overflow-hidden rounded-3xl border shadow-sm"
             >
-              {/* Tappable illustrated map (no duplicate button label overlaid) */}
-              {isDemo || isCompact ? (
+              {/* Tappable illustrated map for demo; real Google Maps iframe for live invitations */}
+              {isDemo || !template.mapEmbedUrl ? (
                 <a
                   href={template.mapDirectUrl}
                   target="_blank"
@@ -1652,8 +1675,10 @@ export function InvitationExperience({
           >
             {isKh
               ? template.thankYouKh ||
+                template.thankYouEn ||
                 "យើងខ្ញុំសូមថ្លែងអំណរគុណយ៉ាងជ្រាលជ្រៅចំពោះវត្តមាន និងពាក្យជូនពរដ៏ប្រសើររបស់ ឯកឧត្តម លោកជំទាវ លោក លោកស្រី និងមិត្តភក្តិទាំងអស់។"
               : template.thankYouEn ||
+                template.thankYouKh ||
                 "Thank you sincerely for honoring our celebration with your presence, love, and heartfelt blessings."}
           </p>
           <p className="mt-4 font-serif text-base italic">
@@ -1690,7 +1715,7 @@ export function InvitationExperience({
         />
       )}
 
-      {/* KHQR WEDDING GIFT MODAL — strictly constrained inside phone frame when isDemo */}
+      {/* KHQR WEDDING GIFT MODAL — strictly constrained inside phone frame when isDemo or containModals */}
       <KhqrGiftModal
         open={khqrOpen}
         onClose={() => setKhqrOpen(false)}
@@ -1698,7 +1723,7 @@ export function InvitationExperience({
         khqrUsdUrl={khqrUsdUrl}
         khqrKhrUrl={khqrKhrUrl}
         isDemo={isDemo}
-        contained={isDemo}
+        contained={containModals ?? isDemo}
         isKh={isKh}
       />
     </div>

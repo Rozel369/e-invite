@@ -78,6 +78,14 @@ export type OrderStatus =
   | "completed"
   | "cancelled";
 
+export interface OrderStatusNote {
+  id: string;
+  text: string;
+  status?: OrderStatus;
+  author?: string;
+  created_at: string;
+}
+
 export interface OrderRsvpRow {
   id: string;
   customer_name: string;
@@ -87,7 +95,16 @@ export interface OrderRsvpRow {
   wedding_date: string;
   special_notes?: string | null;
   status: OrderStatus;
+  invitation_id?: string | null;
+  status_notes_json?: OrderStatusNote[] | null;
   created_at?: string;
+}
+
+export interface InvitationGuestRow {
+  id: string;
+  invitation_id: string;
+  guest_name: string;
+  created_at: string;
 }
 
 export interface InvitationRow {

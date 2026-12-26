@@ -55,6 +55,7 @@ export interface StoryMilestone {
   khmerTitle: string;
   description: string;
   descriptionKh?: string;
+  photoUrl?: string;
 }
 
 export interface ScheduleEvent {

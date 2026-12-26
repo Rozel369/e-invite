@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import {
   Plus,
   ExternalLink,
@@ -8,33 +9,27 @@ import {
   Check,
   Download,
   Trash2,
-  Loader2,
   Users,
   Link2,
   Globe,
   EyeOff,
-  AlertCircle,
+  Pencil,
+  Search,
+  CopyPlus,
+  Clock,
+  AlertTriangle,
+  Loader2,
+  Eye,
 } from "lucide-react";
-import { PREVIEW_SLUGS, PREVIEW_TEMPLATES } from "@/data/preview-templates";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import type { InvitationRow, RsvpRow } from "@/lib/supabase/types";
-
-/**
- * Neutralizes spreadsheet formula injection (CSV cells starting with =, +, -, @, tab, or CR).
- */
-function csvCell(value: unknown): string {
-  const raw = String(value ?? "");
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
-function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
+import { getExpiryStatus } from "@/lib/invitations/limits";
+import {
+  duplicateInvitationAsDraftAction,
+  setInvitationPublishedAction,
+  deleteInvitationAction,
+} from "@/app/actions/invitations";
+import { csvCell } from "./invitation-editor/editor-helpers";
 
 interface InvitationsRsvpAdminPanelProps {
   mode: "invitations" | "rsvps";
@@ -44,6 +39,9 @@ interface InvitationsRsvpAdminPanelProps {
   onRsvpsChange: (next: RsvpRow[]) => void;
 }
 
+type StatusFilter = "all" | "published" | "draft" | "expiring" | "expired";
+type PackageFilter = "all" | "Basic" | "Premium" | "VIP Custom";
+
 export function InvitationsRsvpAdminPanel({
   mode,
   invitations,
@@ -51,28 +49,18 @@ export function InvitationsRsvpAdminPanel({
   onInvitationsChange,
   onRsvpsChange,
 }: InvitationsRsvpAdminPanelProps) {
-  const [creating, setCreating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [guestLabelByInvite, setGuestLabelByInvite] = useState<
     Record<string, string>
   >({});
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  // Create form fields
-  const [slug, setSlug] = useState("");
-  const [templateSlug, setTemplateSlug] = useState<string>("angkor-heritage");
-  const [packageTier, setPackageTier] = useState<
-    "Basic" | "Premium" | "VIP Custom"
-  >("Premium");
-  const [groomEn, setGroomEn] = useState("");
-  const [brideEn, setBrideEn] = useState("");
-  const [groomKh, setGroomKh] = useState("");
-  const [brideKh, setBrideKh] = useState("");
-  const [eventDate, setEventDate] = useState("2027-02-14");
-  const [venueName, setVenueName] = useState("");
-  const [venueAddress, setVenueAddress] = useState("Phnom Penh, Cambodia");
-  const [isPublished, setIsPublished] = useState(true);
+  // List search & filters
+  const [searchQuery, setSearchQuery] = useState("");
+  const [packageFilter, setPackageFilter] = useState<PackageFilter>("all");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
   // RSVP filter
   const [selectedInvitationId, setSelectedInvitationId] =
@@ -88,6 +76,31 @@ export function InvitationsRsvpAdminPanel({
     }
     return map;
   }, [rsvps]);
+
+  const filteredInvitations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return invitations.filter((inv) => {
+      if (packageFilter !== "all" && inv.package_tier !== packageFilter) {
+        return false;
+      }
+      const exp = getExpiryStatus(inv.expires_at);
+      if (statusFilter === "published" && !inv.is_published) return false;
+      if (statusFilter === "draft" && inv.is_published) return false;
+      if (statusFilter === "expiring" && exp.state !== "expiring_soon") {
+        return false;
+      }
+      if (statusFilter === "expired" && exp.state !== "expired") return false;
+
+      if (!q) return true;
+      return (
+        inv.groom_en.toLowerCase().includes(q) ||
+        inv.bride_en.toLowerCase().includes(q) ||
+        inv.groom_kh.toLowerCase().includes(q) ||
+        inv.bride_kh.toLowerCase().includes(q) ||
+        inv.slug.toLowerCase().includes(q)
+      );
+    });
+  }, [invitations, searchQuery, packageFilter, statusFilter]);
 
   const filteredRsvps = useMemo(() => {
     if (selectedInvitationId === "all") return rsvps;
@@ -111,83 +124,30 @@ export function InvitationsRsvpAdminPanel({
     setTimeout(() => setCopiedId(null), 1800);
   };
 
-  const handleCreateInvitation = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) {
-      setError("Supabase is not configured.");
+  const handleTogglePublished = async (inv: InvitationRow) => {
+    setActionError(null);
+    setBusyId(inv.id);
+    const res = await setInvitationPublishedAction(inv.id, !inv.is_published);
+    setBusyId(null);
+    if (!res.ok || !res.data) {
+      setActionError(res.error || "Failed to update publish status.");
       return;
     }
-
-    const cleanSlug = slugify(slug || `${groomEn}-${brideEn}`);
-    if (!cleanSlug || cleanSlug.length < 2) {
-      setError("Please enter a valid URL slug (letters, numbers, hyphens).");
-      return;
-    }
-
-    const months = packageTier === "Basic" ? 6 : 12;
-    const baseDate = new Date(`${eventDate}T00:00:00Z`);
-    const expiresAt = new Date(
-      Date.UTC(
-        baseDate.getUTCFullYear(),
-        baseDate.getUTCMonth() + months,
-        baseDate.getUTCDate()
-      )
-    ).toISOString();
-
-    setSaving(true);
-    const { data, error: insertError } = await supabase
-      .from("invitations")
-      .insert({
-        slug: cleanSlug,
-        template_slug: templateSlug,
-        package_tier: packageTier,
-        groom_en: groomEn.trim(),
-        bride_en: brideEn.trim(),
-        groom_kh: groomKh.trim(),
-        bride_kh: brideKh.trim(),
-        event_date: eventDate,
-        venue_name: venueName.trim(),
-        venue_address: venueAddress.trim(),
-        is_published: isPublished,
-        expires_at: expiresAt,
-      })
-      .select()
-      .single();
-    setSaving(false);
-
-    if (insertError) {
-      setError(insertError.message || "Failed to create invitation.");
-      return;
-    }
-
-    onInvitationsChange([data as InvitationRow, ...invitations]);
-    setCreating(false);
-    setSlug("");
-    setGroomEn("");
-    setBrideEn("");
-    setGroomKh("");
-    setBrideKh("");
-    setVenueName("");
+    onInvitationsChange(
+      invitations.map((row) => (row.id === inv.id ? res.data! : row))
+    );
   };
 
-  const handleTogglePublished = async (inv: InvitationRow) => {
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) return;
-    const { data, error: updErr } = await supabase
-      .from("invitations")
-      .update({ is_published: !inv.is_published })
-      .eq("id", inv.id)
-      .select()
-      .single();
-    if (!updErr && data) {
-      onInvitationsChange(
-        invitations.map((row) =>
-          row.id === inv.id ? (data as InvitationRow) : row
-        )
-      );
+  const handleDuplicate = async (inv: InvitationRow) => {
+    setActionError(null);
+    setDuplicatingId(inv.id);
+    const res = await duplicateInvitationAsDraftAction(inv.id);
+    setDuplicatingId(null);
+    if (!res.ok || !res.data) {
+      setActionError(res.error || "Failed to duplicate invitation.");
+      return;
     }
+    onInvitationsChange([res.data, ...invitations]);
   };
 
   const handleDeleteInvitation = async (inv: InvitationRow) => {
@@ -198,16 +158,16 @@ export function InvitationsRsvpAdminPanel({
     ) {
       return;
     }
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) return;
-    const { error: delErr } = await supabase
-      .from("invitations")
-      .delete()
-      .eq("id", inv.id);
-    if (!delErr) {
-      onInvitationsChange(invitations.filter((row) => row.id !== inv.id));
-      onRsvpsChange(rsvps.filter((r) => r.invitation_id !== inv.id));
+    setActionError(null);
+    setBusyId(inv.id);
+    const res = await deleteInvitationAction(inv.id);
+    setBusyId(null);
+    if (!res.ok) {
+      setActionError(res.error || "Failed to delete invitation.");
+      return;
     }
+    onInvitationsChange(invitations.filter((row) => row.id !== inv.id));
+    onRsvpsChange(rsvps.filter((r) => r.invitation_id !== inv.id));
   };
 
   const handleDeleteRsvp = async (rsvpId: string) => {
@@ -390,185 +350,97 @@ export function InvitationsRsvpAdminPanel({
   }
 
   return (
-    <section className="rounded-[28px] border border-gold/25 bg-ivory p-5 sm:p-7 shadow-xs space-y-6">
+    <section className="rounded-[28px] border border-gold/25 bg-ivory p-5 sm:p-7 shadow-xs space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="font-serif text-2xl font-semibold text-charcoal">
             Live Couple Invitations
           </h2>
           <p className="text-xs text-muted mt-0.5">
-            Create and publish real{" "}
-            <code className="font-mono">/i/[slug]</code> pages with RSVP storage
-            and personalized <code className="font-mono">?to=</code> guest
-            links.
+            Create, edit, preview, and publish real{" "}
+            <code className="font-mono">/i/[slug]</code> invitations directly
+            from the full tabbed editor.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setCreating((prev) => !prev)}
-          className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2.5 text-xs font-semibold text-gold-light hover:bg-charcoal-soft"
+        <Link
+          href="/admin/invitations/new"
+          className="inline-flex items-center gap-2 rounded-full bg-emerald px-5 py-2.5 text-xs font-semibold text-ivory hover:bg-emerald-soft shadow-xs"
         >
-          <Plus className="h-4 w-4 text-gold" />
-          <span>{creating ? "Close Form" : "New Live Invitation"}</span>
-        </button>
+          <Plus className="h-4 w-4 text-gold-light" />
+          <span>New Live Invitation</span>
+        </Link>
       </div>
 
-      {creating && (
-        <form
-          onSubmit={handleCreateInvitation}
-          className="rounded-2xl border border-gold/30 bg-cream p-5 space-y-4"
+      {/* Search & Filters */}
+      <div className="flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[210px] max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search couple name or slug..."
+            className="w-full rounded-full border border-gold/30 bg-cream pl-9 pr-4 py-2 text-xs text-charcoal focus:border-gold focus:outline-none"
+          />
+        </div>
+
+        <select
+          value={packageFilter}
+          onChange={(e) => setPackageFilter(e.target.value as PackageFilter)}
+          className="rounded-full border border-gold/30 bg-cream px-3.5 py-2 text-xs font-medium text-charcoal focus:border-gold focus:outline-none"
         >
-          {error && (
-            <div className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-800">
-              <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{error}</span>
-            </div>
-          )}
+          <option value="all">All Packages</option>
+          <option value="Basic">Basic ($29)</option>
+          <option value="Premium">Premium ($59)</option>
+          <option value="VIP Custom">VIP Custom ($119)</option>
+        </select>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <input
-              type="text"
-              required
-              placeholder="Groom Name (EN)"
-              value={groomEn}
-              onChange={(e) => {
-                setGroomEn(e.target.value);
-                if (!slug) setSlug(slugify(`${e.target.value}-${brideEn}`));
-              }}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Bride Name (EN)"
-              value={brideEn}
-              onChange={(e) => {
-                setBrideEn(e.target.value);
-                if (!slug) setSlug(slugify(`${groomEn}-${e.target.value}`));
-              }}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              placeholder="ឈ្មោះកូនកំលោះ (KH)"
-              value={groomKh}
-              onChange={(e) => setGroomKh(e.target.value)}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs font-khmer"
-            />
-            <input
-              type="text"
-              placeholder="ឈ្មោះកូនក្រមុំ (KH)"
-              value={brideKh}
-              onChange={(e) => setBrideKh(e.target.value)}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs font-khmer"
-            />
-          </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+          className="rounded-full border border-gold/30 bg-cream px-3.5 py-2 text-xs font-medium text-charcoal focus:border-gold focus:outline-none"
+        >
+          <option value="all">All Statuses</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+          <option value="expiring">Expiring ≤ 30 days</option>
+          <option value="expired">Expired</option>
+        </select>
+      </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <input
-              type="text"
-              required
-              placeholder="URL slug (e.g. dara-bopha)"
-              value={slug}
-              onChange={(e) => setSlug(slugify(e.target.value))}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs font-mono"
-            />
-            <select
-              value={templateSlug}
-              onChange={(e) => setTemplateSlug(e.target.value)}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            >
-              {PREVIEW_SLUGS.map((s) => (
-                <option key={s} value={s}>
-                  {PREVIEW_TEMPLATES[s].name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={packageTier}
-              onChange={(e) =>
-                setPackageTier(
-                  e.target.value as "Basic" | "Premium" | "VIP Custom"
-                )
-              }
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            >
-              <option value="Basic">Basic (6 mo)</option>
-              <option value="Premium">Premium (12 mo)</option>
-              <option value="VIP Custom">VIP Custom (12 mo)</option>
-            </select>
-            <input
-              type="date"
-              required
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="text"
-              required
-              placeholder="Venue Name"
-              value={venueName}
-              onChange={(e) => setVenueName(e.target.value)}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Venue Address"
-              value={venueAddress}
-              onChange={(e) => setVenueAddress(e.target.value)}
-              className="rounded-xl border border-gold/30 bg-ivory px-3.5 py-2 text-xs"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-charcoal">
-              <input
-                type="checkbox"
-                checked={isPublished}
-                onChange={(e) => setIsPublished(e.target.checked)}
-                className="h-4 w-4 accent-charcoal"
-              />
-              <span>Publish immediately</span>
-            </label>
-
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-full bg-charcoal px-5 py-2 text-xs font-semibold text-ivory disabled:opacity-60"
-            >
-              {saving && <Loader2 className="h-3.5 w-3.5 animate-spin text-gold" />}
-              <span>Create Invitation</span>
-            </button>
-          </div>
-        </form>
+      {actionError && (
+        <div className="rounded-xl border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
+          {actionError}
+        </div>
       )}
 
-      {invitations.length === 0 ? (
+      {filteredInvitations.length === 0 ? (
         <div className="py-12 text-center text-sm text-muted">
-          No live invitations created yet. Click &ldquo;New Live Invitation&rdquo;
-          to launch a couple&apos;s <code className="font-mono">/i/[slug]</code>{" "}
-          page.
+          {invitations.length === 0 ? (
+            <>
+              No live invitations created yet. Click &ldquo;New Live Invitation&rdquo;
+              to open the tabbed editor.
+            </>
+          ) : (
+            <>No invitations match your current search/filters.</>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {invitations.map((inv) => {
+          {filteredInvitations.map((inv) => {
             const counts = rsvpCountsByInvitation.get(inv.id) ?? {
               responses: 0,
               headcount: 0,
             };
+            const expiry = getExpiryStatus(inv.expires_at);
             const guestLabel = guestLabelByInvite[inv.id] ?? "";
             const baseOrigin =
               typeof window !== "undefined" ? window.location.origin : "";
-            const inviteUrl = `${baseOrigin}/i/${inv.slug}${
+            const baseUrl = `${baseOrigin}/i/${inv.slug}`;
+            const toUrl =
               guestLabel.trim() && inv.package_tier !== "Basic"
-                ? `?to=${encodeURIComponent(guestLabel.trim())}`
-                : ""
-            }`;
+                ? `${baseUrl}?to=${encodeURIComponent(guestLabel.trim())}`
+                : baseUrl;
 
             return (
               <div
@@ -576,24 +448,33 @@ export function InvitationsRsvpAdminPanel({
                 className="rounded-2xl border border-gold/25 bg-cream/70 p-4 flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif text-lg font-semibold text-charcoal">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/invitations/${inv.id}`}
+                      className="font-serif text-lg font-semibold text-charcoal hover:text-emerald transition-colors truncate block"
+                    >
                       {inv.groom_en} &amp; {inv.bride_en}
-                    </h3>
-                    <p className="font-mono text-[11px] text-gold-dark">
+                    </Link>
+                    {(inv.groom_kh || inv.bride_kh) && (
+                      <p className="font-khmer text-xs text-muted truncate">
+                        {inv.groom_kh} &amp; {inv.bride_kh}
+                      </p>
+                    )}
+                    <p className="font-mono text-[11px] text-gold-dark mt-0.5">
                       /i/{inv.slug} • {inv.event_date}
                     </p>
                   </div>
-                  <span className="rounded-full border border-gold/30 bg-ivory px-2.5 py-0.5 text-[10px] font-semibold">
+                  <span className="shrink-0 rounded-full border border-gold/30 bg-ivory px-2.5 py-0.5 text-[10px] font-semibold">
                     {inv.package_tier}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-3 text-xs text-muted">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                   <span className="inline-flex items-center gap-1">
                     <Users className="h-3.5 w-3.5 text-gold-dark" />
                     {counts.responses} RSVPs ({counts.headcount} guests)
                   </span>
+
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                       inv.is_published
@@ -603,6 +484,24 @@ export function InvitationsRsvpAdminPanel({
                   >
                     {inv.is_published ? "Published" : "Draft"}
                   </span>
+
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${
+                      expiry.state === "expired"
+                        ? "bg-red-50 text-red-700 border-red-200"
+                        : expiry.state === "expiring_soon"
+                        ? "bg-amber-100 text-amber-900 border-amber-300"
+                        : "bg-ivory text-muted border-gold/25"
+                    }`}
+                  >
+                    {expiry.state === "expiring_soon" ||
+                    expiry.state === "expired" ? (
+                      <AlertTriangle className="h-2.5 w-2.5" />
+                    ) : (
+                      <Clock className="h-2.5 w-2.5" />
+                    )}
+                    <span>{expiry.label}</span>
+                  </span>
                 </div>
 
                 {inv.package_tier !== "Basic" && (
@@ -610,7 +509,7 @@ export function InvitationsRsvpAdminPanel({
                     <Link2 className="h-3.5 w-3.5 text-gold-dark shrink-0" />
                     <input
                       type="text"
-                      placeholder="Guest name for ?to= link (e.g. Mr. Dara)"
+                      placeholder="Guest name for ?to= link..."
                       value={guestLabel}
                       onChange={(e) =>
                         setGuestLabelByInvite((prev) => ({
@@ -618,25 +517,56 @@ export function InvitationsRsvpAdminPanel({
                           [inv.id]: e.target.value,
                         }))
                       }
-                      className="flex-1 rounded-lg border border-gold/25 bg-ivory px-2.5 py-1.5 text-[11px]"
+                      className="flex-1 rounded-lg border border-gold/25 bg-ivory px-2.5 py-1.5 text-[11px] font-khmer"
                     />
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy(toUrl, `to-${inv.id}`)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-gold/30 bg-ivory px-2.5 py-1.5 text-[10px] font-semibold text-charcoal hover:border-gold shrink-0"
+                    >
+                      {copiedId === `to-${inv.id}` ? (
+                        <Check className="h-3 w-3 text-emerald-700" />
+                      ) : (
+                        <Copy className="h-3 w-3 text-gold-dark" />
+                      )}
+                      <span>{guestLabel.trim() ? "Copy ?to=" : "Copy"}</span>
+                    </button>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <a
-                    href={`/i/${inv.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-full bg-charcoal px-3 py-1.5 text-[11px] font-semibold text-ivory"
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <Link
+                    href={`/admin/invitations/${inv.id}`}
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald px-3 py-1.5 text-[11px] font-semibold text-ivory hover:bg-emerald-soft"
                   >
-                    <ExternalLink className="h-3 w-3 text-gold" />
-                    <span>Open</span>
-                  </a>
+                    <Pencil className="h-3 w-3 text-gold-light" />
+                    <span>Edit</span>
+                  </Link>
+
+                  {inv.is_published ? (
+                    <a
+                      href={`/i/${inv.slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-semibold text-charcoal hover:border-gold"
+                    >
+                      <ExternalLink className="h-3 w-3 text-gold-dark" />
+                      <span>Preview</span>
+                    </a>
+                  ) : (
+                    <Link
+                      href={`/admin/invitations/${inv.id}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-semibold text-charcoal hover:border-gold"
+                    >
+                      <Eye className="h-3 w-3 text-gold-dark" />
+                      <span>Preview</span>
+                    </Link>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => void handleCopy(inviteUrl, inv.id)}
-                    className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-semibold text-charcoal"
+                    onClick={() => void handleCopy(baseUrl, inv.id)}
+                    className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-semibold text-charcoal hover:border-gold"
                   >
                     {copiedId === inv.id ? (
                       <>
@@ -650,10 +580,27 @@ export function InvitationsRsvpAdminPanel({
                       </>
                     )}
                   </button>
+
                   <button
                     type="button"
+                    disabled={duplicatingId === inv.id}
+                    onClick={() => void handleDuplicate(inv)}
+                    title="Duplicate as draft"
+                    className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-2.5 py-1.5 text-[11px] font-semibold text-charcoal hover:border-gold disabled:opacity-50"
+                  >
+                    {duplicatingId === inv.id ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <CopyPlus className="h-3 w-3 text-gold-dark" />
+                    )}
+                    <span>Duplicate</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyId === inv.id}
                     onClick={() => void handleTogglePublished(inv)}
-                    className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-3 py-1.5 text-[11px] font-semibold text-charcoal"
+                    className="inline-flex items-center gap-1 rounded-full border border-gold/35 bg-ivory px-2.5 py-1.5 text-[11px] font-semibold text-charcoal hover:border-gold disabled:opacity-50"
                   >
                     {inv.is_published ? (
                       <>
@@ -667,11 +614,13 @@ export function InvitationsRsvpAdminPanel({
                       </>
                     )}
                   </button>
+
                   <button
                     type="button"
+                    disabled={busyId === inv.id}
                     onClick={() => void handleDeleteInvitation(inv)}
                     aria-label={`Delete /i/${inv.slug}`}
-                    className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
+                    className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

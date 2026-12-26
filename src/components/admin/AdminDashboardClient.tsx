@@ -23,8 +23,13 @@ import {
   AlertCircle,
   CheckCircle2,
   Save,
+  Sparkles,
+  MessageSquarePlus,
+  ChevronRight,
+  ChevronDown,
 } from "lucide-react";
 import { getAdminSessionAction } from "@/app/actions/auth";
+import { updateOrderStatusAction } from "@/app/actions/invitations";
 import { BRAND } from "@/lib/brand";
 import { createBrowserSupabaseClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -117,6 +122,13 @@ export function AdminDashboardClient({
   const [orderSearch, setOrderSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [orderNoteDraft, setOrderNoteDraft] = useState<Record<string, string>>({});
+  const [orderActionError, setOrderActionError] = useState<string | null>(null);
+  const [orderActionWarning, setOrderActionWarning] = useState<{
+    orderId: string;
+    message: string;
+  } | null>(null);
 
   // Modals
   const [templateModalOpen, setTemplateModalOpen] = useState(false);
@@ -238,25 +250,62 @@ export function AdminDashboardClient({
 
   const handleOrderStatusChange = async (
     orderId: string,
-    newStatus: OrderStatus
+    newStatus: OrderStatus,
+    options?: { noteText?: string; forceComplete?: boolean }
   ) => {
-    const supabase = createBrowserSupabaseClient();
-    if (!supabase) return;
-
+    setOrderActionError(null);
+    setOrderActionWarning(null);
     setUpdatingOrderId(orderId);
-    const { error } = await supabase
-      .from("orders_rsvps")
-      .update({ status: newStatus })
-      .eq("id", orderId);
 
-    if (!error) {
-      setOrders((prev) =>
-        prev.map((row) =>
-          row.id === orderId ? { ...row, status: newStatus } : row
-        )
-      );
-    }
+    const res = await updateOrderStatusAction({
+      orderId,
+      newStatus,
+      noteText: options?.noteText,
+      forceComplete: options?.forceComplete,
+    });
     setUpdatingOrderId(null);
+
+    if (!res.ok) {
+      if (res.warning) {
+        setOrderActionWarning({ orderId, message: res.warning });
+      } else {
+        setOrderActionError(res.error || "Failed to update order status.");
+      }
+      return;
+    }
+
+    if (res.warning) {
+      setOrderActionWarning({ orderId, message: res.warning });
+    }
+
+    if (res.data) {
+      setOrders((prev) =>
+        prev.map((row) => (row.id === orderId ? res.data! : row))
+      );
+      if (options?.noteText) {
+        setOrderNoteDraft((prev) => ({ ...prev, [orderId]: "" }));
+      }
+    }
+  };
+
+  const handleAddOrderNote = async (orderId: string) => {
+    const text = (orderNoteDraft[orderId] ?? "").trim();
+    if (!text) return;
+    setOrderActionError(null);
+    setUpdatingOrderId(orderId);
+    const res = await updateOrderStatusAction({ orderId, noteText: text });
+    setUpdatingOrderId(null);
+    if (!res.ok || !res.data) {
+      setOrderActionError(res.error || "Failed to save note.");
+      return;
+    }
+    if (res.warning) {
+      setOrderActionWarning({ orderId, message: res.warning });
+    }
+    setOrders((prev) =>
+      prev.map((row) => (row.id === orderId ? res.data! : row))
+    );
+    setOrderNoteDraft((prev) => ({ ...prev, [orderId]: "" }));
   };
 
   const handleDeleteOrder = async (orderId: string) => {
@@ -614,111 +663,255 @@ export function AdminDashboardClient({
               </div>
             </div>
 
-            <div className="mt-6 overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-gold/20 text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    <th className="py-3 pr-4">Customer / Couple</th>
-                    <th className="py-3 px-4">Phone</th>
-                    <th className="py-3 px-4">Template</th>
-                    <th className="py-3 px-4">Package</th>
-                    <th className="py-3 px-4">Wedding Date</th>
-                    <th className="py-3 px-4">Status</th>
-                    <th className="py-3 pl-4 text-right">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gold/15 text-sm">
-                  {filteredOrders.length === 0 ? (
-                    <tr>
-                      <td
-                        colSpan={7}
-                        className="py-12 text-center text-sm text-muted"
-                      >
-                        No customer orders or inquiries match your filter yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredOrders.map((order) => {
-                      const statusMeta =
-                        ORDER_STATUSES.find((s) => s.value === order.status) ??
-                        ORDER_STATUSES[0];
-                      return (
-                        <tr
-                          key={order.id}
-                          className="hover:bg-cream/60 transition-colors"
-                        >
-                          <td className="py-3.5 pr-4">
-                            <p className="font-semibold text-charcoal">
+            {orderActionError && (
+              <div className="mt-4 flex items-center gap-2 rounded-2xl border border-red-300 bg-red-50 px-4 py-2.5 text-xs text-red-900">
+                <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
+                <span>{orderActionError}</span>
+              </div>
+            )}
+
+            {orderActionWarning && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="h-4 w-4 text-amber-700 shrink-0 mt-0.5" />
+                  <span>{orderActionWarning.message}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleOrderStatusChange(
+                        orderActionWarning.orderId,
+                        "completed",
+                        { forceComplete: true }
+                      )
+                    }
+                    className="rounded-full bg-amber-800 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-900"
+                  >
+                    Mark Completed Anyway
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOrderActionWarning(null)}
+                    className="text-[11px] font-medium text-amber-900 hover:underline"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6 space-y-3">
+              {filteredOrders.length === 0 ? (
+                <div className="py-12 text-center text-sm text-muted">
+                  No customer orders or inquiries match your filter yet.
+                </div>
+              ) : (
+                filteredOrders.map((order) => {
+                  const statusMeta =
+                    ORDER_STATUSES.find((s) => s.value === order.status) ??
+                    ORDER_STATUSES[0];
+                  const linkedInv = order.invitation_id
+                    ? invitations.find((i) => i.id === order.invitation_id)
+                    : undefined;
+                  const isExpanded = expandedOrderId === order.id;
+                  const notesList = Array.isArray(order.status_notes_json)
+                    ? order.status_notes_json
+                    : [];
+
+                  const nextStep: { status: OrderStatus; label: string } | null =
+                    order.status === "pending"
+                      ? { status: "contacted", label: "Mark Contacted" }
+                      : order.status === "contacted"
+                      ? { status: "in_progress", label: "Start Progress" }
+                      : order.status === "in_progress"
+                      ? { status: "completed", label: "Mark Completed" }
+                      : null;
+
+                  return (
+                    <div
+                      key={order.id}
+                      className="rounded-2xl border border-gold/25 bg-cream/65 p-4 space-y-3"
+                    >
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-serif text-lg font-semibold text-charcoal">
                               {order.customer_name}
                             </p>
-                            {order.special_notes && (
-                              <p
-                                title={order.special_notes}
-                                className="mt-0.5 max-w-[240px] truncate text-[11px] text-muted"
-                              >
-                                Note: {order.special_notes}
-                              </p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4">
+                            <span
+                              className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${statusMeta.style}`}
+                            >
+                              {statusMeta.label}
+                            </span>
+                            <span className="rounded-full border border-gold/30 bg-ivory px-2.5 py-0.5 text-[10px] font-semibold text-charcoal">
+                              {order.selected_package}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
                             <a
                               href={`tel:${order.phone}`}
-                              className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal/85 hover:text-gold-dark"
+                              className="inline-flex items-center gap-1 font-medium text-charcoal/85 hover:text-gold-dark"
                             >
                               <Phone className="h-3.5 w-3.5 text-gold-dark" />
                               <span>{order.phone}</span>
                             </a>
-                          </td>
-                          <td className="py-3.5 px-4 text-xs text-charcoal/90">
-                            {order.selected_template}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span className="rounded-full border border-gold/30 bg-cream px-2.5 py-0.5 text-[11px] font-semibold text-charcoal">
-                              {order.selected_package}
-                            </span>
-                          </td>
-                          <td className="py-3.5 px-4 text-xs text-muted">
-                            <span className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1">
                               <Calendar className="h-3.5 w-3.5 text-gold-dark" />
                               {order.wedding_date}
                             </span>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <select
-                              value={order.status}
-                              disabled={updatingOrderId === order.id}
-                              onChange={(e) =>
-                                void handleOrderStatusChange(
-                                  order.id,
-                                  e.target.value as OrderStatus
-                                )
-                              }
-                              className={`rounded-full border px-3 py-1 text-[11px] font-semibold focus:outline-none ${statusMeta.style}`}
+                            <span>{order.selected_template}</span>
+                          </div>
+                          {order.special_notes && (
+                            <p className="text-[11px] text-muted line-clamp-2">
+                              Customer note: {order.special_notes}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {linkedInv ? (
+                            <Link
+                              href={`/admin/invitations/${linkedInv.id}`}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-emerald px-3.5 py-1.5 text-[11px] font-semibold text-ivory hover:bg-emerald-soft"
                             >
-                              {ORDER_STATUSES.map((s) => (
-                                <option key={s.value} value={s.value}>
-                                  {s.label}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="py-3.5 pl-4 text-right">
+                              <MailOpen className="h-3.5 w-3.5 text-gold-light" />
+                              <span>
+                                Edit /i/{linkedInv.slug} (
+                                {linkedInv.is_published ? "Live" : "Draft"})
+                              </span>
+                            </Link>
+                          ) : (
+                            <Link
+                              href={`/admin/invitations/new?orderId=${order.id}`}
+                              className="inline-flex items-center gap-1.5 rounded-full bg-emerald px-3.5 py-1.5 text-[11px] font-semibold text-ivory hover:bg-emerald-soft shadow-xs"
+                            >
+                              <Sparkles className="h-3.5 w-3.5 text-gold-light" />
+                              <span>Create invitation from this order</span>
+                            </Link>
+                          )}
+
+                          {nextStep && (
                             <button
                               type="button"
-                              onClick={() => void handleDeleteOrder(order.id)}
-                              title="Delete order"
-                              aria-label={`Delete order from ${order.customer_name}`}
-                              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-600 transition-colors"
+                              disabled={updatingOrderId === order.id}
+                              onClick={() =>
+                                void handleOrderStatusChange(
+                                  order.id,
+                                  nextStep.status
+                                )
+                              }
+                              className="inline-flex items-center gap-1 rounded-full border border-emerald/35 bg-ivory px-3 py-1.5 text-[11px] font-semibold text-emerald hover:bg-emerald-50 disabled:opacity-50"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <span>{nextStep.label}</span>
+                              <ChevronRight className="h-3 w-3" />
                             </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                          )}
+
+                          <select
+                            value={order.status}
+                            disabled={updatingOrderId === order.id}
+                            onChange={(e) =>
+                              void handleOrderStatusChange(
+                                order.id,
+                                e.target.value as OrderStatus
+                              )
+                            }
+                            aria-label={`Change status for ${order.customer_name}`}
+                            className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold focus:outline-none ${statusMeta.style}`}
+                          >
+                            {ORDER_STATUSES.map((s) => (
+                              <option key={s.value} value={s.value}>
+                                {s.label}
+                              </option>
+                            ))}
+                          </select>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedOrderId(isExpanded ? null : order.id)
+                            }
+                            className="inline-flex items-center gap-1 rounded-full border border-gold/30 bg-ivory px-2.5 py-1.5 text-[11px] font-medium text-charcoal hover:border-gold"
+                          >
+                            <MessageSquarePlus className="h-3 w-3 text-gold-dark" />
+                            <span>Notes ({notesList.length})</span>
+                            <ChevronDown
+                              className={`h-3 w-3 transition-transform ${
+                                isExpanded ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteOrder(order.id)}
+                            title="Delete order"
+                            aria-label={`Delete order from ${order.customer_name}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-red-50 hover:text-red-600 transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {isExpanded && (
+                        <div className="border-t border-gold/20 pt-3 space-y-2.5">
+                          <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                            <input
+                              type="text"
+                              value={orderNoteDraft[order.id] ?? ""}
+                              onChange={(e) =>
+                                setOrderNoteDraft((prev) => ({
+                                  ...prev,
+                                  [order.id]: e.target.value,
+                                }))
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  void handleAddOrderNote(order.id);
+                                }
+                              }}
+                              placeholder="Add timestamped studio note (e.g. Deposit received via ABA)..."
+                              className="flex-1 min-w-[200px] rounded-xl border border-gold/30 bg-ivory px-3 py-2 text-xs focus:border-gold focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              disabled={updatingOrderId === order.id}
+                              onClick={() => void handleAddOrderNote(order.id)}
+                              className="rounded-full bg-charcoal px-4 py-2 text-xs font-semibold text-gold-light hover:bg-charcoal-soft disabled:opacity-50 shrink-0"
+                            >
+                              Add Note
+                            </button>
+                          </div>
+
+                          {notesList.length === 0 ? (
+                            <p className="text-[11px] text-muted">
+                              No timestamped notes yet.
+                            </p>
+                          ) : (
+                            <div className="space-y-1.5">
+                              {notesList.map((note) => (
+                                <div
+                                  key={note.id}
+                                  className="rounded-xl border border-gold/20 bg-ivory px-3 py-2 text-xs"
+                                >
+                                  <p className="text-charcoal">{note.text}</p>
+                                  <p className="text-[10px] text-muted mt-0.5">
+                                    {new Date(note.created_at).toLocaleString()}
+                                    {note.status ? ` • ${note.status}` : ""}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
+              )}
             </div>
           </section>
         )}
